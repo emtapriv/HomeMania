@@ -2,7 +2,7 @@ import { GAME, WICHTEL, TRAITS, STATIONS, revealFor } from './config.js';
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore } from './store.js?v=6';
+import { createStore } from './store.js?v=7';
 import { gnomeSvg } from './avatar.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -154,7 +154,7 @@ function renderShell() {
   const w = W[app.me];
   $('#app').innerHTML = `
     <header class="topbar">
-      <button class="me" data-nav="profile" title="Mein Steckbrief">${gnomeSvg(w, 40)}<span>${esc(w.name)}</span></button>
+      <button class="me" data-nav="menu" title="Menü"><span class="burger">☰</span><span>Menü</span></button>
       <div class="day-badge" id="dayBadge"></div>
       <div class="points" title="Weihnachtsgeister-Punkte">👻 <b id="points">0</b></div>
     </header>
@@ -179,6 +179,8 @@ function onClick(e) {
     const v = nav.dataset.nav;
     if (v === 'calendar') { app.view = 'calendar'; closeSheet(); render(); }
     else if (v === 'profile') openProfile(false);
+    else if (v === 'menu') openMenu();
+    else if (v === 'whoami') openWhoAmI();
     else openPanel(v);
     return;
   }
@@ -195,7 +197,8 @@ function onClick(e) {
   else if (a === 'door') openDoor(Number(act.dataset.day));
   else if (a === 'hint') showHint();
   else if (a === 'send') openSend(act.dataset.id);
-  else if (a === 'sendTo') doSend(act.dataset.id, act.dataset.to);
+  else if (a === 'sendTo') { if (act.dataset.to === app.me) toast('Sich selbst beschenken gilt nicht – such dir einen anderen Wichtel aus! 😉'); else doSend(act.dataset.id, act.dataset.to); }
+  else if (a === 'reveal') act.closest('.whoami').classList.add('revealed');
   else if (a === 'unwrap') unwrap(act.dataset.id);
   else if (a === 'letter') showLetter(Number(act.dataset.day));
 }
@@ -235,7 +238,7 @@ function renderCalendar() {
   const today = app.calendarDay;
   let countdown = '';
   if (today === 0) {
-    countdown = `<div class="welcome"><h2>Willkommen, ${esc(W[app.me].name)}!</h2>
+    countdown = `<div class="welcome"><h2>Willkommen, kleiner Wichtel!</h2>
       <p>Am <b>1. Dezember</b> beginnt die Reise der Wichtel in <b>${esc(STATIONS[1]?.name || '')}</b>. Bis dahin: Füll deinen Steckbrief aus, damit die anderen Wichtel dich (Stück für Stück) kennenlernen können.</p>
       <button class="btn" data-nav="profile">📝 Steckbrief ausfüllen</button></div>`;
   } else if (app.deliveryDay === 25) {
@@ -247,7 +250,7 @@ function renderCalendar() {
     ${countdown}
     <section class="calendar">
       <h1 class="title small">${GAME.title} ${GAME.year}</h1>
-      <div class="map-wrap"><div class="map">${buildMap({ today, pinState, meGnome: gnomeSvg(W[app.me], 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div></div>
+      <div class="map-wrap"><div class="map">${buildMap({ today, pinState, meGnome: gnomeSvg(INCOGNITO, 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div></div>
       <p class="swipe-hint">↔ Karte seitlich verschieben · Tippe auf ein Häuschen, um das Türchen zu öffnen</p>
       ${secret.length ? `<h3 class="secret-title">Geheime Stationen</h3>
       <div class="secret-days">${secret.map(d => `<button class="secret ${d <= today ? 'open' : ''}" data-act="door" data-day="${d}"><b>${d}</b><span>${d <= today ? '🔨' : '❔'}</span></button>`).join('')}</div>` : ''}
@@ -397,7 +400,6 @@ function letterText(day) {
       <h2>Brief vom ${day}. Dezember</h2>
       <div class="letter-about">${gnomeSvg(wichtel, 54)}<span>Über ${esc(wichtel.name)} · ${trait.label}</span></div>
       ${body}
-      ${self ? '<p class="muted">Psst – das bist ja du! Die anderen Wichtel lesen diesen Brief auch.</p>' : ''}
       <p class="sign">Herzlichst, die Nordpol-Post 🦌</p>
       <button class="btn" data-act="close">Brief einstecken</button>
     </div>`;
@@ -455,7 +457,7 @@ function openSend(giftDocId) {
     <div class="chips">${tagChips(g.giftId)}</div>
     <p>An welchen Wichtel soll das Geschenk gehen? Passt es zu dessen Steckbrief, bekommst du <b>${GAME.pointsPerCorrectGift} Weihnachtsgeister-Punkte</b> 👻.</p>
     <div class="pick-grid">
-      ${WICHTEL.filter(w => w.id !== app.me).map(w => `<button class="pick" data-act="sendTo" data-id="${g.id}" data-to="${w.id}">${gnomeSvg(w, 48)}<span>${esc(w.name)}</span></button>`).join('')}
+      ${WICHTEL.map(w => `<button class="pick" data-act="sendTo" data-id="${g.id}" data-to="${w.id}">${gnomeSvg(w, 48)}<span>${esc(w.name)}</span></button>`).join('')}
     </div>
     <button class="btn ghost" data-nav="sack">Abbrechen</button>`, 'send');
 }
@@ -524,14 +526,13 @@ function panelJournal() {
     <div class="journal">
       ${WICHTEL.map((w, wi) => {
         const prof = app.state.profiles?.[w.id];
-        const self = w.id === app.me;
         return `<article class="wcard" style="--c:${w.hat}">
-          <header>${gnomeSvg(w, 64)}<div><h3>${esc(w.name)}${self ? ' <small>(du)</small>' : ''}</h3>
+          <header>${gnomeSvg(w, 64)}<div><h3>${esc(w.name)}</h3>
             <span class="muted">${prof?.traits ? '' : 'Steckbrief noch leer'}</span></div></header>
           <p class="story">${esc(w.story)}</p>
           <ul class="traits">${TRAITS.map((t, ti) => {
             const day = traitDay(wi, ti);
-            const known = self || f.msgs?.[day];
+            const known = f.msgs?.[day];
             const tr = prof?.traits?.[t.id];
             if (known && tr?.cat) {
               const c = CATEGORY_BY_ID[tr.cat];
@@ -553,8 +554,34 @@ function panelRanking() {
     <h2>🏆 Weihnachtsgeister-Rangliste</h2>
     <p class="muted">Für jedes Geschenk, das perfekt zum Beschenkten passt, gibt es ${GAME.pointsPerCorrectGift} Punkte.</p>
     <ol class="ranking">${list.map(({ w, p }, i) => `
-      <li class="${w.id === app.me ? 'me' : ''}"><span class="rank">${medals[i] || i + 1}</span>${gnomeSvg(w, 40)}<b>${esc(w.name)}</b><span class="pts">${p} 👻</span></li>`).join('')}
+      <li><span class="rank">${medals[i] || i + 1}</span>${gnomeSvg(w, 40)}<b>${esc(w.name)}</b><span class="pts">${p} 👻</span></li>`).join('')}
     </ol>`;
+}
+
+// ───────────────────────── Menü / geheime Identität ─────────────────────────
+const INCOGNITO = { hat: '#6b7a90', beard: '#f4efe6', extra: '' };
+
+function openMenu() {
+  openSheet(`
+    <h2>☰ Menü</h2>
+    <div class="menu-list">
+      <button class="menu-item" data-nav="whoami"><span>🎭</span><div><b>Wer bin ich?</b><small>Deinen geheimen Wichtel anzeigen</small></div></button>
+      <button class="menu-item" data-nav="profile"><span>📝</span><div><b>Mein Steckbrief</b><small>Beruf, Hobby, Leibspeise, Sehnsuchtsort</small></div></button>
+      <button class="menu-item" data-nav="journal"><span>📜</span><div><b>Steckbriefe aller Wichtel</b><small>Gefundene Briefe nachlesen</small></div></button>
+      <button class="menu-item" data-nav="ranking"><span>🏆</span><div><b>Rangliste</b><small>Weihnachtsgeister-Punkte</small></div></button>
+    </div>
+    <p class="muted small-note">Psst: Damit niemand über deine Schulter spickt, zeigt das Spiel deinen Wichtel-Namen nur hier im Menü.</p>`, 'menu');
+}
+
+function openWhoAmI() {
+  const w = W[app.me];
+  openSheet(`
+    <h2>🎭 Wer bin ich?</h2>
+    <div class="whoami">
+      <div class="whoami-secret">${gnomeSvg(w, 96)}<h3>${esc(w.name)}</h3><p class="story">${esc(w.story)}</p></div>
+      <button class="whoami-cover" data-act="reveal"><span>🤫</span><b>Zum Aufdecken tippen</b><small>Schau, dass niemand mitliest!</small></button>
+    </div>
+    <p class="muted small-note">Verrate niemandem, welcher Wichtel du bist – am Ende wird gerätselt!</p>`, 'whoami');
 }
 
 // ───────────────────────── Steckbrief ─────────────────────────
@@ -562,9 +589,9 @@ function openProfile(firstTime) {
   const traits = myProfile()?.traits || {};
   openSheet(`
     <h2>📝 Dein Steckbrief</h2>
-    ${firstTime ? `<p>Willkommen am Nordpol, <b>${esc(W[app.me].name)}</b>! Bevor es losgeht: Erzähl den anderen Wichteln etwas über dich.
+    ${firstTime ? `<p>Willkommen am Nordpol, <b>${esc(W[app.me].name)}</b>! (Psst – das ist dein geheimer Wichtel-Name. Verrate ihn niemandem!) Bevor es losgeht: Erzähl den anderen Wichteln etwas über dich.
       Diese Angaben werden <b>nach und nach</b> in den täglichen Briefen verraten – und entscheiden, welche Geschenke zu dir passen.</p>` : '<p class="muted">Du kannst deinen Steckbrief jederzeit anpassen.</p>'}
-    <div class="story-box">${gnomeSvg(W[app.me], 54)}<p>${esc(W[app.me].story)}</p></div>
+    ${firstTime ? `<div class="story-box">${gnomeSvg(W[app.me], 54)}<p>${esc(W[app.me].story)}</p></div>` : ''}
     <form id="profileForm">
       ${TRAITS.map(t => `
         <fieldset>

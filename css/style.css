@@ -303,3 +303,20 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .secret { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 12px; border: 2px dashed #ffffff40; background: #ffffff10; color: #fffc; }
 .secret b { font-family: 'Mountains of Christmas', serif; font-size: 1.5rem; }
 .secret.open { border-color: var(--gold); }
+
+/* Menü & geheime Identität */
+.me .burger { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #ffffff1a; font-size: 1.3rem; }
+.menu-list { display: grid; gap: 8px; }
+.menu-item { display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 2px solid #0001; border-radius: 14px; padding: 10px 14px; color: var(--ink); }
+.menu-item > span { font-size: 1.8rem; }
+.menu-item small { display: block; color: var(--muted); }
+.menu-item:hover { border-color: var(--gold); }
+.small-note { font-size: .85rem; margin-top: 14px; }
+.whoami { position: relative; border-radius: 16px; overflow: hidden; min-height: 220px; background: #fff; }
+.whoami-secret { text-align: center; padding: 18px; filter: blur(14px); transition: filter .5s; }
+.whoami-secret h3 { font-family: 'Mountains of Christmas', serif; font-size: 2.2rem; color: #7a1420; margin: 4px 0; }
+.whoami-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: repeating-linear-gradient(45deg, #7a1420 0 18px, #8e1b2b 18px 36px); color: #fff; transition: opacity .5s; }
+.whoami-cover span { font-size: 3rem; }
+.whoami-cover small { opacity: .8; }
+.whoami.revealed .whoami-secret { filter: none; }
+.whoami.revealed .whoami-cover { opacity: 0; pointer-events: none; }
