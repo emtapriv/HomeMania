@@ -37,7 +37,7 @@ class LocalStore {
   load() {
     try { return JSON.parse(localStorage.getItem(this.key)) || this.empty(); } catch { return this.empty(); }
   }
-  empty() { return { wichtel: {}, found: {}, gifts: {}, sends: {}, deliveries: {} }; }
+  empty() { return { wichtel: {}, found: {}, gifts: {}, sends: {}, deliveries: {}, designs: {} }; }
   save(db) { localStorage.setItem(this.key, JSON.stringify(db)); this.emit(); }
   emit() { for (const l of this.listeners) l(); }
   async init() {}
@@ -118,6 +118,13 @@ class LocalStore {
       changed = true;
     }
     if (changed) this.save(db);
+  }
+  async getDesign(day) { return this.load().designs?.[day] || null; }
+  async saveDesign(day, me, data) {
+    const db = this.load();
+    db.designs ||= {};
+    db.designs[day] = { ...db.designs[day], ...data, day, by: me, updatedAt: Date.now(), status: 'eingereicht' };
+    this.save(db);
   }
   reset() { localStorage.removeItem(this.key); this.emit(); }
 }
@@ -219,6 +226,17 @@ class FirebaseStore {
         if (matches) tx.set(doc(this.db, 'wichtel', g.from), { points: increment(points) }, { merge: true });
       }
     });
+  }
+
+  async getDesign(day) {
+    const { doc, getDoc } = this.fs;
+    const snap = await getDoc(doc(this.db, 'designs', String(day)));
+    return snap.exists() ? snap.data() : null;
+  }
+
+  async saveDesign(day, me, data) {
+    const { doc, setDoc } = this.fs;
+    await setDoc(doc(this.db, 'designs', String(day)), { ...data, day, by: me, updatedAt: Date.now(), status: 'eingereicht' }, { merge: true });
   }
 
   async runDeliveries(today) {

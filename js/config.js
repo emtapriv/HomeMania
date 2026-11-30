@@ -80,3 +80,15 @@ export function revealFor(day) {
   const t = TRAITS[Math.floor((day - 1) / WICHTEL.length)];
   return { wichtel: w, trait: t };
 }
+
+// ─────────────────────────────────────────────────────────────
+//  Adventswerkstatt: Ab Türchen 3 gestalten die Wichtel der Reihe nach die Räume.
+//  Der Gestalter von Tag d wird ab Tag d-2 berufen; Abgabe bis Tag d-1 um deadlineHour Uhr.
+//  Danach baut Claude den Raum (siehe werkstatt/BAUANLEITUNG.md).
+// ─────────────────────────────────────────────────────────────
+export const WERKSTATT = { firstDay: 3, deadlineHour: 20 };
+
+export function designerFor(day) {
+  if (day < WERKSTATT.firstDay || day > 24) return null;
+  return WICHTEL[(day - WERKSTATT.firstDay) % WICHTEL.length];
+}

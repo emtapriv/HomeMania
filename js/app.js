@@ -1,8 +1,8 @@
-import { GAME, WICHTEL, TRAITS, STATIONS, revealFor } from './config.js';
+import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } from './config.js';
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore } from './store.js?v=7';
+import { createStore } from './store.js?v=8';
 import { gnomeSvg } from './avatar.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -124,6 +124,7 @@ async function start() {
       first = false;
       renderShell();
       if (!myProfile()?.traits) openProfile(true);
+      else maybeShowBerufung();
     }
     render();
   }, err => { clearTimeout(slow); if (!app.state) showError(err); });
@@ -154,7 +155,7 @@ function renderShell() {
   const w = W[app.me];
   $('#app').innerHTML = `
     <header class="topbar">
-      <button class="me" data-nav="menu" title="Menü"><span class="burger">☰</span><span>Menü</span></button>
+      <button class="me" data-nav="menu" title="Menü"><span class="burger">☰<i class="dot" id="menuDot" hidden></i></span><span>Menü</span></button>
       <div class="day-badge" id="dayBadge"></div>
       <div class="points" title="Weihnachtsgeister-Punkte">👻 <b id="points">0</b></div>
     </header>
@@ -181,6 +182,7 @@ function onClick(e) {
     else if (v === 'profile') openProfile(false);
     else if (v === 'menu') openMenu();
     else if (v === 'whoami') openWhoAmI();
+    else if (v === 'werkstatt') openWerkstatt();
     else openPanel(v);
     return;
   }
@@ -199,6 +201,7 @@ function onClick(e) {
   else if (a === 'send') openSend(act.dataset.id);
   else if (a === 'sendTo') { if (act.dataset.to === app.me) toast('Sich selbst beschenken gilt nicht – such dir einen anderen Wichtel aus! 😉'); else doSend(act.dataset.id, act.dataset.to); }
   else if (a === 'reveal') act.closest('.whoami').classList.add('revealed');
+  else if (a === 'designDay') openDesignForm(Number(act.dataset.day));
   else if (a === 'unwrap') unwrap(act.dataset.id);
   else if (a === 'letter') showLetter(Number(act.dataset.day));
 }
@@ -211,6 +214,7 @@ function render() {
   const inv = app.state.gifts.filter(g => g.status === 'inventory').length;
   const mail = app.state.gifts.filter(g => g.status === 'delivered').length;
   setBadge('#sackBadge', inv); setBadge('#postBadge', mail);
+  $('#menuDot').hidden = !openAssignments().length;
   document.querySelectorAll('.bottombar [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === app.view));
   if (app.view === 'calendar') renderCalendar();
   else if (app.view === 'room') renderRoomState();
@@ -566,6 +570,7 @@ function openMenu() {
     <h2>☰ Menü</h2>
     <div class="menu-list">
       <button class="menu-item" data-nav="whoami"><span>🎭</span><div><b>Wer bin ich?</b><small>Deinen geheimen Wichtel anzeigen</small></div></button>
+      ${myAssignments().length ? `<button class="menu-item ${openAssignments().length ? 'werkstatt-item' : ''}" data-nav="werkstatt"><span>🛠️</span><div><b>Adventswerkstatt</b><small>${openAssignments().length ? 'Du bist berufen! Gestalte dein Türchen' : `Nächster Auftrag: Türchen ${myAssignments()[0]} (ab ${myAssignments()[0] - 2}. Dez.)`}</small></div></button>` : ''}
       <button class="menu-item" data-nav="profile"><span>📝</span><div><b>Mein Steckbrief</b><small>Beruf, Hobby, Leibspeise, Sehnsuchtsort</small></div></button>
       <button class="menu-item" data-nav="journal"><span>📜</span><div><b>Steckbriefe aller Wichtel</b><small>Gefundene Briefe nachlesen</small></div></button>
       <button class="menu-item" data-nav="ranking"><span>🏆</span><div><b>Rangliste</b><small>Weihnachtsgeister-Punkte</small></div></button>
@@ -582,6 +587,131 @@ function openWhoAmI() {
       <button class="whoami-cover" data-act="reveal"><span>🤫</span><b>Zum Aufdecken tippen</b><small>Schau, dass niemand mitliest!</small></button>
     </div>
     <p class="muted small-note">Verrate niemandem, welcher Wichtel du bist – am Ende wird gerätselt!</p>`, 'whoami');
+}
+
+// ───────────────────────── Adventswerkstatt ─────────────────────────
+function berlinHour() {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: GAME.timeZone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+}
+
+// Status eines Gestaltungsauftrags: 'later' (noch nicht berufen), 'open' (Abgabe möglich), 'closed' (Frist vorbei)
+function designWindow(day) {
+  const t = app.calendarDay;
+  if (t < day - 2) return 'later';
+  if (t < day - 1 || (t === day - 1 && berlinHour() < WERKSTATT.deadlineHour)) return 'open';
+  return 'closed';
+}
+
+function myAssignments() {
+  const list = [];
+  for (let d = WERKSTATT.firstDay; d <= 24; d++) {
+    if (designerFor(d)?.id === app.me && designWindow(d) !== 'closed') list.push(d);
+  }
+  return list;
+}
+
+function openAssignments() { return myAssignments().filter(d => designWindow(d) === 'open'); }
+
+function berufungText(day) {
+  const w = W[app.me];
+  const st = STATIONS[day];
+  return `
+    <div class="letter berufung">
+      <div class="seal">🛠️</div>
+      <p class="amt">Oberste Wichtelbehörde · Abteilung Türchenbau<br>Nordpol, Eiszapfengasse 24, 3. Schneewehe links</p>
+      <h2>Amtliche Berufung</h2>
+      <p>Hochverehrte Hoheit <b>${esc(w.name)}</b>,</p>
+      <p>nach eingehender Prüfung durch den Rentier-Rat (vier Stimmen dafür, eine Enthaltung, ein Rentier hat am Antrag geknabbert) werden Sie mit sofortiger Wirkung in die <b>ADVENTSWERKSTATT</b> berufen.</p>
+      <p>Ihre Mission: Sie gestalten <b>Türchen Nr. ${day}</b> – den Ort, an dem am ${day}. Dezember alle Wichtel nach Geschenken und einem geheimen Brief suchen werden.
+      ${st ? `Die Reiseroute führt an diesem Tag nach <b>${esc(st.name)}</b> – Sie dürfen den Ort aber frei ändern.` : 'Wohin die Reise an diesem Tag geht, entscheiden <b>Sie</b>!'}</p>
+      <p>Es gelten praktisch keine Regeln: Ort, Szenerie, Verstecke, Wetter, sprechende Tiere – alles erlaubt. Die Zauber-Zimmerei <i>Claude &amp; Söhne</i> zimmert Ihre Beschreibung über Nacht zusammen und achtet darauf, dass die Spielregeln eingehalten werden.</p>
+      <p><b>Abgabefrist: ${day - 1}. Dezember, ${WERKSTATT.deadlineHour}:00 Uhr.</b> Verspätete Pläne werden von den Rentieren gefressen. In diesem Fall baut die Werkstatt ein Türchen nach eigenem Gusto – und das kann unberechenbar werden.</p>
+      <p>⚠️ <b>Strengste Geheimhaltung!</b> Niemand darf erfahren, dass Sie dieses Türchen gestaltet haben.</p>
+      <p class="sign">Hochachtungsvoll<br>Oberwichtel Knut Lametta<br><small>Leiter Türchenbau, Träger des Goldenen Nussknackers</small></p>
+    </div>`;
+}
+
+async function maybeShowBerufung() {
+  const open = openAssignments();
+  if (!open.length) return;
+  const day = open[0];
+  const key = `berufung-${app.me}-${day}-${app.calendarDay}`;
+  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { /* egal */ }
+  const design = await app.store.getDesign(day).catch(() => null);
+  if (design?.by === app.me) return;
+  openSheet(`${berufungText(day)}
+    <div class="berufung-actions"><button class="btn" data-act="designDay" data-day="${day}">🛠️ Türchen gestalten</button>
+    <button class="btn ghost dark" data-act="close">Später</button></div>`, 'berufung');
+}
+
+async function openWerkstatt() {
+  const days = myAssignments();
+  const rows = await Promise.all(days.map(async d => ({ d, design: await app.store.getDesign(d).catch(() => null) })));
+  openSheet(`
+    <h2>🛠️ Adventswerkstatt</h2>
+    <p class="muted">Deine Aufträge als geheimer Türchen-Gestalter:</p>
+    <div class="menu-list">
+      ${rows.map(({ d, design }) => {
+        const win = designWindow(d);
+        const status = design?.by === app.me ? (design.status === 'gebaut' ? '✅ gebaut' : '📨 eingereicht – noch änderbar') : win === 'open' ? '✏️ offen' : `🔒 ab ${d - 2}. Dezember`;
+        return `<button class="menu-item" data-act="designDay" data-day="${d}" ${win === 'later' ? 'disabled' : ''}><span>🚪</span><div><b>Türchen ${d}</b><small>Abgabe bis ${d - 1}. Dez., ${WERKSTATT.deadlineHour}:00 · ${status}</small>${design?.by === app.me && design.note ? `<small class="zimmerei-note">🪚 Zimmerei: ${esc(design.note)}</small>` : ''}</div></button>`;
+      }).join('')}
+    </div>`, 'werkstatt');
+}
+
+const DESIGN_FIELDS = [
+  ['titel', 'Name des Raums', 'z. B. „Der Nebelhafen von Arbon“', false],
+  ['ort', 'Ort / Station auf der Karte', 'z. B. Arbon, alter Hafen – oder ein ganz anderer Ort', false],
+  ['szene', 'Wie sieht es dort aus?', 'Beschreibe die Szene: Gebäude, Natur, Gegenstände, Figuren, Tiere …', true],
+  ['verstecke', 'Wo sind Geschenke und der geheime Brief versteckt?', 'z. B. Geschenk im Fischernetz, eins unter dem Ruderboot, der Brief steckt in einer Flaschenpost …', true],
+  ['geschenke', 'Geschenkideen (optional)', 'z. B. etwas für Wasserratten, Kaffee, Fischbrötchen …', true],
+  ['ablenkungen', 'Lustige Ablenkungen (optional)', 'Was passiert, wenn man auf etwas ohne Geschenk tippt? z. B. „Die Möwe klaut dir die Pommes.“', true],
+  ['stimmung', 'Stimmung, Wetter, Tageszeit (optional)', 'z. B. Abenddämmerung, Nebel, Polarlichter …', false],
+  ['wunsch', 'Sonstige Wünsche an die Zauber-Zimmerei (optional)', 'Alles, was dir noch einfällt.', true],
+];
+
+async function openDesignForm(day) {
+  if (designerFor(day)?.id !== app.me) return;
+  const win = designWindow(day);
+  if (win === 'later') return toast(`Die Werkstatt öffnet für Türchen ${day} am ${day - 2}. Dezember.`);
+  const design = (await app.store.getDesign(day).catch(() => null)) || {};
+  const mine = design.by === app.me ? design : {};
+  const locked = win === 'closed';
+  openSheet(`
+    <h2>🚪 Türchen ${day} gestalten</h2>
+    ${locked ? '<p class="miss">Die Abgabefrist ist vorbei – die Zauber-Zimmerei ist schon am Werk!</p>'
+      : `<p class="muted">Abgabe bis <b>${day - 1}. Dezember, ${WERKSTATT.deadlineHour}:00 Uhr</b>. Bis dahin kannst du alles beliebig oft ändern. Je bildhafter, desto besser!</p>`}
+    <details class="rules"><summary>📏 Was die Zimmerei garantiert</summary>
+      <ul>
+        <li>Im Raum sind <b>6 Geschenke</b> und <b>genau ein geheimer Brief</b> versteckt. Nennst du mehr oder weniger Verstecke, passt die Zimmerei das an.</li>
+        <li>Der Inhalt des Briefs wird automatisch bestimmt (er verrät eine Eigenschaft eines Wichtels).</li>
+        <li>Alles muss durch Antippen zu finden sein – nichts komplett Unsichtbares, keine Rätsel ohne Lösung.</li>
+        <li>Keine Sonderpunkte, keine Änderungen an den Spielregeln.</li>
+      </ul>
+    </details>
+    <form id="designForm" class="design-form">
+      ${DESIGN_FIELDS.map(([id, label, ph, big]) => `
+        <label><b>${label}</b>
+          ${big ? `<textarea name="${id}" rows="4" maxlength="2000" placeholder="${esc(ph)}" ${locked ? 'disabled' : ''}>${esc(mine[id] || '')}</textarea>`
+                : `<input name="${id}" maxlength="200" placeholder="${esc(ph)}" value="${esc(mine[id] || '')}" ${locked ? 'disabled' : ''}>`}
+        </label>`).join('')}
+      ${locked ? '' : '<button class="btn" type="submit">📨 An die Zauber-Zimmerei schicken</button>'}
+    </form>`, 'designform');
+  const form = $('#designForm');
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const data = Object.fromEntries(DESIGN_FIELDS.map(([id]) => [id, (fd.get(id) || '').trim()]));
+    if (!data.szene && !data.verstecke) return toast('Beschreibe mindestens die Szene oder die Verstecke. ✏️');
+    try {
+      await app.store.saveDesign(day, app.me, data);
+      openSheet(`<div class="found"><div class="big-icon pop">📨</div><h2>Plan eingereicht!</h2>
+        <p>Oberwichtel Knut Lametta hat deinen Plan für Türchen ${day} gestempelt, gefaltet und dem schnellsten Rentier mitgegeben.
+        Am Abend des ${day - 1}. Dezember beginnt die Zauber-Zimmerei mit dem Bau.</p>
+        <p class="muted">Du kannst bis zur Frist noch Änderungen machen.</p>
+        <button class="btn" data-nav="werkstatt">Zurück zur Werkstatt</button></div>`);
+    } catch (err) { console.error(err); toast('Einreichen hat nicht geklappt: ' + (err.code || err.message)); }
+  };
 }
 
 // ───────────────────────── Steckbrief ─────────────────────────

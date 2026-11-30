@@ -193,7 +193,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 12px 16px; }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 .sheet-card h2 { margin-top: 0; padding-right: 30px; }
 .sheet-card h3 { margin-top: 24px; }
-.close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #0001; font-size: 1rem; }
+.close { position: absolute; z-index: 3; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #0001; font-size: 1rem; }
 .empty { background: #0000000a; padding: 14px; border-radius: 12px; text-align: center; color: var(--muted); }
 
 .found { text-align: center; }
@@ -320,3 +320,22 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .whoami-cover small { opacity: .8; }
 .whoami.revealed .whoami-secret { filter: none; }
 .whoami.revealed .whoami-cover { opacity: 0; pointer-events: none; }
+
+/* Adventswerkstatt */
+.me .burger { position: relative; }
+.dot { position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--bg); }
+.dot[hidden] { display: none; }
+.werkstatt-item { border-color: var(--gold); background: #fff8e1; }
+.menu-item[disabled] { opacity: .5; }
+.berufung .amt { font-size: .8rem; color: #7a6a58; margin: 0 70px 0 0; }
+.berufung p { line-height: 1.5; }
+.berufung-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.btn.ghost.dark { color: var(--ink); border-color: #0002; background: #0000000a; }
+.design-form { display: grid; gap: 12px; margin-top: 10px; }
+.design-form label { display: grid; gap: 4px; }
+.design-form input, .design-form textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #0001; font: inherit; resize: vertical; }
+.design-form .btn { margin-top: 4px; }
+.rules { background: #0000000a; border-radius: 12px; padding: 8px 12px; }
+.rules summary { cursor: pointer; font-weight: 700; }
+.rules ul { margin: 8px 0 0; padding-left: 20px; font-size: .92rem; }
+.zimmerei-note { color: #17573a !important; margin-top: 4px; }

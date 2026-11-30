@@ -46,6 +46,15 @@ Jeder Wichtel meldet sich über einen geheimen Link an: `https://<nutzer>.github
 Beim ersten Öffnen merkt sich das Gerät den Schlüssel.
 Neue Schlüssel erzeugt `tools/neue-links.html`. Die Hashes kommen in `js/config.js`.
 
+## Adventswerkstatt
+
+Ab Türchen 3 gestalten die Wichtel reihum die Räume (Tag 3 → 1. Wichtel, Tag 4 → 2. Wichtel …).
+Der Gestalter wird zwei Tage vorher im Spiel berufen und reicht seinen Plan bis 20:00 Uhr am Vorabend über das Menü ein.
+Eine geplante Claude-Aufgabe baut jeden Abend das Türchen für den nächsten Tag nach
+[`werkstatt/BAUANLEITUNG.md`](werkstatt/BAUANLEITUNG.md), prüft die Spielmechanik (`node tools/test-room.cjs <tag>`)
+und veröffentlicht es. Ohne Plan erfindet die Zimmerei selbst ein Türchen.
+Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Türchen-Auftrag“ Wünsche einreichen.
+
 ## Anpassen
 
 | Was | Wo |

@@ -1,0 +1,37 @@
+name: Türchen-Auftrag
+description: Ein Türchen für die Zauber-Zimmerei beschreiben (Spielleitung)
+title: "Türchen <Tag>: <Name des Raums>"
+labels: ["türchen"]
+body:
+  - type: input
+    id: tag
+    attributes:
+      label: Tag
+      placeholder: "z. B. 5"
+    validations:
+      required: true
+  - type: input
+    id: ort
+    attributes:
+      label: Ort / Station auf der Karte
+      placeholder: "z. B. Arbon, alter Hafen"
+  - type: textarea
+    id: szene
+    attributes:
+      label: Wie sieht es dort aus?
+  - type: textarea
+    id: verstecke
+    attributes:
+      label: Verstecke für Geschenke und den geheimen Brief
+  - type: textarea
+    id: geschenke
+    attributes:
+      label: Geschenkideen (optional)
+  - type: textarea
+    id: ablenkungen
+    attributes:
+      label: Lustige Ablenkungen (optional)
+  - type: input
+    id: stimmung
+    attributes:
+      label: Stimmung, Wetter, Tageszeit (optional)
