@@ -134,17 +134,21 @@ class FirebaseStore {
     ]);
     this.fs = fs;
     const app = initializeApp(this.config);
-    await auth.signInAnonymously(auth.getAuth(app));
+    try {
+      await auth.signInAnonymously(auth.getAuth(app));
+    } catch (e) {
+      e.step = 'Anmeldung'; throw e;
+    }
     this.db = fs.getFirestore(app);
   }
 
-  subscribe(me, cb) {
+  subscribe(me, cb, onError = () => {}) {
     const { collection, doc, onSnapshot, query, where } = this.fs;
     const state = { profiles: {}, gifts: [], sends: [], found: { items: {}, msgs: {} } };
     let ready = 0;
     const emit = () => { if (ready >= 4) cb({ ...state }); };
     const once = () => { let first = true; return () => { if (first) { first = false; ready++; } emit(); }; };
-    const onErr = e => console.error('Firestore:', e);
+    const onErr = e => { console.error('Firestore:', e); onError(e); };
     const t1 = once(), t2 = once(), t3 = once(), t4 = once();
     const unsubs = [
       onSnapshot(collection(this.db, 'wichtel'), s => {

@@ -105,10 +105,19 @@ let unsub = null;
 async function start() {
   app.me = await identify();
   if (!app.me) return renderLogin();
-  try { await app.store.runDeliveries(app.deliveryDay); } catch (e) { console.warn('Post-Verteilung:', e); }
+  setLoading('📬 Die Wichtel-Post wird sortiert …');
+  try {
+    await Promise.race([app.store.runDeliveries(app.deliveryDay), sleep(12000).then(() => { throw new Error('Zeitüberschreitung'); })]);
+  } catch (e) {
+    console.warn('Post-Verteilung:', e);
+    if (/permission|PERMISSION|not.?found|NOT_FOUND|does not exist/i.test(e.code + ' ' + e.message)) return showError(e);
+  }
+  setLoading('🎁 Geschenke werden geladen …');
+  const slow = setTimeout(() => showError({ code: 'timeout', message: 'Keine Antwort von der Datenbank nach 20 Sekunden.' }), 20000);
   unsub?.();
   let first = true;
   unsub = app.store.subscribe(app.me, state => {
+    clearTimeout(slow);
     app.state = state;
     if (first) {
       first = false;
@@ -116,7 +125,25 @@ async function start() {
       if (!myProfile()?.traits) openProfile(true);
     }
     render();
-  });
+  }, err => { clearTimeout(slow); if (!app.state) showError(err); });
+}
+
+function setLoading(text) {
+  $('#app').innerHTML = `<div class="loading">${esc(text)}</div>`;
+}
+
+function showError(e) {
+  const code = String(e?.code || '');
+  let hint = 'Bitte später nochmal versuchen.';
+  if (/permission/i.test(code)) hint = 'Die Datenbank verweigert den Zugriff. In der Firebase-Konsole unter <b>Firestore Database → Regeln</b> die Spielregeln einfügen und veröffentlichen.';
+  else if (/not-found|NOT_FOUND/i.test(code) || /does not exist/i.test(e?.message)) hint = 'Die Firestore-Datenbank existiert noch nicht. In der Firebase-Konsole unter <b>Firestore Database</b> „Datenbank erstellen“ klicken.';
+  else if (/admin-restricted|operation-not-allowed/i.test(code)) hint = 'Die anonyme Anmeldung ist nicht aktiviert: <b>Authentication → Anmeldemethode → Anonym</b> einschalten.';
+  else if (/unauthorized-domain|requests-from-referer/i.test(code + e?.message)) hint = 'Diese Domain ist nicht freigegeben: <b>Authentication → Einstellungen → Autorisierte Domains</b>.';
+  else if (code === 'timeout') hint = 'Die Datenbank antwortet nicht. Ist unter <b>Firestore Database</b> eine Datenbank angelegt und sind die Regeln veröffentlicht?';
+  $('#app').innerHTML = `<div class="login"><div class="login-card"><h1 class="title">Oje!</h1>
+    <p>Die Verbindung zum Nordpol ist gestört${e?.step ? ' (' + esc(e.step) + ')' : ''}.</p>
+    <p>${hint}</p><pre class="note">${esc(code)} ${esc(e?.message)}</pre>
+    <button class="btn" onclick="location.reload()">Nochmal versuchen</button></div></div>`;
 }
 
 const myProfile = () => app.state?.profiles?.[app.me];
