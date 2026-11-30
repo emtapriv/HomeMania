@@ -58,5 +58,6 @@ Neue Schlüssel erzeugt `tools/neue-links.html`. Die Hashes kommen in `js/config
 ## Testen
 
 Lokal starten mit `python3 -m http.server` und <http://localhost:8000> öffnen.
+Vorschau ohne echte Daten: `?demo&tag=1` an die Adresse hängen (läuft nur lokal im Browser).
 Im Demo-Modus lässt sich der Tag mit `?tag=5` vorspulen und der Wichtel mit `?wichtel=zimtstern` wählen.
 Mit Firebase geht das nur, wenn in `js/config.js` `allowDayOverride: true` gesetzt ist.

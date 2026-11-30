@@ -1,7 +1,7 @@
 import { GAME, WICHTEL, TRAITS, revealFor } from './config.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore } from './store.js?v=4';
+import { createStore } from './store.js?v=5';
 import { gnomeSvg } from './avatar.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -64,7 +64,7 @@ function renderLogin() {
         <p class="subtitle">Sechs Wichtel · 24 Tage · unzählige Geheimnisse</p>
         <div class="gnome-row">${WICHTEL.map(w => gnomeSvg(w, 64)).join('')}</div>
         ${demo ? `
-          <p class="note">🧪 <b>Demo-Modus</b>: Es ist noch keine Firebase-Datenbank eingerichtet. Alles wird nur auf diesem Gerät gespeichert.
+          <p class="note">🧪 <b>Demo-Modus</b>: Alles wird nur auf diesem Gerät gespeichert, die echten Spieldaten bleiben unberührt.
           Wähle einen Wichtel zum Ausprobieren:</p>
           <div class="pick-grid">${WICHTEL.map(w => `<button class="pick" data-pick="${w.id}">${gnomeSvg(w, 48)}<span>${w.name}</span></button>`).join('')}</div>
         ` : `
@@ -157,7 +157,7 @@ function renderShell() {
       <div class="day-badge" id="dayBadge"></div>
       <div class="points" title="Weihnachtsgeister-Punkte">👻 <b id="points">0</b></div>
     </header>
-    ${app.store.mode === 'demo' ? `<div class="demo-bar">🧪 Demo-Modus · <a href="#" data-act="switch">Wichtel wechseln</a> · <a href="#" data-act="reset">Zurücksetzen</a> · Tag testen: <a href="?tag=1">1</a> <a href="?tag=2">2</a> <a href="?tag=5">5</a></div>` : ''}
+    ${app.store.mode === 'demo' ? `<div class="demo-bar">🧪 Demo-Modus · <a href="#" data-act="switch">Wichtel wechseln</a> · <a href="#" data-act="reset">Zurücksetzen</a> · Tag testen: <a href="?demo&tag=1">1</a> <a href="?demo&tag=2">2</a> <a href="?demo&tag=5">5</a></div>` : ''}
     <main id="main"></main>
     <nav class="bottombar">
       <button data-nav="calendar"><span>🗓️</span>Kalender</button>
