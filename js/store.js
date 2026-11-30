@@ -135,7 +135,8 @@ class FirebaseStore {
     this.fs = fs;
     const app = initializeApp(this.config);
     try {
-      await auth.signInAnonymously(auth.getAuth(app));
+      const cred = await auth.signInAnonymously(auth.getAuth(app));
+      this.uid = cred.user?.uid;
     } catch (e) {
       e.step = 'Anmeldung'; throw e;
     }
@@ -148,21 +149,21 @@ class FirebaseStore {
     let ready = 0;
     const emit = () => { if (ready >= 4) cb({ ...state }); };
     const once = () => { let first = true; return () => { if (first) { first = false; ready++; } emit(); }; };
-    const onErr = e => { console.error('Firestore:', e); onError(e); };
+    const onErr = what => e => { e.step = `Lesen: ${what} · Projekt ${this.config.projectId} · Nutzer ${this.uid ? 'angemeldet' : 'NICHT angemeldet'}`; console.error('Firestore:', e); onError(e); };
     const t1 = once(), t2 = once(), t3 = once(), t4 = once();
     const unsubs = [
       onSnapshot(collection(this.db, 'wichtel'), s => {
         state.profiles = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); t1();
-      }, onErr),
+      }, onErr('wichtel')),
       onSnapshot(query(collection(this.db, 'gifts'), where('owner', '==', me)), s => {
         state.gifts = s.docs.map(d => ({ id: d.id, ...d.data() })); t2();
-      }, onErr),
+      }, onErr('gifts')),
       onSnapshot(query(collection(this.db, 'sends'), where('from', '==', me)), s => {
         state.sends = s.docs.map(d => ({ id: d.id, ...d.data() })); t3();
-      }, onErr),
+      }, onErr('sends')),
       onSnapshot(doc(this.db, 'found', me), s => {
         state.found = s.exists() ? { items: {}, msgs: {}, ...s.data() } : { items: {}, msgs: {} }; t4();
-      }, onErr),
+      }, onErr('found')),
     ];
     return () => unsubs.forEach(u => u());
   }
@@ -222,7 +223,11 @@ class FirebaseStore {
 
   async runDeliveries(today) {
     const { doc, collection, getDocs, query, where, runTransaction, writeBatch } = this.fs;
-    const done = new Set((await getDocs(collection(this.db, 'deliveries'))).docs.filter(d => d.data().done).map(d => d.id));
+    let snap;
+    try { snap = await getDocs(collection(this.db, 'deliveries')); } catch (e) {
+      e.step = `Lesen: deliveries · Projekt ${this.config.projectId} · Nutzer ${this.uid ? 'angemeldet' : 'NICHT angemeldet'}`; throw e;
+    }
+    const done = new Set(snap.docs.filter(d => d.data().done).map(d => d.id));
     for (let d = 1; d <= today; d++) {
       const lockRef = doc(this.db, 'deliveries', 'day-' + d);
       if (done.has(lockRef.id)) continue;

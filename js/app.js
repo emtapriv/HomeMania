@@ -1,7 +1,7 @@
 import { GAME, WICHTEL, TRAITS, revealFor } from './config.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore } from './store.js';
+import { createStore } from './store.js?v=4';
 import { gnomeSvg } from './avatar.js';
 
 const $ = (s, el = document) => el.querySelector(s);
