@@ -1,0 +1,15 @@
+rules_version = '2';
+// Sicherheitsregeln für das Wichtel-Spiel.
+// Nur angemeldete Geräte (anonyme Firebase-Anmeldung) dürfen lesen und schreiben,
+// und nur in den Sammlungen, die das Spiel benutzt.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    match /wichtel/{id}    { allow read, write: if signedIn() && id.size() < 40; }
+    match /found/{id}      { allow read, write: if signedIn() && id.size() < 40; }
+    match /gifts/{id}      { allow read, write: if signedIn(); }
+    match /sends/{id}      { allow read, write: if signedIn(); }
+    match /deliveries/{id} { allow read, write: if signedIn(); }
+  }
+}

@@ -1,0 +1,72 @@
+// ─────────────────────────────────────────────────────────────
+//  Wichtel-Advent · zentrale Spiel-Konfiguration
+//  Namen, Farben und Geschichten der Wichtel kannst du frei ändern.
+// ─────────────────────────────────────────────────────────────
+
+export const GAME = {
+  title: 'Wichtel-Advent',
+  year: 2026,
+  timeZone: 'Europe/Berlin',
+  pointsPerCorrectGift: 10,   // Weihnachtsgeister-Punkte für ein passendes Geschenk
+  maxSendsPerDay: 3,          // so viele Geschenke darf jeder Wichtel pro Tag verschicken
+  // Tag per URL-Parameter ?tag=N vorspulen (nur zum Testen; im Demo-Modus immer erlaubt)
+  allowDayOverride: false,
+};
+
+// keyHash = SHA-256 des geheimen Schlüssels aus dem persönlichen Link (?w=SCHLÜSSEL).
+// Neue Schlüssel erzeugst du mit tools/neue-links.html
+export const WICHTEL = [
+  {
+    id: 'tannenzapf', name: 'Tannenzapf', hat: '#c8102e', beard: '#f4efe6', extra: 'glasses',
+    keyHash: '2c1b92e0bf28e3c631da9a9751d01b48750effade5d6a27ece670cff5384cfb9',
+    story: 'Tannenzapf wohnt seit dreihundert Wintern in einem hohlen Fichtenstamm am Rand des Nordwalds. ' +
+      'Man sagt, Tannenzapf könne am Knacken des Holzes hören, ob es morgen schneit – und liege damit fast nie daneben.',
+  },
+  {
+    id: 'zimtstern', name: 'Zimtstern', hat: '#1f7a4d', beard: '#e9dcc7', extra: 'scarf',
+    keyHash: 'a909627a23bef2104e50e3b83eb5c85707ed29d60b614994672696e5b7d821b7',
+    story: 'Zimtstern kam als Findelkind in einer Plätzchendose an den Nordpol und duftet bis heute leicht nach Weihnachtsbäckerei. ' +
+      'Niemand weiß genau, woher Zimtstern stammt – vielleicht verraten es die Briefe.',
+  },
+  {
+    id: 'gluehwurm', name: 'Glühwürmchen', hat: '#e0a100', beard: '#f7f3ea', extra: 'lantern',
+    keyHash: 'cc8ff62c01badd68e2fd3633db3c8f24923451debb740583ab251cc86198c4ae',
+    story: 'Glühwürmchen trägt immer eine kleine Laterne und ist zuständig dafür, dass in der langen Polarnacht niemand den Heimweg verliert. ' +
+      'Ein Gerücht besagt, die Laterne sei ein Geschenk der Nordlichter.',
+  },
+  {
+    id: 'schneeflocke', name: 'Schneeflocke', hat: '#2b6cb0', beard: '#ffffff', extra: 'earmuffs',
+    keyHash: '5582fc0d53da93abedffa2e1c8d071d49488f97dfdeb751cda25d8ac83df8a46',
+    story: 'Schneeflocke war früher Briefträger-Wichtel und kennt jeden Schornstein zwischen Lappland und Lindau. ' +
+      'Seit einem Sturz in einen Schneeberg trägt Schneeflocke stets plüschige Ohrenschützer.',
+  },
+  {
+    id: 'lebkuchen', name: 'Lebkuchen', hat: '#8b4513', beard: '#efe3cf', extra: 'apron',
+    keyHash: '28cc03f35cd93f5fedc06c6b1a8d92edddf121998563d110dd590f99d99bd005',
+    story: 'Lebkuchen hütet das geheime Rezeptbuch der Wichtelküche – ein Buch, das sich nur öffnet, wenn man ihm ein Lied vorsingt. ' +
+      'Was Lebkuchen außerhalb der Küche treibt, ist ein gut gehütetes Geheimnis.',
+  },
+  {
+    id: 'mistelzweig', name: 'Mistelzweig', hat: '#7b2d8b', beard: '#f2ece0', extra: 'bell',
+    keyHash: '12b0def2fb34ab739b5f0d983539e05b964672e8e8ef15890dbdf5af71f3d99d',
+    story: 'Mistelzweig hat ein Glöckchen an der Mütze, damit man immer hört, wenn Mistelzweig sich anschleicht. ' +
+      'Geholfen hat es wenig – Mistelzweig ist der beste Versteckspieler des ganzen Nordpols.',
+  },
+];
+
+// Steckbrief-Eigenschaften, die jeder Spieler selbst festlegt.
+// 4 Eigenschaften × 6 Wichtel = 24 Briefe (01.–24. Dezember)
+export const TRAITS = [
+  { id: 'beruf', label: 'Beruf', question: 'Womit verbringst du deinen Arbeitstag?' },
+  { id: 'hobby', label: 'Hobby', question: 'Was machst du am liebsten in deiner Freizeit?' },
+  { id: 'genuss', label: 'Leibspeise', question: 'Womit kann man dich kulinarisch glücklich machen?' },
+  { id: 'ort', label: 'Sehnsuchtsort', question: 'Wohin träumst du dich am liebsten?' },
+];
+
+// Welcher Brief an welchem Tag über wen etwas verrät:
+// Tag d → Wichtel WICHTEL[(d-1) % 6], Eigenschaft TRAITS[floor((d-1) / 6)]
+export function revealFor(day) {
+  const w = WICHTEL[(day - 1) % WICHTEL.length];
+  const t = TRAITS[Math.floor((day - 1) / WICHTEL.length)];
+  return { wichtel: w, trait: t };
+}

@@ -1,0 +1,568 @@
+import { GAME, WICHTEL, TRAITS, revealFor } from './config.js';
+import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
+import { ROOMS } from './rooms/index.js';
+import { createStore } from './store.js';
+import { gnomeSvg } from './avatar.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const W = Object.fromEntries(WICHTEL.map(w => [w.id, w]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const app = {
+  store: null, me: null, state: null,
+  view: 'calendar', roomDay: null,
+  calendarDay: 0, deliveryDay: 0,
+};
+
+// ───────────────────────── Datum ─────────────────────────
+function realDayNumber() {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: GAME.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date()).split('-').map(Number);
+  if (y < GAME.year || (y === GAME.year && m < 12)) return 0;
+  if (y > GAME.year) return 25;
+  return Math.min(d, 25);
+}
+
+function computeDays() {
+  let n = realDayNumber();
+  const override = new URLSearchParams(location.search).get('tag');
+  if (override && (GAME.allowDayOverride || app.store.mode === 'demo')) n = Math.max(0, Math.min(25, Number(override) || 0));
+  app.deliveryDay = n;              // bis 25: Post an Heiligabend kommt am 25. an
+  app.calendarDay = Math.min(n, 24);
+}
+
+// ───────────────────────── Anmeldung ─────────────────────────
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function identify() {
+  const params = new URLSearchParams(location.search);
+  if (app.store.mode === 'demo') {
+    const id = params.get('wichtel') || localStorage.getItem('wichtel-demo-me');
+    return W[id] ? id : null;
+  }
+  let key = params.get('w');
+  if (key) {
+    localStorage.setItem('wichtel-key', key);
+    params.delete('w');
+    history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''));
+  } else key = localStorage.getItem('wichtel-key');
+  if (!key) return null;
+  const h = await sha256(key.trim());
+  return WICHTEL.find(w => w.keyHash === h)?.id || null;
+}
+
+function renderLogin() {
+  const demo = app.store.mode === 'demo';
+  $('#app').innerHTML = `
+    <div class="login">
+      <div class="login-card">
+        <h1 class="title">${GAME.title}</h1>
+        <p class="subtitle">Sechs Wichtel · 24 Tage · unzählige Geheimnisse</p>
+        <div class="gnome-row">${WICHTEL.map(w => gnomeSvg(w, 64)).join('')}</div>
+        ${demo ? `
+          <p class="note">🧪 <b>Demo-Modus</b>: Es ist noch keine Firebase-Datenbank eingerichtet. Alles wird nur auf diesem Gerät gespeichert.
+          Wähle einen Wichtel zum Ausprobieren:</p>
+          <div class="pick-grid">${WICHTEL.map(w => `<button class="pick" data-pick="${w.id}">${gnomeSvg(w, 48)}<span>${w.name}</span></button>`).join('')}</div>
+        ` : `
+          <p>Zum Mitspielen brauchst du deinen <b>persönlichen Wichtel-Link</b>.<br>Öffne ihn einfach auf deinem Gerät – danach erkennt dich das Spiel automatisch.</p>
+          <form class="keyform"><input name="key" placeholder="oder Wichtel-Schlüssel eingeben" autocomplete="off"><button class="btn">Los</button></form>
+          <p class="error" hidden>Dieser Schlüssel passt zu keinem Wichtel.</p>
+        `}
+      </div>
+    </div>`;
+  $('#app').onclick = e => {
+    const b = e.target.closest('[data-pick]');
+    if (b) { localStorage.setItem('wichtel-demo-me', b.dataset.pick); start(); }
+  };
+  const form = $('.keyform');
+  if (form) form.onsubmit = async e => {
+    e.preventDefault();
+    const key = form.key.value.trim();
+    const h = await sha256(key);
+    if (WICHTEL.some(w => w.keyHash === h)) { localStorage.setItem('wichtel-key', key); start(); }
+    else $('.error').hidden = false;
+  };
+}
+
+// ───────────────────────── Start ─────────────────────────
+async function boot() {
+  try {
+    app.store = await createStore();
+  } catch (e) {
+    console.error(e);
+    $('#app').innerHTML = `<div class="login"><div class="login-card"><h1 class="title">Oje!</h1><p>Die Verbindung zum Nordpol ist gestört. Bitte später nochmal versuchen.</p><pre class="note">${esc(e.message)}</pre></div></div>`;
+    return;
+  }
+  computeDays();
+  start();
+}
+
+let unsub = null;
+async function start() {
+  app.me = await identify();
+  if (!app.me) return renderLogin();
+  try { await app.store.runDeliveries(app.deliveryDay); } catch (e) { console.warn('Post-Verteilung:', e); }
+  unsub?.();
+  let first = true;
+  unsub = app.store.subscribe(app.me, state => {
+    app.state = state;
+    if (first) {
+      first = false;
+      renderShell();
+      if (!myProfile()?.traits) openProfile(true);
+    }
+    render();
+  });
+}
+
+const myProfile = () => app.state?.profiles?.[app.me];
+
+// ───────────────────────── Grundgerüst ─────────────────────────
+function renderShell() {
+  const w = W[app.me];
+  $('#app').innerHTML = `
+    <header class="topbar">
+      <button class="me" data-nav="profile" title="Mein Steckbrief">${gnomeSvg(w, 40)}<span>${esc(w.name)}</span></button>
+      <div class="day-badge" id="dayBadge"></div>
+      <div class="points" title="Weihnachtsgeister-Punkte">👻 <b id="points">0</b></div>
+    </header>
+    ${app.store.mode === 'demo' ? `<div class="demo-bar">🧪 Demo-Modus · <a href="#" data-act="switch">Wichtel wechseln</a> · <a href="#" data-act="reset">Zurücksetzen</a> · Tag testen: <a href="?tag=1">1</a> <a href="?tag=2">2</a> <a href="?tag=5">5</a></div>` : ''}
+    <main id="main"></main>
+    <nav class="bottombar">
+      <button data-nav="calendar"><span>🗓️</span>Kalender</button>
+      <button data-nav="sack"><span>🎒</span>Sack<i class="badge" id="sackBadge"></i></button>
+      <button data-nav="post"><span>📬</span>Post<i class="badge" id="postBadge"></i></button>
+      <button data-nav="journal"><span>📜</span>Steckbriefe</button>
+      <button data-nav="ranking"><span>🏆</span>Rangliste</button>
+    </nav>
+    <div id="sheet" class="sheet" hidden><div class="sheet-card"><button class="close" data-act="close">✕</button><div id="sheetBody"></div></div></div>
+    <div id="toast" class="toast" hidden></div>`;
+
+  $('#app').onclick = onClick;
+}
+
+function onClick(e) {
+  const nav = e.target.closest('[data-nav]');
+  if (nav) {
+    const v = nav.dataset.nav;
+    if (v === 'calendar') { app.view = 'calendar'; closeSheet(); render(); }
+    else if (v === 'profile') openProfile(false);
+    else openPanel(v);
+    return;
+  }
+  const act = e.target.closest('[data-act]');
+  if (!act) {
+    if (e.target.id === 'sheet') closeSheet();
+    return;
+  }
+  e.preventDefault();
+  const a = act.dataset.act;
+  if (a === 'close') closeSheet();
+  else if (a === 'switch') { localStorage.removeItem('wichtel-demo-me'); unsub?.(); renderLogin(); }
+  else if (a === 'reset') { if (confirm('Alle Demo-Daten löschen?')) { app.store.reset(); location.reload(); } }
+  else if (a === 'door') openDoor(Number(act.dataset.day));
+  else if (a === 'hint') showHint();
+  else if (a === 'send') openSend(act.dataset.id);
+  else if (a === 'sendTo') doSend(act.dataset.id, act.dataset.to);
+  else if (a === 'unwrap') unwrap(act.dataset.id);
+  else if (a === 'letter') showLetter(Number(act.dataset.day));
+}
+
+function render() {
+  if (!app.state) return;
+  const p = myProfile();
+  $('#points').textContent = p?.points || 0;
+  $('#dayBadge').innerHTML = app.calendarDay ? `${app.calendarDay}. Dezember` : 'Noch nicht Advent';
+  const inv = app.state.gifts.filter(g => g.status === 'inventory').length;
+  const mail = app.state.gifts.filter(g => g.status === 'delivered').length;
+  setBadge('#sackBadge', inv); setBadge('#postBadge', mail);
+  document.querySelectorAll('.bottombar [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === app.view));
+  if (app.view === 'calendar') renderCalendar();
+  else if (app.view === 'room') renderRoomState();
+  if (!$('#sheet').hidden && app.panel) openPanel(app.panel, true);
+}
+
+function setBadge(sel, n) { const b = $(sel); b.textContent = n || ''; b.hidden = !n; }
+
+// ───────────────────────── Kalender ─────────────────────────
+const DOOR_ORDER = [7, 15, 1, 22, 11, 4, 19, 13, 2, 24, 9, 17, 5, 20, 12, 3, 16, 23, 8, 14, 6, 21, 10, 18];
+
+function renderCalendar() {
+  const found = app.state.found;
+  const today = app.calendarDay;
+  let countdown = '';
+  if (today === 0) {
+    countdown = `<div class="welcome"><h2>Willkommen, ${esc(W[app.me].name)}!</h2>
+      <p>Am <b>1. Dezember</b> öffnet sich das erste Türchen. Bis dahin: Füll deinen Steckbrief aus, damit die anderen Wichtel dich (Stück für Stück) kennenlernen können.</p>
+      <button class="btn" data-nav="profile">📝 Steckbrief ausfüllen</button></div>`;
+  } else if (app.deliveryDay === 25) {
+    countdown = `<div class="welcome"><h2>Frohe Weihnachten! 🎄</h2><p>Die letzte Post ist angekommen. Schau in die Rangliste, wer am meisten Weihnachtsgeister-Punkte gesammelt hat.</p></div>`;
+  }
+  $('#main').innerHTML = `
+    ${countdown}
+    <section class="calendar">
+      <h1 class="title small">${GAME.title} ${GAME.year}</h1>
+      <div class="doors">
+        ${DOOR_ORDER.map(d => {
+          const room = ROOMS[d];
+          const open = d <= today;
+          const items = room ? room.spots.filter(s => s.kind === 'gift').length : 0;
+          const got = room ? room.spots.filter(s => s.kind === 'gift' && found.items?.[`d${d}-${s.id}`]).length : 0;
+          const msg = found.msgs?.[d];
+          const cls = ['door', open ? 'open' : 'locked', d === today ? 'today' : '', d === 24 ? 'big' : ''].join(' ');
+          return `<button class="${cls}" data-act="door" data-day="${d}" style="--h:${(d * 47) % 360}">
+            <span class="num">${d}</span>
+            ${open && room ? `<span class="prog">🎁 ${got}/${items}${msg ? ' · ✉️' : ''}</span>` : ''}
+            ${open && !room ? '<span class="prog">🔨 im Bau</span>' : ''}
+          </button>`;
+        }).join('')}
+      </div>
+    </section>`;
+}
+
+function openDoor(day) {
+  if (day > app.calendarDay) return toast(`Geduld, kleiner Wichtel! Dieses Türchen öffnet sich am ${day}. Dezember. ⏳`);
+  if (!ROOMS[day]) return toast('Die Rentiere bauen diesen Raum noch auf. 🔨 Schau bald wieder vorbei!');
+  app.view = 'room'; app.roomDay = day;
+  renderRoom();
+}
+
+// ───────────────────────── Tagesraum ─────────────────────────
+function renderRoom() {
+  const room = ROOMS[app.roomDay];
+  $('#main').innerHTML = `
+    <section class="room">
+      <div class="room-head">
+        <button class="btn ghost" data-nav="calendar">← Kalender</button>
+        <div><h2>${app.roomDay}. Dezember · ${esc(room.title)}</h2><div class="room-progress" id="roomProgress"></div></div>
+        <button class="btn ghost" data-act="hint">💡 Tipp</button>
+      </div>
+      <p class="room-intro">${esc(room.intro)}</p>
+      <div class="scene-wrap"><div class="scene">${room.buildSvg()}</div></div>
+      <p class="swipe-hint">↔ Auf dem Handy kannst du die Werkstatt seitlich verschieben</p>
+    </section>`;
+  const svg = $('.scene-svg');
+  svg.addEventListener('click', e => {
+    const g = e.target.closest('.spot');
+    if (g) onSpot(g);
+  });
+  // Raum auf dem Handy in der Mitte starten
+  const wrap = $('.scene-wrap');
+  wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2;
+  renderRoomState();
+}
+
+function renderRoomState() {
+  const room = ROOMS[app.roomDay];
+  if (!room || !$('.scene-svg')) return;
+  const f = app.state.found;
+  let got = 0, total = 0;
+  for (const s of room.spots) {
+    const el = $(`.spot[data-spot="${s.id}"]`);
+    if (s.kind === 'gift') {
+      total++;
+      const taken = !!f.items?.[`d${room.day}-${s.id}`];
+      if (taken) got++;
+      el?.classList.toggle('taken', taken);
+      if (taken) el?.classList.add('open');
+    }
+    if (s.kind === 'message') {
+      const taken = !!f.msgs?.[room.day];
+      el?.classList.toggle('taken', taken);
+      if (taken) el?.classList.add('open');
+    }
+  }
+  const msg = f.msgs?.[room.day];
+  $('#roomProgress').innerHTML = `🎁 ${got} von ${total} Geschenken · ${msg ? '✉️ Brief gefunden' : '✉️ Brief noch versteckt'}`;
+}
+
+const busy = new Set();
+async function onSpot(el) {
+  const room = ROOMS[app.roomDay];
+  const spot = room.spots.find(s => s.id === el.dataset.spot);
+  if (!spot || busy.has(spot.id)) return;
+  if (spot.kind === 'decoy') {
+    el.classList.remove('poke'); void el.getBBox(); el.classList.add('poke');
+    return toast(spot.text);
+  }
+  if (el.classList.contains('taken')) return toast('Hier hast du schon alles gefunden. 😉');
+  busy.add(spot.id);
+  el.classList.add('open');
+  await sleep(900);
+  try {
+    if (spot.kind === 'gift') {
+      const ok = await app.store.collect(app.me, `d${room.day}-${spot.id}`, spot.giftId, room.day);
+      if (ok) showFoundGift(spot.giftId);
+    } else if (spot.kind === 'message') {
+      await app.store.readMessage(app.me, room.day);
+      showLetter(room.day);
+    }
+  } catch (e) {
+    console.error(e); toast('Hoppla, da ist etwas schiefgegangen. Versuch es nochmal.');
+    el.classList.remove('open');
+  }
+  busy.delete(spot.id);
+}
+
+function showHint() {
+  const room = ROOMS[app.roomDay];
+  const open = room.spots.filter(s => s.kind !== 'decoy' && !$(`.spot[data-spot="${s.id}"]`)?.classList.contains('taken'));
+  if (!open.length) return toast('Du hast in diesem Raum schon alles entdeckt! 🌟');
+  const s = open[Math.floor(Math.random() * open.length)];
+  const el = $(`.spot[data-spot="${s.id}"]`);
+  el.classList.add('hint');
+  const box = el.getBoundingClientRect(), wrap = $('.scene-wrap');
+  wrap.scrollBy({ left: box.left + box.width / 2 - window.innerWidth / 2, behavior: 'smooth' });
+  setTimeout(() => el.classList.remove('hint'), 3500);
+  toast('Psst … schau mal dort, wo es gerade funkelt! ✨');
+}
+
+// ───────────────────────── Anzeigen ─────────────────────────
+function tagChips(giftId) {
+  return GIFT_BY_ID[giftId].tags.map(t => `<span class="chip" title="${esc(CATEGORY_BY_ID[t].label)}">${CATEGORY_BY_ID[t].icon} ${esc(CATEGORY_BY_ID[t].label)}</span>`).join('');
+}
+
+function showFoundGift(giftId) {
+  const g = GIFT_BY_ID[giftId];
+  openSheet(`
+    <div class="found">
+      <div class="big-icon pop">${g.icon}</div>
+      <h2>Gefunden: ${esc(g.name)}</h2>
+      <p>Auf dem Geschenkanhänger steht, für wen es sich eignet:</p>
+      <div class="chips">${tagChips(giftId)}</div>
+      <p class="muted">Das Geschenk liegt jetzt in deinem Sack 🎒. Verschenke es an den Wichtel, zu dem es am besten passt!</p>
+      <button class="btn" data-act="close">Weitersuchen</button>
+    </div>`);
+}
+
+function letterText(day) {
+  const { wichtel, trait } = revealFor(day);
+  const t = app.state.profiles?.[wichtel.id]?.traits?.[trait.id];
+  const cat = t?.cat ? CATEGORY_BY_ID[t.cat] : null;
+  const self = wichtel.id === app.me;
+  let body;
+  if (!cat) {
+    body = `<p>Liebe Wichtel,</p><p>eigentlich wollte ich euch heute etwas über <b>${esc(wichtel.name)}</b> verraten (Thema: <b>${trait.label}</b>) – aber ${esc(wichtel.name)} hat den Steckbrief noch nicht ausgefüllt! Die Tinte erscheint, sobald das passiert ist.</p>`;
+  } else {
+    const phrases = {
+      beruf: `Wenn bei ${esc(wichtel.name)} der Wecker klingelt, geht es in die Welt von <b>${cat.icon} ${esc(cat.label)}</b>.`,
+      hobby: `In der freien Zeit findet man ${esc(wichtel.name)} meistens bei: <b>${cat.icon} ${esc(cat.label)}</b>.`,
+      genuss: `Wer ${esc(wichtel.name)} eine Freude machen will, setzt auf <b>${cat.icon} ${esc(cat.label)}</b>.`,
+      ort: `Wenn ${esc(wichtel.name)} die Augen schließt, ist ${esc(wichtel.name)} am liebsten: <b>${cat.icon} ${esc(cat.label)}</b>.`,
+    };
+    body = `<p>Liebe Wichtel,</p><p>${phrases[trait.id]}</p>${t.text ? `<blockquote>„${esc(t.text)}“</blockquote>` : ''}`;
+  }
+  return `
+    <div class="letter">
+      <div class="seal">✉</div>
+      <h2>Brief vom ${day}. Dezember</h2>
+      <div class="letter-about">${gnomeSvg(wichtel, 54)}<span>Über ${esc(wichtel.name)} · ${trait.label}</span></div>
+      ${body}
+      ${self ? '<p class="muted">Psst – das bist ja du! Die anderen Wichtel lesen diesen Brief auch.</p>' : ''}
+      <p class="sign">Herzlichst, die Nordpol-Post 🦌</p>
+      <button class="btn" data-act="close">Brief einstecken</button>
+    </div>`;
+}
+function showLetter(day) { app.panel = null; openSheet(letterText(day)); }
+
+// ───────────────────────── Panels ─────────────────────────
+function openPanel(name, refresh = false) {
+  app.panel = name;
+  const body = { sack: panelSack, post: panelPost, journal: panelJournal, ranking: panelRanking }[name]?.();
+  if (!body) return;
+  if (refresh) $('#sheetBody').innerHTML = body;
+  else openSheet(body, name);
+}
+
+function openSheet(html, panel = null) {
+  app.panel = panel;
+  $('#sheetBody').innerHTML = html;
+  $('#sheet').hidden = false;
+  $('#sheet .sheet-card').scrollTop = 0;
+}
+function closeSheet() { $('#sheet').hidden = true; app.panel = null; }
+
+function sendsToday() { return app.state.sends.filter(s => s.sentDay === app.calendarDay).length; }
+
+function panelSack() {
+  const inv = app.state.gifts.filter(g => g.status === 'inventory').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const kept = app.state.gifts.filter(g => g.status === 'kept');
+  const left = GAME.maxSendsPerDay - sendsToday();
+  return `
+    <h2>🎒 Dein Geschenkesack</h2>
+    <p class="muted">${app.calendarDay >= 1 && app.calendarDay <= 24
+      ? `Heute kannst du noch <b>${Math.max(0, left)}</b> von ${GAME.maxSendsPerDay} Geschenken verschicken. Verschickte Geschenke kommen am nächsten Morgen an.`
+      : 'Verschicken ist vom 1. bis 24. Dezember möglich.'}</p>
+    ${inv.length ? `<div class="gift-list">${inv.map(g => {
+      const gi = GIFT_BY_ID[g.giftId];
+      return `<div class="gift-card">
+        <div class="gift-icon">${gi.icon}</div>
+        <div class="gift-info"><b>${esc(gi.name)}</b><div class="chips">${tagChips(g.giftId)}</div>
+        ${g.openedAt ? '<small class="muted">Hat nicht gepasst – weiterverschenken!</small>' : ''}</div>
+        <button class="btn small" data-act="send" data-id="${g.id}" ${left <= 0 || !app.calendarDay || app.calendarDay > 24 ? 'disabled' : ''}>Verschenken</button>
+      </div>`;
+    }).join('')}</div>` : '<p class="empty">Dein Sack ist leer. Durchsuche den Tagesraum nach Geschenken! 🔍</p>'}
+    <h3>🎄 Dein Gabentisch</h3>
+    ${kept.length ? `<div class="shelf">${kept.map(g => `<span class="kept" title="${esc(GIFT_BY_ID[g.giftId].name)}">${GIFT_BY_ID[g.giftId].icon}</span>`).join('')}</div>`
+      : '<p class="empty">Hier landen Geschenke, die perfekt zu dir passen.</p>'}`;
+}
+
+function openSend(giftDocId) {
+  const g = app.state.gifts.find(x => x.id === giftDocId);
+  if (!g) return;
+  const gi = GIFT_BY_ID[g.giftId];
+  openSheet(`
+    <h2>${gi.icon} ${esc(gi.name)} verschenken</h2>
+    <div class="chips">${tagChips(g.giftId)}</div>
+    <p>An welchen Wichtel soll das Geschenk gehen? Passt es zu dessen Steckbrief, bekommst du <b>${GAME.pointsPerCorrectGift} Weihnachtsgeister-Punkte</b> 👻.</p>
+    <div class="pick-grid">
+      ${WICHTEL.filter(w => w.id !== app.me).map(w => `<button class="pick" data-act="sendTo" data-id="${g.id}" data-to="${w.id}">${gnomeSvg(w, 48)}<span>${esc(w.name)}</span></button>`).join('')}
+    </div>
+    <button class="btn ghost" data-nav="sack">Abbrechen</button>`, 'send');
+}
+
+async function doSend(giftDocId, to) {
+  if (sendsToday() >= GAME.maxSendsPerDay) return toast('Für heute ist dein Postkontingent aufgebraucht. 📮');
+  try {
+    await app.store.sendGift(app.me, giftDocId, to, app.calendarDay);
+    openPanel('sack');
+    toast(`📮 Ab in den Postsack! ${W[to].name} bekommt das Geschenk bald per Wichtel-Post.`);
+  } catch (e) { console.error(e); toast('Das hat nicht geklappt: ' + e.message); }
+}
+
+function panelPost() {
+  const mail = app.state.gifts.filter(g => g.status === 'delivered').sort((a, b) => a.deliveredDay - b.deliveredDay);
+  const sends = app.state.sends.slice().sort((a, b) => b.sentAt - a.sentAt);
+  return `
+    <h2>📬 Dein Briefkasten</h2>
+    <p class="muted">Jeden Morgen bringt die Wichtel-Post genau ein Paket. Hat dir niemand etwas geschickt, packt der Nordpol selbst eins für dich.</p>
+    ${mail.length ? `<div class="parcels">${mail.map(g => `
+      <button class="parcel" data-act="unwrap" data-id="${g.id}">
+        <span class="parcel-box">🎁</span>
+        <span>${g.auto ? 'Vom Nordpol' : 'Von ???'}<br><small>${g.deliveredDay}. Dezember</small></span>
+        <span class="btn small">Auspacken</span>
+      </button>`).join('')}</div>` : '<p class="empty">Gerade keine neue Post. Morgen früh kommt das nächste Paket!</p>'}
+    <h3>📤 Deine verschickten Geschenke</h3>
+    ${sends.length ? `<ul class="sent">${sends.map(s => {
+      const gi = GIFT_BY_ID[s.giftId];
+      const status = s.result === 'match' ? `<span class="ok">✔ Passt perfekt! +${GAME.pointsPerCorrectGift} 👻</span>`
+        : s.result === 'miss' ? '<span class="miss">✘ Hat nicht gepasst</span>'
+        : s.deliveredDay ? '<span>📭 zugestellt, noch nicht ausgepackt</span>' : '<span>🛷 unterwegs</span>';
+      return `<li>${gi.icon} <b>${esc(gi.name)}</b> → ${esc(W[s.to].name)} <small>(${s.sentDay}. Dez.)</small><br>${status}</li>`;
+    }).join('')}</ul>` : '<p class="empty">Du hast noch nichts verschickt.</p>'}`;
+}
+
+async function unwrap(giftDocId) {
+  const g = app.state.gifts.find(x => x.id === giftDocId);
+  if (!g) return;
+  const gi = GIFT_BY_ID[g.giftId];
+  const matches = giftMatches(g.giftId, myProfile());
+  openSheet(`<div class="found"><div class="big-icon shake">🎁</div><h2>Schnür … Raschel … Ratsch!</h2></div>`);
+  await sleep(1200);
+  try { await app.store.openPackage(app.me, g.id, matches, GAME.pointsPerCorrectGift); }
+  catch (e) { console.error(e); return toast('Das Paket klemmt. Bitte nochmal versuchen.'); }
+  let verdict;
+  if (g.auto) verdict = `<p>Ein Gruß direkt vom Nordpol! Das Geschenk wandert auf deinen Gabentisch. 🎄</p>`;
+  else if (matches) verdict = `<p class="ok">Das passt perfekt zu dir! 🎉 Ein geheimer Wichtel bekommt dafür ${GAME.pointsPerCorrectGift} Weihnachtsgeister-Punkte.</p>`;
+  else verdict = `<p class="miss">Hmm … so richtig passt das nicht zu dir. Kein Problem: Es liegt jetzt in deinem Sack und kann <b>weiterverschenkt</b> werden.</p>`;
+  openSheet(`
+    <div class="found">
+      <div class="big-icon pop">${gi.icon}</div>
+      <h2>${esc(gi.name)}</h2>
+      <div class="chips">${tagChips(g.giftId)}</div>
+      ${verdict}
+      <button class="btn" data-nav="post">Zurück zum Briefkasten</button>
+    </div>`);
+}
+
+function traitDay(wIdx, tIdx) { return tIdx * WICHTEL.length + wIdx + 1; }
+
+function panelJournal() {
+  const f = app.state.found;
+  return `
+    <h2>📜 Die Steckbriefe der Wichtel</h2>
+    <p class="muted">Jeden Tag ist im Raum ein Brief versteckt, der etwas über einen Wichtel verrät. Gefundene Briefe kannst du hier nachlesen.</p>
+    <div class="journal">
+      ${WICHTEL.map((w, wi) => {
+        const prof = app.state.profiles?.[w.id];
+        const self = w.id === app.me;
+        return `<article class="wcard" style="--c:${w.hat}">
+          <header>${gnomeSvg(w, 64)}<div><h3>${esc(w.name)}${self ? ' <small>(du)</small>' : ''}</h3>
+            <span class="muted">${prof?.traits ? '' : 'Steckbrief noch leer'}</span></div></header>
+          <p class="story">${esc(w.story)}</p>
+          <ul class="traits">${TRAITS.map((t, ti) => {
+            const day = traitDay(wi, ti);
+            const known = self || f.msgs?.[day];
+            const tr = prof?.traits?.[t.id];
+            if (known && tr?.cat) {
+              const c = CATEGORY_BY_ID[tr.cat];
+              return `<li><b>${t.label}:</b> ${c.icon} ${esc(c.label)}${tr.text ? ` – <i>„${esc(tr.text)}“</i>` : ''} ${f.msgs?.[day] ? `<a href="#" data-act="letter" data-day="${day}">✉️</a>` : ''}</li>`;
+            }
+            if (known) return `<li><b>${t.label}:</b> <span class="muted">noch nicht ausgefüllt</span></li>`;
+            if (day <= app.calendarDay) return `<li><b>${t.label}:</b> <span class="muted">🔍 Brief im Raum vom ${day}. Dezember suchen</span></li>`;
+            return `<li><b>${t.label}:</b> <span class="muted">🔒 wird am ${day}. Dezember verraten</span></li>`;
+          }).join('')}</ul>
+        </article>`;
+      }).join('')}
+    </div>`;
+}
+
+function panelRanking() {
+  const list = WICHTEL.map(w => ({ w, p: app.state.profiles?.[w.id]?.points || 0 })).sort((a, b) => b.p - a.p);
+  const medals = ['🥇', '🥈', '🥉'];
+  return `
+    <h2>🏆 Weihnachtsgeister-Rangliste</h2>
+    <p class="muted">Für jedes Geschenk, das perfekt zum Beschenkten passt, gibt es ${GAME.pointsPerCorrectGift} Punkte.</p>
+    <ol class="ranking">${list.map(({ w, p }, i) => `
+      <li class="${w.id === app.me ? 'me' : ''}"><span class="rank">${medals[i] || i + 1}</span>${gnomeSvg(w, 40)}<b>${esc(w.name)}</b><span class="pts">${p} 👻</span></li>`).join('')}
+    </ol>`;
+}
+
+// ───────────────────────── Steckbrief ─────────────────────────
+function openProfile(firstTime) {
+  const traits = myProfile()?.traits || {};
+  openSheet(`
+    <h2>📝 Dein Steckbrief</h2>
+    ${firstTime ? `<p>Willkommen am Nordpol, <b>${esc(W[app.me].name)}</b>! Bevor es losgeht: Erzähl den anderen Wichteln etwas über dich.
+      Diese Angaben werden <b>nach und nach</b> in den täglichen Briefen verraten – und entscheiden, welche Geschenke zu dir passen.</p>` : '<p class="muted">Du kannst deinen Steckbrief jederzeit anpassen.</p>'}
+    <div class="story-box">${gnomeSvg(W[app.me], 54)}<p>${esc(W[app.me].story)}</p></div>
+    <form id="profileForm">
+      ${TRAITS.map(t => `
+        <fieldset>
+          <legend>${t.label}</legend>
+          <p class="muted">${t.question}</p>
+          <div class="cat-grid">
+            ${CATEGORIES[t.id].map(c => `<label class="cat"><input type="radio" name="${t.id}" value="${c.id}" ${traits[t.id]?.cat === c.id ? 'checked' : ''} required><span>${c.icon} ${esc(c.label)}</span></label>`).join('')}
+          </div>
+          <input type="text" name="${t.id}_text" maxlength="120" placeholder="Erzähl mehr (optional) …" value="${esc(traits[t.id]?.text || '')}">
+        </fieldset>`).join('')}
+      <button class="btn" type="submit">Steckbrief speichern</button>
+    </form>`, 'profile');
+  $('#profileForm').onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = {};
+    for (const t of TRAITS) data[t.id] = { cat: fd.get(t.id), text: (fd.get(t.id + '_text') || '').trim() };
+    try {
+      await app.store.saveProfile(app.me, data);
+      closeSheet();
+      toast('Steckbrief gespeichert! 🎉');
+    } catch (err) { console.error(err); toast('Speichern hat nicht geklappt.'); }
+  };
+}
+
+// ───────────────────────── Toast ─────────────────────────
+let toastTimer;
+function toast(text) {
+  const t = $('#toast');
+  t.textContent = text; t.hidden = false;
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3600);
+}
+
+boot();

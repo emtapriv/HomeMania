@@ -1,0 +1,138 @@
+// Kategorien, aus denen die Spieler ihren Steckbrief zusammenstellen,
+// und alle Geschenke mit ihren Etiketten (tags).
+// Ein Geschenk "passt", wenn mindestens ein Etikett zu einer Kategorie
+// aus dem Steckbrief des Beschenkten gehört.
+
+export const CATEGORIES = {
+  beruf: [
+    { id: 'handwerk', icon: '🔨', label: 'Handwerk & Bau' },
+    { id: 'gesundheit', icon: '🩺', label: 'Gesundheit & Pflege' },
+    { id: 'buero', icon: '💼', label: 'Büro & Verwaltung' },
+    { id: 'it', icon: '💻', label: 'IT & Technik' },
+    { id: 'bildung', icon: '🍎', label: 'Bildung & Soziales' },
+    { id: 'kreativ', icon: '🎨', label: 'Kunst, Design & Medien' },
+    { id: 'gastro', icon: '🍽️', label: 'Gastronomie & Hotel' },
+    { id: 'natur', icon: '🐄', label: 'Natur, Tiere & Landwirtschaft' },
+    { id: 'handel', icon: '🛍️', label: 'Handel & Verkauf' },
+    { id: 'forschung', icon: '🔬', label: 'Wissenschaft & Forschung' },
+  ],
+  hobby: [
+    { id: 'sport', icon: '⚽', label: 'Sport & Fitness' },
+    { id: 'musik', icon: '🎸', label: 'Musik' },
+    { id: 'lesen', icon: '📖', label: 'Lesen & Schreiben' },
+    { id: 'kochen', icon: '🥘', label: 'Kochen & Backen' },
+    { id: 'garten', icon: '🌻', label: 'Garten & Pflanzen' },
+    { id: 'spiele', icon: '🎲', label: 'Spiele & Gaming' },
+    { id: 'reisen', icon: '🧳', label: 'Reisen & Entdecken' },
+    { id: 'basteln', icon: '🧶', label: 'Basteln & Handarbeit' },
+    { id: 'film', icon: '🎬', label: 'Filme & Serien' },
+    { id: 'foto', icon: '📷', label: 'Fotografie' },
+  ],
+  genuss: [
+    { id: 'schoko', icon: '🍫', label: 'Schokolade & Süßes' },
+    { id: 'herzhaft', icon: '🥨', label: 'Herzhaftes & Deftiges' },
+    { id: 'kaffee', icon: '☕', label: 'Kaffee & Tee' },
+    { id: 'frisch', icon: '🍓', label: 'Obst & Frisches' },
+    { id: 'scharf', icon: '🌶️', label: 'Scharf & Exotisch' },
+    { id: 'kaese', icon: '🧀', label: 'Käse & Feinkost' },
+  ],
+  ort: [
+    { id: 'berge', icon: '🏔️', label: 'In den Bergen' },
+    { id: 'meer', icon: '🌊', label: 'Am Meer' },
+    { id: 'stadt', icon: '🏙️', label: 'In der Großstadt' },
+    { id: 'wald', icon: '🌲', label: 'Im Wald' },
+    { id: 'sofa', icon: '🛋️', label: 'Gemütlich daheim' },
+    { id: 'schnee', icon: '❄️', label: 'Im Winterwunderland' },
+  ],
+};
+
+export const CATEGORY_BY_ID = Object.fromEntries(
+  Object.entries(CATEGORIES).flatMap(([trait, list]) => list.map(c => [c.id, { ...c, trait }]))
+);
+
+export const GIFTS = [
+  // Beruf
+  { id: 'werkzeuggurt', icon: '🧰', name: 'Lederner Werkzeuggurt', tags: ['handwerk'] },
+  { id: 'zollstock', icon: '📏', name: 'Goldener Zollstock', tags: ['handwerk', 'basteln'] },
+  { id: 'stethoskop', icon: '🩺', name: 'Schokoladen-Stethoskop', tags: ['gesundheit', 'schoko'] },
+  { id: 'kompressionssocken', icon: '🧦', name: 'Kuschelige Stützstrümpfe mit Rentieren', tags: ['gesundheit', 'sofa'] },
+  { id: 'fueller', icon: '🖋️', name: 'Edler Füllfederhalter', tags: ['buero', 'lesen'] },
+  { id: 'tassenwaermer', icon: '🔌', name: 'USB-Tassenwärmer', tags: ['buero', 'kaffee'] },
+  { id: 'tastatur', icon: '⌨️', name: 'Mechanische Tastatur mit Schneeflocken-Tasten', tags: ['it', 'spiele'] },
+  { id: 'gummiente', icon: '🦆', name: 'Debug-Gummiente', tags: ['it'] },
+  { id: 'apfelstempel', icon: '🍎', name: '„Super gemacht!“-Stempelset', tags: ['bildung'] },
+  { id: 'kreide', icon: '🖍️', name: 'Glitzer-Kreide in 24 Farben', tags: ['bildung', 'kreativ'] },
+  { id: 'aquarell', icon: '🎨', name: 'Aquarellkasten im Holzkoffer', tags: ['kreativ', 'basteln'] },
+  { id: 'skizzenbuch', icon: '📓', name: 'Ledergebundenes Skizzenbuch', tags: ['kreativ', 'reisen'] },
+  { id: 'kochmesser', icon: '🔪', name: 'Japanisches Kochmesser', tags: ['gastro', 'kochen'] },
+  { id: 'sommelier', icon: '🍷', name: 'Sommelier-Kellnermesser', tags: ['gastro', 'kaese'] },
+  { id: 'gummistiefel', icon: '👢', name: 'Gefütterte Gummistiefel', tags: ['natur', 'garten'] },
+  { id: 'vogelhaus', icon: '🐦', name: 'Handgeschnitztes Vogelhaus', tags: ['natur', 'wald'] },
+  { id: 'kasse', icon: '🛒', name: 'Mini-Registrierkasse mit Klingel', tags: ['handel'] },
+  { id: 'notizbuch-kunde', icon: '📇', name: 'Visitenkarten-Etui aus Holz', tags: ['handel', 'buero'] },
+  { id: 'mikroskop', icon: '🔬', name: 'Taschenmikroskop für Schneekristalle', tags: ['forschung', 'schnee'] },
+  { id: 'periodensystem', icon: '⚗️', name: 'Periodensystem-Duschvorhang', tags: ['forschung'] },
+  // Hobby
+  { id: 'laufschuhe', icon: '👟', name: 'Leuchtende Laufschuhe', tags: ['sport'] },
+  { id: 'yogamatte', icon: '🧘', name: 'Yogamatte mit Polarlicht-Muster', tags: ['sport', 'sofa'] },
+  { id: 'kopfhoerer', icon: '🎧', name: 'Kabellose Kopfhörer', tags: ['musik', 'it'] },
+  { id: 'ukulele', icon: '🪕', name: 'Ukulele aus Fichtenholz', tags: ['musik', 'meer'] },
+  { id: 'krimi', icon: '📕', name: 'Signierter Weihnachtskrimi', tags: ['lesen', 'sofa'] },
+  { id: 'lesezeichen', icon: '🔖', name: 'Lesezeichen mit Mini-Leselampe', tags: ['lesen'] },
+  { id: 'gusseisen', icon: '🍳', name: 'Gusseiserne Pfanne', tags: ['kochen', 'herzhaft'] },
+  { id: 'ausstecher', icon: '⭐', name: '50 Plätzchen-Ausstecher', tags: ['kochen', 'schoko'] },
+  { id: 'saatbomben', icon: '🌱', name: 'Wildblumen-Samenbomben', tags: ['garten'] },
+  { id: 'bonsai', icon: '🌳', name: 'Winterharter Bonsai', tags: ['garten', 'wald'] },
+  { id: 'brettspiel', icon: '🎲', name: 'Brettspiel „Rentierrennen“', tags: ['spiele', 'sofa'] },
+  { id: 'controller', icon: '🎮', name: 'Controller in Zuckerstangen-Optik', tags: ['spiele'] },
+  { id: 'reisefuehrer', icon: '🗺️', name: 'Abenteuer-Reisetagebuch mit Weltkarte', tags: ['reisen'] },
+  { id: 'koffer', icon: '🧳', name: 'Koffer-Anhänger „Nordpol Express“', tags: ['reisen', 'stadt'] },
+  { id: 'wolle', icon: '🧶', name: 'Korb voller Merinowolle', tags: ['basteln', 'schnee'] },
+  { id: 'heissklebepistole', icon: '🔫', name: 'Goldene Heißklebepistole', tags: ['basteln', 'handwerk'] },
+  { id: 'popcorn', icon: '🍿', name: 'Popcorn-Maschine im Kino-Look', tags: ['film', 'herzhaft'] },
+  { id: 'kinogutschein', icon: '🎟️', name: 'Gutschein: Kinonacht für zwei', tags: ['film', 'stadt'] },
+  { id: 'sofortbild', icon: '📸', name: 'Sofortbildkamera', tags: ['foto', 'reisen'] },
+  { id: 'stativ', icon: '📷', name: 'Wetterfestes Mini-Stativ', tags: ['foto', 'berge'] },
+  // Genuss
+  { id: 'pralinen', icon: '🍫', name: 'Handgemachte Trüffelpralinen', tags: ['schoko'] },
+  { id: 'lebkuchenherz', icon: '💝', name: 'Riesiges Lebkuchenherz', tags: ['schoko', 'stadt'] },
+  { id: 'brezel', icon: '🥨', name: 'Brezel-Kranz mit Obazda', tags: ['herzhaft', 'kaese'] },
+  { id: 'salami', icon: '🥓', name: 'Wichtel-Wildsalami', tags: ['herzhaft', 'wald'] },
+  { id: 'espresso', icon: '☕', name: 'Espressokanne aus Kupfer', tags: ['kaffee'] },
+  { id: 'teedose', icon: '🫖', name: 'Winterteedose „Polarnacht“', tags: ['kaffee', 'sofa'] },
+  { id: 'obstkorb', icon: '🍊', name: 'Korb mit Mandarinen und Granatäpfeln', tags: ['frisch'] },
+  { id: 'smoothie', icon: '🥤', name: 'Smoothie-Mixer to go', tags: ['frisch', 'sport'] },
+  { id: 'chilisauce', icon: '🌶️', name: 'Feuerdrachen-Chilisoße', tags: ['scharf'] },
+  { id: 'currygewuerz', icon: '🍛', name: 'Gewürzset „Reise nach Indien“', tags: ['scharf', 'reisen'] },
+  { id: 'kaesefondue', icon: '🫕', name: 'Käsefondue-Set', tags: ['kaese', 'berge'] },
+  { id: 'feinkostkorb', icon: '🧺', name: 'Feinkostkorb mit Oliven und Pesto', tags: ['kaese', 'frisch'] },
+  // Orte
+  { id: 'wanderstoecke', icon: '🥾', name: 'Wanderstöcke mit Glöckchen', tags: ['berge', 'sport'] },
+  { id: 'gipfelbuch', icon: '⛰️', name: 'Gipfelbuch zum Selbstausfüllen', tags: ['berge', 'lesen'] },
+  { id: 'muschelkette', icon: '🐚', name: 'Muschel-Windspiel', tags: ['meer'] },
+  { id: 'strandtuch', icon: '🏖️', name: 'XXL-Strandtuch mit Leuchtturm', tags: ['meer', 'reisen'] },
+  { id: 'citymap', icon: '🌃', name: 'Leuchtende Stadtplan-Lampe', tags: ['stadt'] },
+  { id: 'scooter', icon: '🛴', name: 'Klappbarer Tretroller', tags: ['stadt', 'sport'] },
+  { id: 'haengematte', icon: '🌲', name: 'Hängematte für zwei Tannen', tags: ['wald'] },
+  { id: 'pilzbuch', icon: '🍄', name: 'Pilzbestimmungsbuch mit Lupe', tags: ['wald', 'forschung'] },
+  { id: 'kuscheldecke', icon: '🛋️', name: 'Riesige Strickdecke', tags: ['sofa', 'schnee'] },
+  { id: 'hausschuhe', icon: '🥿', name: 'Rentier-Hausschuhe', tags: ['sofa'] },
+  { id: 'schlitten', icon: '🛷', name: 'Holzschlitten mit Lammfell', tags: ['schnee'] },
+  { id: 'schneekugel', icon: '🔮', name: 'Schneekugel mit Wichteldorf', tags: ['schnee', 'kreativ'] },
+];
+
+export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));
+
+export function giftMatches(giftId, profile) {
+  const gift = GIFT_BY_ID[giftId];
+  if (!gift || !profile?.traits) return false;
+  const cats = new Set(Object.values(profile.traits).map(t => t?.cat).filter(Boolean));
+  return gift.tags.some(t => cats.has(t));
+}
+
+// Geschenk für die automatische Nordpol-Post: passend zum Steckbrief, sonst zufällig
+export function pickFittingGift(profile, rnd = Math.random) {
+  const pool = GIFTS.filter(g => giftMatches(g.id, profile));
+  const list = pool.length ? pool : GIFTS;
+  return list[Math.floor(rnd() * list.length)].id;
+}

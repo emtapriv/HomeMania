@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wichtel-Links erzeugen</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; background: #fbf6ec; color: #2b1d12; }
+    input { width: 100%; padding: 8px; font: inherit; }
+    pre { background: #fff; padding: 12px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+    button { padding: 10px 18px; font: inherit; font-weight: bold; border-radius: 999px; border: 0; background: #c8102e; color: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>🔑 Neue Wichtel-Links erzeugen</h1>
+  <p>Erzeugt für jeden Wichtel einen neuen geheimen Schlüssel. Danach:</p>
+  <ol>
+    <li>Die <b>keyHash</b>-Werte unten in <code>js/config.js</code> beim jeweiligen Wichtel eintragen und committen.</li>
+    <li>Jedem Spieler <b>nur seinen eigenen Link</b> schicken (z. B. per Messenger).</li>
+  </ol>
+  <label>Adresse des Spiels:<br><input id="base"></label>
+  <p><button id="go">Links erzeugen</button></p>
+  <h2>Links für die Spieler (geheim!)</h2>
+  <pre id="links">–</pre>
+  <h2>Für js/config.js</h2>
+  <pre id="hashes">–</pre>
+  <script type="module">
+    import { WICHTEL } from '../js/config.js';
+    const base = document.getElementById('base');
+    base.value = new URL('../', location.href).href;
+    const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+    const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    document.getElementById('go').onclick = async () => {
+      let links = '', hashes = '';
+      for (const w of WICHTEL) {
+        const key = [...crypto.getRandomValues(new Uint8Array(10))].map(b => alphabet[b % alphabet.length]).join('');
+        links += `${w.name}: ${base.value.replace(/\/?$/, '/')}?w=${key}\n`;
+        hashes += `${w.id}: keyHash: '${await sha(key)}',\n`;
+      }
+      document.getElementById('links').textContent = links;
+      document.getElementById('hashes').textContent = hashes;
+    };
+  </script>
+</body>
+</html>

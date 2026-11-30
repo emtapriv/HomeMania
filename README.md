@@ -1,0 +1,64 @@
+# 🎁 Wichtel-Advent
+
+Ein Adventsspiel für 6 Wichtel, jeder auf dem eigenen Gerät. Vom 1. bis 24. Dezember öffnet sich jeden Tag ein Raum,
+in dem Geschenke und ein versiegelter Brief versteckt sind.
+
+## Spielprinzip
+
+- **Steckbrief:** Jeder Spieler legt beim ersten Start Beruf, Hobby, Leibspeise und Sehnsuchtsort fest
+  (Kategorie und optional ein eigener Satz).
+- **Briefe:** In jedem Tagesraum ist ein Brief versteckt, der eine Eigenschaft eines Wichtels verrät
+  (4 Eigenschaften × 6 Wichtel = 24 Briefe). Gefundene Briefe landen bei den „Steckbriefen“.
+- **Geschenke:** In jedem Raum sind mehrere Geschenke versteckt. Jedes hat Etiketten (z. B. 🎸 Musik, 🏔️ Berge).
+- **Verschenken:** Jeder darf pro Tag bis zu 3 Geschenke verschicken. Sie kommen am nächsten Morgen an.
+- **Post:** Jeder Wichtel bekommt **jeden Tag genau ein Paket**. Hat niemand etwas geschickt, schickt der Nordpol eins, das zum Steckbrief passt.
+- **Punkte:** Passt ein Etikett zum Steckbrief des Beschenkten, bekommt der Absender **10 Weihnachtsgeister-Punkte** 👻.
+  Unpassende Geschenke landen im Sack des Beschenkten und können weiterverschenkt werden.
+
+Aktuell gibt es nur den Raum für **Tag 1 (Die Wichtelwerkstatt)**. Für die anderen Türchen zeigt der Kalender „im Bau“.
+
+## Einrichtung
+
+### 1. Firebase (gemeinsame Datenbank, kostenlos)
+
+Ohne Firebase läuft das Spiel im **Demo-Modus**: Alles bleibt auf einem Gerät, gut zum Ausprobieren.
+
+1. Auf <https://console.firebase.google.com> ein neues Projekt anlegen (Google Analytics wird nicht gebraucht).
+2. **Build → Authentication → Jetzt starten → Anmeldeanbieter „Anonym“ aktivieren.**
+3. **Build → Firestore Database → Datenbank erstellen** (Standort z. B. `europe-west3`, Produktionsmodus).
+4. Im Firestore-Tab **Regeln** den Inhalt von [`firestore.rules`](firestore.rules) einfügen und veröffentlichen.
+5. **Projekteinstellungen → Allgemein → Deine Apps → Web-App (`</>`) hinzufügen.** Die angezeigte `firebaseConfig`
+   in [`js/firebase-config.js`](js/firebase-config.js) eintragen und committen.
+6. Unter **Authentication → Einstellungen → Autorisierte Domains** die GitHub-Pages-Domain eintragen (`<nutzer>.github.io`).
+
+Die Firebase-Konfiguration ist kein Geheimnis und darf im Repository stehen. Der Schutz kommt aus den Firestore-Regeln.
+
+### 2. GitHub Pages
+
+1. Im Repository: **Settings → Pages → Build and deployment → Source: „GitHub Actions“.**
+2. Der Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) veröffentlicht bei jedem Push auf `main`.
+   Pushes auf andere Branches veröffentlicht er nur, wenn das Environment `github-pages` diese Branches zulässt
+   (Settings → Environments → github-pages).
+3. **Hinweis:** Bei privaten Repositories gibt es GitHub Pages nur mit einem kostenpflichtigen Plan (Pro/Team).
+   Sonst das Repository öffentlich machen. Die Wichtel-Schlüssel stehen nur als Hash im Code.
+
+### 3. Persönliche Links
+
+Jeder Wichtel meldet sich über einen geheimen Link an: `https://<nutzer>.github.io/<repo>/?w=SCHLÜSSEL`.
+Beim ersten Öffnen merkt sich das Gerät den Schlüssel.
+Neue Schlüssel erzeugt `tools/neue-links.html`. Die Hashes kommen in `js/config.js`.
+
+## Anpassen
+
+| Was | Wo |
+|---|---|
+| Namen, Farben, Hintergrundgeschichten der Wichtel | `js/config.js` → `WICHTEL` |
+| Punkte pro Treffer, Versandlimit pro Tag | `js/config.js` → `GAME` |
+| Kategorien und Geschenke | `js/catalog.js` |
+| Neuer Tagesraum | `js/rooms/dayXX.js` anlegen (Vorlage `day01.js`) und in `js/rooms/index.js` eintragen |
+
+## Testen
+
+Lokal starten mit `python3 -m http.server` und <http://localhost:8000> öffnen.
+Im Demo-Modus lässt sich der Tag mit `?tag=5` vorspulen und der Wichtel mit `?wichtel=zimtstern` wählen.
+Mit Firebase geht das nur, wenn in `js/config.js` `allowDayOverride: true` gesetzt ist.
