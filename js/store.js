@@ -254,7 +254,7 @@ class FirebaseStore {
 
 export async function createStore() {
   let config = null;
-  try { config = (await import('./firebase-config.js')).FIREBASE_CONFIG; } catch { /* keine Konfiguration */ }
+  try { config = (await import('./firebase-config.js?t=' + Date.now())).FIREBASE_CONFIG; } catch { /* keine Konfiguration */ }
   const store = config?.apiKey ? new FirebaseStore(config) : new LocalStore();
   await store.init();
   return store;
