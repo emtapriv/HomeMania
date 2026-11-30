@@ -35,10 +35,8 @@ Die Firebase-Konfiguration ist kein Geheimnis und darf im Repository stehen. Der
 
 ### 2. GitHub Pages
 
-1. Im Repository: **Settings → Pages → Build and deployment → Source: „GitHub Actions“.**
-2. Der Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) veröffentlicht bei jedem Push auf `main`.
-   Pushes auf andere Branches veröffentlicht er nur, wenn das Environment `github-pages` diese Branches zulässt
-   (Settings → Environments → github-pages).
+1. Im Repository: **Settings → Pages → Build and deployment → Source: „Deploy from a branch“**, Branch `main`, Ordner `/ (root)`.
+2. Jeder Push auf `main` wird danach automatisch veröffentlicht (dauert 1–2 Minuten).
 3. **Hinweis:** Bei privaten Repositories gibt es GitHub Pages nur mit einem kostenpflichtigen Plan (Pro/Team).
    Sonst das Repository öffentlich machen. Die Wichtel-Schlüssel stehen nur als Hash im Code.
 
