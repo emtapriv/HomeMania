@@ -51,6 +51,7 @@ Neue Schlüssel erzeugt `tools/neue-links.html`. Die Hashes kommen in `js/config
 | Was | Wo |
 |---|---|
 | Namen, Farben, Hintergrundgeschichten der Wichtel | `js/config.js` → `WICHTEL` |
+| Stationen auf der Karte (Ort pro Türchen) | `js/config.js` → `STATIONS` |
 | Punkte pro Treffer, Versandlimit pro Tag | `js/config.js` → `GAME` |
 | Kategorien und Geschenke | `js/catalog.js` |
 | Neuer Tagesraum | `js/rooms/dayXX.js` anlegen (Vorlage `day01.js`) und in `js/rooms/index.js` eintragen |

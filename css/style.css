@@ -263,3 +263,43 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Karte */
+.map-wrap { overflow-x: auto; overflow-y: hidden; border-radius: var(--radius); border: 4px solid #7a4a2a; box-shadow: 0 10px 30px #0008, inset 0 0 0 3px #e5b33a; -webkit-overflow-scrolling: touch; scrollbar-width: thin; background: #f4f7fb; }
+.map { width: 100%; aspect-ratio: 16 / 9; min-width: 900px; }
+@media (max-width: 700px) { .map { min-width: 0; height: 60vh; width: calc(60vh * 16 / 9); aspect-ratio: auto; } }
+.map-svg { display: block; width: 100%; height: 100%; user-select: none; font-family: 'Nunito', sans-serif; }
+.map-svg .border { fill: none; stroke: #b04a5a; stroke-width: 3; stroke-dasharray: 10 6 2 6; opacity: .55; }
+.map-svg .river { fill: none; stroke: #6fa3cf; stroke-width: 4; stroke-linecap: round; opacity: .8; }
+.map-svg .country { font-family: 'Mountains of Christmas', serif; font-size: 34px; fill: #7a6a58; opacity: .35; letter-spacing: 8px; text-anchor: middle; }
+.map-svg .lake-label { font-family: 'Mountains of Christmas', serif; font-size: 42px; fill: #fff; opacity: .9; text-anchor: middle; }
+.map-svg .town { font-size: 15px; font-weight: 700; fill: #5a4a3a; paint-order: stroke; stroke: #f4f7fb; stroke-width: 4px; }
+.map-svg .peak { fill: #4a5568; }
+.map-svg .route { fill: none; stroke: #7a1420; stroke-width: 5; stroke-dasharray: 2 14; stroke-linecap: round; opacity: .45; }
+.map-svg .route.reached { opacity: 1; stroke: #c8102e; animation: march 1.2s linear infinite; }
+.map-svg .route.unknown { stroke: #7a6a58; opacity: .35; }
+@keyframes march { to { stroke-dashoffset: -32; } }
+.map-svg .mystery { font-family: 'Mountains of Christmas', serif; font-size: 30px; fill: #7a6a58; opacity: .5; }
+.map-svg .pin { cursor: pointer; }
+.map-svg .pin-body { transition: transform .2s; transform-box: fill-box; transform-origin: 50% 100%; }
+.map-svg .pin:hover .pin-body { transform: scale(1.08); }
+.map-svg .pin.today .pin-body { animation: pinbounce 1.6s ease-in-out infinite; }
+@keyframes pinbounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.map-svg .pin-glow { animation: glowp 1.6s ease-in-out infinite; }
+.map-svg .pin.locked { filter: saturate(.4); }
+.map-svg .pin-num { font-family: 'Mountains of Christmas', serif; font-size: 30px; font-weight: 700; fill: #fff; }
+.map-svg .pin-label { font-size: 20px; font-weight: 800; fill: #2b1d12; paint-order: stroke; stroke: #fff; stroke-width: 6px; stroke-linejoin: round; }
+.map-svg .pin-info { font-size: 15px; font-weight: 700; fill: #7a1420; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.map-svg .me-marker { pointer-events: none; animation: bob 2.4s ease-in-out infinite; transform-box: fill-box; }
+.map-svg .cartouche-title { font-family: 'Mountains of Christmas', serif; font-size: 38px; font-weight: 700; fill: #7a1420; }
+.map-svg .cartouche-sub { font-size: 16px; font-weight: 700; fill: #7a6a58; }
+.map-svg .compass { font-family: Georgia, serif; font-weight: bold; font-size: 18px; fill: #7a1420; }
+.map-svg .boat { animation: bob 4s ease-in-out infinite; transform-box: fill-box; }
+.map-svg .mapsnow { animation: mapfall var(--t, 10s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); opacity: .8; }
+@keyframes mapfall { to { transform: translate(30px, 930px); } }
+.room-place { text-align: center; font-weight: 700; opacity: .9; }
+.secret-title { font-family: 'Mountains of Christmas', serif; color: var(--gold); font-size: 1.6rem; text-align: center; margin: 18px 0 8px; }
+.secret-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+.secret { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 12px; border: 2px dashed #ffffff40; background: #ffffff10; color: #fffc; }
+.secret b { font-family: 'Mountains of Christmas', serif; font-size: 1.5rem; }
+.secret.open { border-color: var(--gold); }

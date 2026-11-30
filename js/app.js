@@ -1,7 +1,8 @@
-import { GAME, WICHTEL, TRAITS, revealFor } from './config.js';
+import { GAME, WICHTEL, TRAITS, STATIONS, revealFor } from './config.js';
+import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore } from './store.js?v=5';
+import { createStore } from './store.js?v=6';
 import { gnomeSvg } from './avatar.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -216,39 +217,46 @@ function render() {
 function setBadge(sel, n) { const b = $(sel); b.textContent = n || ''; b.hidden = !n; }
 
 // ───────────────────────── Kalender ─────────────────────────
-const DOOR_ORDER = [7, 15, 1, 22, 11, 4, 19, 13, 2, 24, 9, 17, 5, 20, 12, 3, 16, 23, 8, 14, 6, 21, 10, 18];
+function pinState(day) {
+  const found = app.state.found;
+  const room = ROOMS[day];
+  const open = day <= app.calendarDay;
+  const gifts = room ? room.spots.filter(s => s.kind === 'gift') : [];
+  const got = gifts.filter(s => found.items?.[`d${day}-${s.id}`]).length;
+  const msg = !!found.msgs?.[day];
+  let info = '';
+  if (!open) info = `${day}. Dezember`;
+  else if (!room) info = '🔨 im Bau';
+  else info = `🎁 ${got}/${gifts.length}${msg ? ' · ✉️' : ''}`;
+  return { open, today: day === app.calendarDay, done: room && got === gifts.length && msg, info };
+}
 
 function renderCalendar() {
-  const found = app.state.found;
   const today = app.calendarDay;
   let countdown = '';
   if (today === 0) {
     countdown = `<div class="welcome"><h2>Willkommen, ${esc(W[app.me].name)}!</h2>
-      <p>Am <b>1. Dezember</b> öffnet sich das erste Türchen. Bis dahin: Füll deinen Steckbrief aus, damit die anderen Wichtel dich (Stück für Stück) kennenlernen können.</p>
+      <p>Am <b>1. Dezember</b> beginnt die Reise der Wichtel in <b>${esc(STATIONS[1]?.name || '')}</b>. Bis dahin: Füll deinen Steckbrief aus, damit die anderen Wichtel dich (Stück für Stück) kennenlernen können.</p>
       <button class="btn" data-nav="profile">📝 Steckbrief ausfüllen</button></div>`;
   } else if (app.deliveryDay === 25) {
     countdown = `<div class="welcome"><h2>Frohe Weihnachten! 🎄</h2><p>Die letzte Post ist angekommen. Schau in die Rangliste, wer am meisten Weihnachtsgeister-Punkte gesammelt hat.</p></div>`;
   }
+  const secret = [];
+  for (let d = 1; d <= 24; d++) if (!STATIONS[d]) secret.push(d);
   $('#main').innerHTML = `
     ${countdown}
     <section class="calendar">
       <h1 class="title small">${GAME.title} ${GAME.year}</h1>
-      <div class="doors">
-        ${DOOR_ORDER.map(d => {
-          const room = ROOMS[d];
-          const open = d <= today;
-          const items = room ? room.spots.filter(s => s.kind === 'gift').length : 0;
-          const got = room ? room.spots.filter(s => s.kind === 'gift' && found.items?.[`d${d}-${s.id}`]).length : 0;
-          const msg = found.msgs?.[d];
-          const cls = ['door', open ? 'open' : 'locked', d === today ? 'today' : '', d === 24 ? 'big' : ''].join(' ');
-          return `<button class="${cls}" data-act="door" data-day="${d}" style="--h:${(d * 47) % 360}">
-            <span class="num">${d}</span>
-            ${open && room ? `<span class="prog">🎁 ${got}/${items}${msg ? ' · ✉️' : ''}</span>` : ''}
-            ${open && !room ? '<span class="prog">🔨 im Bau</span>' : ''}
-          </button>`;
-        }).join('')}
-      </div>
+      <div class="map-wrap"><div class="map">${buildMap({ today, pinState, meGnome: gnomeSvg(W[app.me], 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div></div>
+      <p class="swipe-hint">↔ Karte seitlich verschieben · Tippe auf ein Häuschen, um das Türchen zu öffnen</p>
+      ${secret.length ? `<h3 class="secret-title">Geheime Stationen</h3>
+      <div class="secret-days">${secret.map(d => `<button class="secret ${d <= today ? 'open' : ''}" data-act="door" data-day="${d}"><b>${d}</b><span>${d <= today ? '🔨' : '❔'}</span></button>`).join('')}</div>` : ''}
     </section>`;
+  const wrap = $('.map-wrap');
+  const center = stationCenter(today) || stationCenter(1);
+  if (center && wrap.scrollWidth > wrap.clientWidth) {
+    wrap.scrollLeft = (center[0] / 1600) * wrap.scrollWidth - wrap.clientWidth / 2;
+  }
 }
 
 function openDoor(day) {
@@ -265,7 +273,7 @@ function renderRoom() {
     <section class="room">
       <div class="room-head">
         <button class="btn ghost" data-nav="calendar">← Kalender</button>
-        <div><h2>${app.roomDay}. Dezember · ${esc(room.title)}</h2><div class="room-progress" id="roomProgress"></div></div>
+        <div><h2>${app.roomDay}. Dezember · ${esc(room.title)}</h2>${STATIONS[app.roomDay] ? `<div class="room-place">📍 ${esc(STATIONS[app.roomDay].name)}</div>` : ''}<div class="room-progress" id="roomProgress"></div></div>
         <button class="btn ghost" data-act="hint">💡 Tipp</button>
       </div>
       <p class="room-intro">${esc(room.intro)}</p>

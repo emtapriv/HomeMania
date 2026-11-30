@@ -54,6 +54,16 @@ export const WICHTEL = [
   },
 ];
 
+// Die Türchen als Stationen auf der Karte. Neue Stationen einfach ergänzen:
+// Tag: { name, lat, lon, offset? }  offset = [dx, dy] verschiebt das Häuschen, wenn Orte zu nah beieinander liegen
+//                                   (Koordinaten z. B. aus Google Maps: Rechtsklick → Koordinaten kopieren)
+// Die Karte zeigt Allgäu, Bodensee und Ostschweiz (ca. lon 8.8–11.0, lat 47.2–48.0).
+export const STATIONS = Object.fromEntries(Object.entries({
+  1: { name: 'Biessenhofen', lat: 47.8336, lon: 10.6372 },
+  2: { name: 'Arbon', lat: 47.5161, lon: 9.4334, offset: [90, -40] },
+  3: { name: 'St. Gallen', lat: 47.4245, lon: 9.3767, offset: [-110, 40] },
+}).map(([day, s]) => [day, { ...s, day: Number(day) }]));
+
 // Steckbrief-Eigenschaften, die jeder Spieler selbst festlegt.
 // 4 Eigenschaften × 6 Wichtel = 24 Briefe (01.–24. Dezember)
 export const TRAITS = [
