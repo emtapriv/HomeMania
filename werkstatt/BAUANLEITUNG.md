@@ -20,6 +20,7 @@ Der Besitzer des Repos hat ausdrücklich erlaubt, dass diese Aufgabe direkt auf 
    - Gültig ist der Plan nur, wenn `by` dem Gestalter des Tages entspricht:
      `designerFor(TAG)` aus `js/config.js` (Tag 3 → 1. Wichtel in `WICHTEL`, Tag 4 → 2. Wichtel …, reihum).
    - Für Tag 2 gibt es keinen Gestalter, die Zimmerei erfindet das Türchen.
+   - `designs/test` ist der Testkanal aus dem Demo-Modus und wird **nie** gebaut.
 2. **Zusatzaufträge der Spielleitung:** offene GitHub-Issues mit Label `türchen`, deren Titel „Türchen $TAG“ enthält
    und die vom Repo-Besitzer (`emtapriv`) stammen:
    `gh api "repos/emtapriv/HomeMania/issues?labels=t%C3%BCrchen&state=open"`.

@@ -287,3 +287,14 @@ export async function createStore() {
   await store.init();
   return store;
 }
+
+// Testkanal: Im Demo-Modus einen Testplan an die echte Datenbank schicken (designs/test).
+// Die Zauber-Zimmerei baut diesen Plan nie; er dient nur zum Prüfen der Übergabe.
+export async function sendTestDesign(day, wichtelId, data) {
+  const config = (await import('./firebase-config.js?t=' + Date.now())).FIREBASE_CONFIG;
+  if (!config?.apiKey) throw new Error('Keine Firebase-Konfiguration');
+  const fb = new FirebaseStore(config);
+  await fb.init();
+  const { doc, setDoc } = fb.fs;
+  await setDoc(doc(fb.db, 'designs', 'test'), { ...data, day, by: wichtelId, test: true, updatedAt: Date.now(), status: 'test-eingereicht' });
+}

@@ -2,7 +2,7 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } fr
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore } from './store.js?v=8';
+import { createStore, sendTestDesign } from './store.js?v=9';
 import { gnomeSvg } from './avatar.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -696,8 +696,24 @@ async function openDesignForm(day) {
                 : `<input name="${id}" maxlength="200" placeholder="${esc(ph)}" value="${esc(mine[id] || '')}" ${locked ? 'disabled' : ''}>`}
         </label>`).join('')}
       ${locked ? '' : '<button class="btn" type="submit">📨 An die Zauber-Zimmerei schicken</button>'}
+      ${app.store.mode === 'demo' ? `<div class="testkanal"><b>🧪 Testkanal</b><p>Im Demo-Modus bleibt der Plan oben nur in diesem Browser. Mit diesem Knopf geht er als <b>Testplan</b> an die echte Datenbank – die Zimmerei liest ihn, baut ihn aber nie.</p>
+        <button class="btn" type="button" id="sendTest">🧪 Testplan an die Zimmerei schicken</button></div>` : ''}
     </form>`, 'designform');
   const form = $('#designForm');
+  const testBtn = $('#sendTest');
+  if (testBtn) testBtn.onclick = async () => {
+    const fd = new FormData(form);
+    const data = Object.fromEntries(DESIGN_FIELDS.map(([id]) => [id, (fd.get(id) || '').trim()]));
+    testBtn.disabled = true; testBtn.textContent = '⏳ Wird gesendet …';
+    try {
+      await sendTestDesign(day, app.me, data);
+      testBtn.textContent = '✅ Testplan angekommen!';
+      toast('🧪 Testplan liegt bei der Zauber-Zimmerei (designs/test).');
+    } catch (err) {
+      console.error(err); testBtn.disabled = false; testBtn.textContent = '🧪 Testplan an die Zimmerei schicken';
+      toast('Senden fehlgeschlagen: ' + (err.code || err.message));
+    }
+  };
   form.onsubmit = async e => {
     e.preventDefault();
     const fd = new FormData(form);
