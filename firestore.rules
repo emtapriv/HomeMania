@@ -6,8 +6,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
 
-    match /wichtel/{id}    { allow read, write: if signedIn() && id.size() < 40; }
-    match /found/{id}      { allow read, write: if signedIn() && id.size() < 40; }
+    match /wichtel/{id}    { allow read: if signedIn(); allow write: if signedIn() && id.size() < 40; }
+    match /found/{id}      { allow read: if signedIn(); allow write: if signedIn() && id.size() < 40; }
     match /gifts/{id}      { allow read, write: if signedIn(); }
     match /sends/{id}      { allow read, write: if signedIn(); }
     match /deliveries/{id} { allow read, write: if signedIn(); }
