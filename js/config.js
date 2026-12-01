@@ -12,6 +12,8 @@ export const GAME = {
   // Tag per URL-Parameter ?tag=N vorspulen (nur zum Testen; im Demo-Modus immer erlaubt)
   allowDayOverride: false,
   // Spielleitungs-Übersicht: SHA-256 von 'admin:' + Schlüssel des Spielleiter-Links (verrät nicht, welcher Wichtel es ist)
+  // Öffentlicher Absender-Schlüssel für Erinnerungen (Web Push / VAPID). Der private Teil liegt als GitHub-Secret.
+  vapidPublicKey: 'BAR17g0EWr6RWR7q21fkxxyzOEAlFw2RzH5GU6JlfYsyQ5dwv8iUNG04pIYbulFyFUq2TbCbFfzbw2mTNzeavDM',
   adminKeyHash: '1e2b426a32ffe6b0b33130be18081ff77765a636a5d355e89d533dcb74961a7f',
 };
 

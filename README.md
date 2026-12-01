@@ -55,6 +55,16 @@ Eine geplante Claude-Aufgabe baut jeden Abend das Türchen für den nächsten Ta
 und veröffentlicht es. Ohne Plan erfindet die Zimmerei selbst ein Türchen.
 Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Türchen-Auftrag“ Wünsche einreichen.
 
+## Erinnerungen (Web Push)
+
+- Spieler aktivieren sie im Spiel unter ☰ Menü → 🔔 Erinnerungen. Auf dem iPhone muss das Spiel dafür als App-Symbol
+  auf dem Home-Bildschirm liegen (iOS 16.4+).
+- Der Versand läuft über GitHub Actions ([`.github/workflows/reminders.yml`](.github/workflows/reminders.yml)):
+  ca. 7:30 Uhr neues Türchen + Berufungen, ca. 17:00 Uhr Abgabeschluss-Erinnerung für den Gestalter.
+- Einrichtung: Repo → Settings → Secrets and variables → Actions → **New repository secret**
+  `VAPID_PRIVATE_KEY` (privater Teil zum öffentlichen Schlüssel `vapidPublicKey` in `js/config.js`).
+- Test: Actions → „Erinnerungen“ → **Run workflow** mit `mode = test`.
+
 ## Anpassen
 
 | Was | Wo |
