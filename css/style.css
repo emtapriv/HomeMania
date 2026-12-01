@@ -347,7 +347,3 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .lrow { display: flex; gap: 12px; align-items: flex-start; background: #fff; border-radius: 12px; padding: 10px 12px; }
 .ltag { font-family: ui-monospace, monospace; font-weight: 800; font-size: 1.1rem; min-width: 64px; color: #7a1420; }
 .lstats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .88rem; }
-
-/* Erinnerungen */
-.steps { padding-left: 22px; line-height: 1.6; }
-.ios-share { display: inline-block; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: .8rem; }

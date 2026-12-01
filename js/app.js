@@ -2,9 +2,8 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } fr
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore, sendTestDesign } from './store.js?v=13';
+import { createStore, sendTestDesign } from './store.js?v=11';
 import { gnomeSvg } from './avatar.js';
-import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,8 +72,8 @@ function renderLogin() {
           Wähle einen Wichtel zum Ausprobieren:</p>
           <div class="pick-grid">${WICHTEL.map(w => `<button class="pick" data-pick="${w.id}">${gnomeSvg(w, 48)}<span>${w.name}</span></button>`).join('')}</div>
         ` : `
-          ${isStandalone ? '<p>📲 Willkommen in der Wichtel-App! Füge hier einmal deinen <b>Wichtel-Schlüssel</b> ein (die Zeichen nach <code>?w=</code> in deinem Link).</p>' : ''}<p>Zum Mitspielen brauchst du deinen <b>persönlichen Wichtel-Link</b>.<br>Öffne ihn einfach auf deinem Gerät – danach erkennt dich das Spiel automatisch.</p>
-          <form class="keyform"><input name="key" placeholder="Wichtel-Schlüssel oder Link einfügen" autocomplete="off"><button class="btn">Los</button></form>
+          <p>Zum Mitspielen brauchst du deinen <b>persönlichen Wichtel-Link</b>.<br>Öffne ihn einfach auf deinem Gerät – danach erkennt dich das Spiel automatisch.</p>
+          <form class="keyform"><input name="key" placeholder="oder Wichtel-Schlüssel eingeben" autocomplete="off"><button class="btn">Los</button></form>
           <p class="error" hidden>Dieser Schlüssel passt zu keinem Wichtel.</p>
         `}
       </div>
@@ -86,8 +85,7 @@ function renderLogin() {
   const form = $('.keyform');
   if (form) form.onsubmit = async e => {
     e.preventDefault();
-    const raw = form.key.value.trim();
-    const key = (raw.match(/[?&]w=([^&\s#]+)/) || [])[1] || raw;
+    const key = form.key.value.trim();
     const h = await sha256(key);
     if (WICHTEL.some(w => w.keyHash === h)) { localStorage.setItem('wichtel-key', key); start(); }
     else $('.error').hidden = false;
@@ -189,7 +187,6 @@ function onClick(e) {
     else if (v === 'menu') openMenu();
     else if (v === 'whoami') openWhoAmI();
     else if (v === 'werkstatt') openWerkstatt();
-    else if (v === 'push') openPush();
     else if (v === 'leitung') openLeitung();
     else openPanel(v);
     return;
@@ -208,9 +205,6 @@ function onClick(e) {
   else if (a === 'hint') showHint();
   else if (a === 'send') openSend(act.dataset.id);
   else if (a === 'sendTo') { if (act.dataset.to === app.me) toast('Sich selbst beschenken gilt nicht – such dir einen anderen Wichtel aus! 😉'); else doSend(act.dataset.id, act.dataset.to); }
-  else if (a === 'pushOn') togglePush(true, act);
-  else if (a === 'pushOff') togglePush(false, act);
-  else if (a === 'copyKey') copyKey();
   else if (a === 'reveal') act.closest('.whoami').classList.add('revealed');
   else if (a === 'designDay') openDesignForm(Number(act.dataset.day));
   else if (a === 'unwrap') unwrap(act.dataset.id);
@@ -577,7 +571,6 @@ function openMenu() {
       <button class="menu-item" data-nav="whoami"><span>🎭</span><div><b>Wer bin ich?</b><small>Deinen geheimen Wichtel anzeigen</small></div></button>
       ${myAssignments().length ? `<button class="menu-item ${openAssignments().length ? 'werkstatt-item' : ''}" data-nav="werkstatt"><span>🛠️</span><div><b>Adventswerkstatt</b><small>${openAssignments().length ? 'Du bist berufen! Gestalte dein Türchen' : `Nächster Auftrag: Türchen ${myAssignments()[0]} (ab ${myAssignments()[0] - 2}. Dez.)`}</small></div></button>` : ''}
       ${app.isAdmin ? `<button class="menu-item" data-nav="leitung"><span>📊</span><div><b>Spielleitung</b><small>Fortschritt aller Links – ohne Wichtel-Namen</small></div></button>` : ''}
-      <button class="menu-item" data-nav="push"><span>🔔</span><div><b>Erinnerungen</b><small>Morgens Bescheid bekommen, wenn ein Türchen aufgeht</small></div></button>
       <button class="menu-item" data-nav="profile"><span>📝</span><div><b>Mein Steckbrief</b><small>Beruf, Hobby, Leibspeise, Sehnsuchtsort</small></div></button>
       <button class="menu-item" data-nav="journal"><span>📜</span><div><b>Steckbriefe aller Wichtel</b><small>Gefundene Briefe nachlesen</small></div></button>
       <button class="menu-item" data-nav="ranking"><span>🏆</span><div><b>Rangliste</b><small>Weihnachtsgeister-Punkte</small></div></button>
@@ -735,60 +728,6 @@ async function openDesignForm(day) {
         <button class="btn" data-nav="werkstatt">Zurück zur Werkstatt</button></div>`);
     } catch (err) { console.error(err); toast('Einreichen hat nicht geklappt: ' + (err.code || err.message)); }
   };
-}
-
-// ───────────────────────── Erinnerungen ─────────────────────────
-async function openPush() {
-  const demo = app.store.mode === 'demo';
-  let body;
-  if (demo) {
-    body = '<p>Erinnerungen gibt es nur im echten Spiel (mit deinem persönlichen Link), nicht im Demo-Modus.</p>';
-  } else if (isIOS && !isStandalone) {
-    body = `
-      <p>Auf dem iPhone funktionieren Erinnerungen nur, wenn das Spiel als <b>App-Symbol</b> auf dem Home-Bildschirm liegt (ab iOS 16.4):</p>
-      <ol class="steps">
-        <li>Unten in Safari auf <b>Teilen</b> <span class="ios-share">⬆︎</span> tippen.</li>
-        <li><b>„Zum Home-Bildschirm“</b> wählen und <b>Hinzufügen</b> tippen.</li>
-        <li>Das neue <b>Wichtel</b>-Symbol öffnen. Beim ersten Mal fragt das Spiel nach deinem Wichtel-Schlüssel – kopiere ihn vorher hier:</li>
-      </ol>
-      <button class="btn" data-act="copyKey">📋 Meinen Schlüssel kopieren</button>
-      <p class="muted small-note">Danach im App-Symbol: ☰ Menü → 🔔 Erinnerungen → aktivieren.</p>`;
-  } else if (!GAME.vapidPublicKey) {
-    body = '<p>Die Erinnerungen werden gerade eingerichtet. Schau bald wieder vorbei! 🔧</p>';
-  } else if (!pushSupported) {
-    body = '<p>Dieser Browser kann leider keine Erinnerungen empfangen. Auf Android klappt es mit Chrome, Firefox oder Samsung Internet.</p>';
-  } else {
-    const sub = await currentSubscription().catch(() => null);
-    const blocked = Notification.permission === 'denied';
-    body = sub && Notification.permission === 'granted'
-      ? `<p class="ok">✅ Erinnerungen sind auf diesem Gerät aktiv.</p>
-         <p>Du bekommst jeden Morgen um <b>7:30 Uhr</b> Bescheid, wenn ein neues Türchen aufgeht – und eine Extra-Nachricht, falls du in die Adventswerkstatt berufen wirst.</p>
-         <button class="btn ghost dark" data-act="pushOff">🔕 Erinnerungen ausschalten</button>`
-      : blocked
-        ? '<p class="miss">Benachrichtigungen sind für diese Seite blockiert.</p><p>Erlaube sie in den Browser- bzw. Handy-Einstellungen für diese Seite und versuche es dann erneut.</p>'
-        : `<p>Soll dich der Nordpol erinnern? Du bekommst:</p>
-           <ul class="steps"><li>🎄 jeden Morgen um <b>7:30 Uhr</b>: das neue Türchen ist offen</li>
-           <li>🛠️ eine Nachricht, wenn du in die Adventswerkstatt berufen wirst, und eine kurz vor Abgabeschluss</li></ul>
-           <button class="btn" data-act="pushOn">🔔 Erinnerungen aktivieren</button>`;
-  }
-  openSheet(`<h2>🔔 Erinnerungen</h2>${body}`, 'push');
-}
-
-async function togglePush(on, btn) {
-  btn.disabled = true;
-  try {
-    if (on) { await enablePush(app.store, app.me); toast('🔔 Erinnerungen aktiviert! Bis morgen früh.'); }
-    else { await disablePush(app.store); toast('🔕 Erinnerungen ausgeschaltet.'); }
-  } catch (e) {
-    console.error(e);
-    toast(e.message === 'blocked' ? 'Benachrichtigungen wurden abgelehnt.' : e.message === 'dismissed' ? 'Keine Erlaubnis erteilt.' : 'Das hat nicht geklappt: ' + (e.code || e.message));
-  }
-  openPush();
-}
-
-async function copyKey() {
-  try { await navigator.clipboard.writeText(app.key || ''); toast('📋 Schlüssel kopiert – im App-Symbol einfügen.'); }
-  catch { prompt('Dein Wichtel-Schlüssel:', app.key || ''); }
 }
 
 // ───────────────────────── Spielleitung ─────────────────────────

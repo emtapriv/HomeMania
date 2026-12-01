@@ -12,6 +12,5 @@ service cloud.firestore {
     match /sends/{id}      { allow read, write: if signedIn(); }
     match /deliveries/{id} { allow read, write: if signedIn(); }
     match /designs/{id}    { allow read, write: if signedIn(); }
-    match /push/{id}       { allow read, write: if signedIn(); }
   }
 }

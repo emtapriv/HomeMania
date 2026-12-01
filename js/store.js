@@ -129,8 +129,6 @@ class LocalStore {
     const list = o => Object.entries(o || {}).map(([id, v]) => ({ id, ...v }));
     return { profiles: db.wichtel, found: db.found, gifts: list(db.gifts), sends: list(db.sends), designs: db.designs || {} };
   }
-  async savePush() { throw new Error('Erinnerungen gibt es nur im echten Spiel, nicht im Demo-Modus.'); }
-  async deletePush() {}
   async getDesign(day) { return this.load().designs?.[day] || null; }
   async saveDesign(day, me, data) {
     const db = this.load();
@@ -251,16 +249,6 @@ class FirebaseStore {
     const map = snap => Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
     const list = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
     return { profiles: map(w), found: map(f), gifts: list(g), sends: list(se), designs: map(de) };
-  }
-
-  async savePush(id, data) {
-    const { doc, setDoc } = this.fs;
-    await setDoc(doc(this.db, 'push', id), data);
-  }
-
-  async deletePush(id) {
-    const { doc, deleteDoc } = this.fs;
-    await deleteDoc(doc(this.db, 'push', id));
   }
 
   async getDesign(day) {
