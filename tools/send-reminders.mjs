@@ -25,7 +25,9 @@ const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
   timeZone: GAME.timeZone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23',
 }).formatToParts(new Date()).map(p => [p.type, Number(p.value)]));
 const day = parts.year === GAME.year && parts.month === 12 ? parts.day : 0;
-const SCHEDULES = { '*/5 * 1-25 12 *': 'broadcast' };
+const SCHEDULES = {
+  '24 6 1-25 12 *': 'morning', '54 15 1-23 12 *': 'deadline', '54 18 1-24 12 *': 'evening', '*/5 * 1-25 12 *': 'broadcast',
+};
 const mode = process.env.MODE || SCHEDULES[process.env.SCHEDULE] || (parts.hour < 12 ? 'morning' : 'deadline');
 console.log(`Modus ${mode}, Dezembertag ${day}`);
 

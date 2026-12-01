@@ -1,9 +1,12 @@
 name: Erinnerungen
 
 on:
-  # Morgen-, Abgabe- und Abend-Erinnerung werden von geplanten Claude-Aufgaben per workflow_dispatch angestoßen
-  # (GitHub-Zeitpläne liefen in diesem Repo nicht zuverlässig).
+  # Zeiten in UTC (Dezember: Berlin = UTC+1). GitHub startet geplante Läufe oft ein paar Minuten später,
+  # daher liegen die Zeiten leicht vor der Zielzeit.
   schedule:
+    - cron: '24 6 1-25 12 *'   # ~7:30 Uhr: neues Türchen + Berufungen
+    - cron: '54 15 1-23 12 *'  # ~17:00 Uhr: Abgabeschluss-Erinnerung für den Gestalter
+    - cron: '54 18 1-24 12 *'  # ~20:00 Uhr: persönliche Abend-Erinnerung
     - cron: '*/5 * 1-25 12 *'  # alle 5 Minuten: Nachrichten der Spielleitung verschicken
   workflow_dispatch:
     inputs:
