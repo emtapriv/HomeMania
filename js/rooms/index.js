@@ -1,4 +1,5 @@
 // Hier werden die Tagesräume registriert. Neue Räume: js/rooms/dayXX.js anlegen und unten eintragen.
+// (Diese Datei lädt das Spiel bei jedem Start frisch, neue Türchen erscheinen deshalb sofort.)
 import { DAY01 } from './day01.js';
 import { DAY02 } from './day02.js';
 

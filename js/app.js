@@ -1,8 +1,9 @@
 import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } from './config.js';
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
-import { ROOMS } from './rooms/index.js';
-import { createStore, sendTestDesign } from './store.js?v=17';
+// Raumliste wird beim Start frisch geladen (ohne Browser-Zwischenspeicher), damit neue Türchen sofort erscheinen.
+let ROOMS = {};
+import { createStore, sendTestDesign } from './store.js?v=18';
 import { gnomeSvg } from './avatar.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 
@@ -100,6 +101,7 @@ function renderLogin() {
 // ───────────────────────── Start ─────────────────────────
 async function boot() {
   try {
+    ROOMS = (await import('./rooms/index.js?t=' + Date.now())).ROOMS;
     app.store = await createStore();
   } catch (e) {
     console.error(e);
