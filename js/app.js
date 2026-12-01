@@ -3,8 +3,9 @@ import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 // Raumliste wird beim Start frisch geladen (ohne Browser-Zwischenspeicher), damit neue Türchen sofort erscheinen.
 let ROOMS = {};
-import { createStore, sendTestDesign } from './store.js?v=19';
+import { createStore, sendTestDesign } from './store.js?v=21';
 import { gnomeSvg } from './avatar.js';
+import { BRIEFING, helpFor } from './help.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -69,7 +70,9 @@ function renderLogin() {
   $('#app').innerHTML = `
     <div class="login">
       <div class="login-card">
+        <button class="help-btn login-help" data-act="loginhelp" aria-label="Hilfe">?</button>
         <h1 class="title">${GAME.title}</h1>
+        <p class="note login-helptext" hidden>🔑 Zum Mitspielen brauchst du deinen <b>persönlichen Wichtel-Link</b> – du bekommst ihn von der Spielleitung. Öffne ihn einmal auf deinem Gerät, danach erkennt dich das Spiel automatisch. Ziel des Spiels: in täglichen Türchen Geschenke finden, sie dem richtigen Wichtel schenken und Weihnachtsgeister-Punkte sammeln. 🎁</p>
         <p class="subtitle">Sechs Wichtel · 24 Tage · unzählige Geheimnisse</p>
         <div class="gnome-row">${WICHTEL.map(w => gnomeSvg(w, 64)).join('')}</div>
         ${demo ? `
@@ -84,6 +87,7 @@ function renderLogin() {
       </div>
     </div>`;
   $('#app').onclick = e => {
+    if (e.target.closest('[data-act="loginhelp"]')) { const t = $('.login-helptext'); t.hidden = !t.hidden; return; }
     const b = e.target.closest('[data-pick]');
     if (b) { localStorage.setItem('wichtel-demo-me', b.dataset.pick); start(); }
   };
@@ -134,8 +138,8 @@ async function start() {
     if (first) {
       first = false;
       renderShell();
-      if (!myProfile()?.traits) openProfile(true);
-      else maybeShowBerufung();
+      if (!myProfile()?.briefing) showBriefing(0);
+      else afterBriefing();
     }
     render();
   }, err => { clearTimeout(slow); if (!app.state) showError(err); });
@@ -168,7 +172,7 @@ function renderShell() {
     <header class="topbar">
       <button class="me" data-nav="menu" title="Menü"><span class="burger">☰<i class="dot" id="menuDot" hidden></i></span><span>Menü</span></button>
       <div class="day-badge" id="dayBadge"></div>
-      <div class="points" title="Weihnachtsgeister-Punkte">👻 <b id="points">0</b></div>
+      <div class="top-right"><div class="points" title="Weihnachtsgeister-Punkte">👻 <b id="points">0</b></div><button class="help-btn" data-nav="help" aria-label="Hilfe zu dieser Seite">?</button></div>
     </header>
     ${app.store.mode === 'demo' ? `<div class="demo-bar">🧪 Demo-Modus · <a href="#" data-act="switch">Wichtel wechseln</a> · <a href="#" data-act="reset">Zurücksetzen</a> · Tag testen: <a href="?demo&tag=1">1</a> <a href="?demo&tag=2">2</a> <a href="?demo&tag=5">5</a></div>` : ''}
     <main id="main"></main>
@@ -195,22 +199,26 @@ function onClick(e) {
     else if (v === 'whoami') openWhoAmI();
     else if (v === 'werkstatt') openWerkstatt();
     else if (v === 'push') openPush();
+    else if (v === 'help') openHelp();
     else if (v === 'leitung') openLeitung();
     else openPanel(v);
     return;
   }
   const act = e.target.closest('[data-act]');
   if (!act) {
-    if (e.target.id === 'sheet') closeSheet();
+    if (e.target.id === 'sheet') { if (app.panel === 'briefing') finishBriefing(); else closeSheet(); }
     return;
   }
   e.preventDefault();
   const a = act.dataset.act;
-  if (a === 'close') closeSheet();
+  if (a === 'close') { if (app.panel === 'briefing') finishBriefing(); else closeSheet(); }
   else if (a === 'switch') { localStorage.removeItem('wichtel-demo-me'); unsub?.(); renderLogin(); }
   else if (a === 'reset') { if (confirm('Alle Demo-Daten löschen?')) { app.store.reset(); location.reload(); } }
   else if (a === 'door') openDoor(Number(act.dataset.day));
   else if (a === 'hint') showHint();
+  else if (a === 'brief') showBriefing(Number(act.dataset.i));
+  else if (a === 'briefDone') finishBriefing();
+  else if (a === 'helpBack') helpBack();
   else if (a === 'prologue') playPrologue(ROOMS[app.roomDay]);
   else if (a === 'send') openSend(act.dataset.id);
   else if (a === 'sendTo') { if (act.dataset.to === app.me) toast('Sich selbst beschenken gilt nicht – such dir einen anderen Wichtel aus! 😉'); else doSend(act.dataset.id, act.dataset.to); }
@@ -763,6 +771,60 @@ async function openDesignForm(day) {
         <button class="btn" data-nav="werkstatt">Zurück zur Werkstatt</button></div>`);
     } catch (err) { console.error(err); toast('Einreichen hat nicht geklappt: ' + (err.code || err.message)); }
   };
+}
+
+// ───────────────────────── Willkommens-Briefing & Hilfe ─────────────────────────
+function afterBriefing() {
+  if (!myProfile()?.traits) openProfile(true);
+  else maybeShowBerufung();
+}
+
+function showBriefing(i) {
+  const b = BRIEFING[i];
+  const last = i === BRIEFING.length - 1;
+  openSheet(`
+    <div class="briefing">
+      <div class="big-icon pop">${b.icon}</div>
+      <h2>${b.title}</h2>
+      ${b.html}
+      <div class="brief-dots">${BRIEFING.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div>
+      <div class="brief-actions">
+        ${i > 0 ? `<button class="btn ghost dark" data-act="brief" data-i="${i - 1}">Zurück</button>` : '<span></span>'}
+        ${last ? '<button class="btn" data-act="briefDone">Los geht\'s! 🎄</button>' : `<button class="btn" data-act="brief" data-i="${i + 1}">Weiter</button>`}
+      </div>
+    </div>`, 'briefing');
+}
+
+function finishBriefing() {
+  app.store.touch(app.me, { briefing: true }).catch(e => console.warn('briefing', e));
+  if (app.state?.profiles) app.state.profiles[app.me] = { ...myProfile(), briefing: true };
+  closeSheet();
+  afterBriefing();
+}
+
+const REOPEN = {
+  sack: () => openPanel('sack'), post: () => openPanel('post'), journal: () => openPanel('journal'), ranking: () => openPanel('ranking'),
+  menu: () => openMenu(), whoami: () => openWhoAmI(), werkstatt: () => openWerkstatt(), push: () => openPush(),
+  leitung: () => openLeitung(), profile: () => openProfile(false),
+};
+
+function openHelp() {
+  const ctx = app.panel === 'help' ? app.helpFrom : (app.panel || (app.view === 'room' ? 'room' : 'calendar'));
+  if (app.panel === 'briefing') return;
+  app.helpFrom = ctx;
+  const h = helpFor(ctx);
+  openSheet(`
+    <div class="help">
+      <h2>❓ ${h.title}</h2>
+      ${h.html}
+      <div class="brief-actions"><button class="btn ghost dark" data-act="${REOPEN[ctx] ? 'helpBack' : 'close'}">${REOPEN[ctx] ? '← Zurück' : 'Alles klar'}</button>
+      <button class="btn" data-act="brief" data-i="0">🎅 Briefing nochmal</button></div>
+    </div>`, 'help');
+}
+
+function helpBack() {
+  const fn = REOPEN[app.helpFrom];
+  if (fn) fn(); else closeSheet();
 }
 
 // ───────────────────────── Erinnerungen ─────────────────────────

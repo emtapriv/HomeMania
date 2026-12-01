@@ -64,7 +64,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
     // ── Durchspielen im Browser ──
     await page.evaluate(() => localStorage.clear());
     await page.evaluate(() => localStorage.setItem('wichtel-advent-demo-2026', JSON.stringify({
-      wichtel: { tannenzapf: { points: 0, traits: { beruf: { cat: 'it' }, hobby: { cat: 'musik' }, genuss: { cat: 'schoko' }, ort: { cat: 'berge' } } } },
+      wichtel: { tannenzapf: { points: 0, briefing: true, traits: { beruf: { cat: 'it' }, hobby: { cat: 'musik' }, genuss: { cat: 'schoko' }, ort: { cat: 'berge' } } } },
       found: {}, gifts: {}, sends: {}, deliveries: {}, designs: {},
     })));
     await page.goto(base.replace('testwichtel', 'tannenzapf'));

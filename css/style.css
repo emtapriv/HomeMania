@@ -438,3 +438,21 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 @keyframes d02rustle { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
 .spot.poke .d02-leaves { animation: wobble .4s ease-in-out 2; }
 .d02-hangleaves { transform-box: fill-box; animation: d02rustle 5s ease-in-out infinite alternate; }
+
+/* Briefing & Hilfe */
+.top-right { display: flex; align-items: center; gap: 8px; }
+.help-btn { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--gold); background: #ffffff14; color: var(--gold); font-weight: 900; font-size: 1.15rem; line-height: 1; display: grid; place-items: center; }
+.help-btn:hover { background: #e5b33a33; }
+.login-card { position: relative; }
+.login-help { position: absolute; top: 14px; right: 14px; }
+.briefing { text-align: center; }
+.briefing p, .help p { line-height: 1.55; }
+.briefing .big-icon { font-size: 4rem; }
+.brief-dots { display: flex; justify-content: center; gap: 8px; margin: 16px 0 6px; }
+.brief-dots span { width: 9px; height: 9px; border-radius: 50%; background: #0002; }
+.brief-dots span.on { background: var(--red); }
+.brief-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.help ul.steps li { margin-bottom: 4px; }
+/* Kopfleiste bleibt über geöffneten Fenstern bedienbar (❓ überall erreichbar) */
+.topbar { z-index: 26; }
+.sheet { top: var(--topbar-h, 57px); }
