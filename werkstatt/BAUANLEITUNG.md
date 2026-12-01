@@ -84,6 +84,7 @@ und den echten Ort im Raumtitel nennen. Liegt ein Häuschen näher als ca. 120 p
 | Geheimer Brief | **genau 1** Spot mit `kind: 'message'`. Der Inhalt wird automatisch erzeugt, nie selbst Text vorgeben |
 | Ablenkungen | mindestens 2, mit lustigem Text (Ideen des Gestalters verwenden) |
 | Geschenke | aus `js/catalog.js`. Neue Geschenke dürfen ergänzt werden, aber nur mit vorhandenen Kategorie-IDs als `tags` |
+| Geschenknamen | Spieler sehen die Kategorien **nicht**, nur Symbol und Namen. Neue Geschenke brauchen deshalb einen Namen, aus dem man die passende Vorliebe erraten kann (z. B. „Kupferne Espressokanne“ statt „Überraschungspaket“) |
 | Mischung | die 6 Geschenke decken möglichst viele verschiedene Kategorien ab (Beruf, Hobby, Genuss, Ort gemischt); möglichst keine Geschenke wiederholen, die schon in früheren Räumen lagen |
 | Nicht ändern | Punkte, Versandregeln, Post, Datenmodell, `store.js`, `app.js`-Mechanik, andere Räume |
 | Inhalt | Deutsch, familienfreundlich, liebevoll und witzig |

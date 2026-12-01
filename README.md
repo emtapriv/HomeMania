@@ -9,7 +9,7 @@ in dem Geschenke und ein versiegelter Brief versteckt sind.
   (Kategorie und optional ein eigener Satz).
 - **Briefe:** In jedem Tagesraum ist ein Brief versteckt, der eine Eigenschaft eines Wichtels verrät
   (4 Eigenschaften × 6 Wichtel = 24 Briefe). Gefundene Briefe landen bei den „Steckbriefen“.
-- **Geschenke:** In jedem Raum sind mehrere Geschenke versteckt. Jedes hat Etiketten (z. B. 🎸 Musik, 🏔️ Berge).
+- **Geschenke:** In jedem Raum sind mehrere Geschenke versteckt. Intern hat jedes Etiketten (z. B. Musik, Berge), die Spieler sehen aber nur den Namen und müssen selbst herausfinden, zu wem es passt.
 - **Verschenken:** Jeder darf pro Tag bis zu 3 Geschenke verschicken. Sie kommen am nächsten Morgen an.
 - **Post:** Jeder Wichtel bekommt **jeden Tag genau ein Paket**. Hat niemand etwas geschickt, schickt der Nordpol eins, das zum Steckbrief passt.
 - **Punkte:** Passt ein Etikett zum Steckbrief des Beschenkten, bekommt der Absender **10 Weihnachtsgeister-Punkte** 👻.

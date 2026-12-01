@@ -2,7 +2,7 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } fr
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore, sendTestDesign } from './store.js?v=9';
+import { createStore, sendTestDesign } from './store.js?v=10';
 import { gnomeSvg } from './avatar.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -364,9 +364,6 @@ function showHint() {
 }
 
 // ───────────────────────── Anzeigen ─────────────────────────
-function tagChips(giftId) {
-  return GIFT_BY_ID[giftId].tags.map(t => `<span class="chip" title="${esc(CATEGORY_BY_ID[t].label)}">${CATEGORY_BY_ID[t].icon} ${esc(CATEGORY_BY_ID[t].label)}</span>`).join('');
-}
 
 function showFoundGift(giftId) {
   const g = GIFT_BY_ID[giftId];
@@ -374,8 +371,7 @@ function showFoundGift(giftId) {
     <div class="found">
       <div class="big-icon pop">${g.icon}</div>
       <h2>Gefunden: ${esc(g.name)}</h2>
-      <p>Auf dem Geschenkanhänger steht, für wen es sich eignet:</p>
-      <div class="chips">${tagChips(giftId)}</div>
+      <p class="muted">Für wen könnte das wohl passen? 🤔</p>
       <p class="muted">Das Geschenk liegt jetzt in deinem Sack 🎒. Verschenke es an den Wichtel, zu dem es am besten passt!</p>
       <button class="btn" data-act="close">Weitersuchen</button>
     </div>`);
@@ -442,7 +438,7 @@ function panelSack() {
       const gi = GIFT_BY_ID[g.giftId];
       return `<div class="gift-card">
         <div class="gift-icon">${gi.icon}</div>
-        <div class="gift-info"><b>${esc(gi.name)}</b><div class="chips">${tagChips(g.giftId)}</div>
+        <div class="gift-info"><b>${esc(gi.name)}</b>
         ${g.openedAt ? '<small class="muted">Hat nicht gepasst – weiterverschenken!</small>' : ''}</div>
         <button class="btn small" data-act="send" data-id="${g.id}" ${left <= 0 || !app.calendarDay || app.calendarDay > 24 ? 'disabled' : ''}>Verschenken</button>
       </div>`;
@@ -458,8 +454,7 @@ function openSend(giftDocId) {
   const gi = GIFT_BY_ID[g.giftId];
   openSheet(`
     <h2>${gi.icon} ${esc(gi.name)} verschenken</h2>
-    <div class="chips">${tagChips(g.giftId)}</div>
-    <p>An welchen Wichtel soll das Geschenk gehen? Passt es zu dessen Steckbrief, bekommst du <b>${GAME.pointsPerCorrectGift} Weihnachtsgeister-Punkte</b> 👻.</p>
+        <p>An welchen Wichtel soll das Geschenk gehen? Passt es zu dessen Steckbrief (Beruf, Hobby, Leibspeise oder Sehnsuchtsort), bekommst du <b>${GAME.pointsPerCorrectGift} Weihnachtsgeister-Punkte</b> 👻.</p>
     <div class="pick-grid">
       ${WICHTEL.map(w => `<button class="pick" data-act="sendTo" data-id="${g.id}" data-to="${w.id}">${gnomeSvg(w, 48)}<span>${esc(w.name)}</span></button>`).join('')}
     </div>
@@ -514,8 +509,7 @@ async function unwrap(giftDocId) {
     <div class="found">
       <div class="big-icon pop">${gi.icon}</div>
       <h2>${esc(gi.name)}</h2>
-      <div class="chips">${tagChips(g.giftId)}</div>
-      ${verdict}
+            ${verdict}
       <button class="btn" data-nav="post">Zurück zum Briefkasten</button>
     </div>`);
 }
