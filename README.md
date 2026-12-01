@@ -48,7 +48,7 @@ Neue Schlüssel erzeugt `tools/neue-links.html`. Die Hashes kommen in `js/config
 
 ## Adventswerkstatt
 
-Ab Türchen 3 gestalten die Wichtel reihum die Räume (Tag 3 → 1. Wichtel, Tag 4 → 2. Wichtel …).
+Ab Türchen 3 gestalten die Wichtel reihum die Räume, in einer geheimen, gemischten Reihenfolge.
 Der Gestalter wird zwei Tage vorher im Spiel berufen und reicht seinen Plan bis 20:00 Uhr am Vorabend über das Menü ein.
 Eine geplante Claude-Aufgabe baut jeden Abend das Türchen für den nächsten Tag nach
 [`werkstatt/BAUANLEITUNG.md`](werkstatt/BAUANLEITUNG.md), prüft die Spielmechanik (`node tools/test-room.cjs <tag>`)

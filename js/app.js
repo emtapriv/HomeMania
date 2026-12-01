@@ -2,7 +2,7 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } fr
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore, sendTestDesign } from './store.js?v=10';
+import { createStore, sendTestDesign } from './store.js?v=11';
 import { gnomeSvg } from './avatar.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -43,6 +43,7 @@ async function identify() {
   const params = new URLSearchParams(location.search);
   if (app.store.mode === 'demo') {
     const id = params.get('wichtel') || localStorage.getItem('wichtel-demo-me');
+    app.isAdmin = params.has('leitung');
     return W[id] ? id : null;
   }
   let key = params.get('w');
@@ -52,7 +53,9 @@ async function identify() {
     history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''));
   } else key = localStorage.getItem('wichtel-key');
   if (!key) return null;
-  const h = await sha256(key.trim());
+  app.key = key.trim();
+  app.isAdmin = (await sha256('admin:' + app.key)) === GAME.adminKeyHash;
+  const h = await sha256(app.key);
   return WICHTEL.find(w => w.keyHash === h)?.id || null;
 }
 
@@ -106,6 +109,7 @@ let unsub = null;
 async function start() {
   app.me = await identify();
   if (!app.me) return renderLogin();
+  app.store.touch(app.me, { lastSeen: Date.now(), ...(app.key ? { linkTag: app.key.slice(-3) } : {}) }).catch(e => console.warn('touch', e));
   setLoading('📬 Die Wichtel-Post wird sortiert …');
   try {
     await Promise.race([app.store.runDeliveries(app.deliveryDay), sleep(12000).then(() => { throw new Error('Zeitüberschreitung'); })]);
@@ -183,6 +187,7 @@ function onClick(e) {
     else if (v === 'menu') openMenu();
     else if (v === 'whoami') openWhoAmI();
     else if (v === 'werkstatt') openWerkstatt();
+    else if (v === 'leitung') openLeitung();
     else openPanel(v);
     return;
   }
@@ -565,6 +570,7 @@ function openMenu() {
     <div class="menu-list">
       <button class="menu-item" data-nav="whoami"><span>🎭</span><div><b>Wer bin ich?</b><small>Deinen geheimen Wichtel anzeigen</small></div></button>
       ${myAssignments().length ? `<button class="menu-item ${openAssignments().length ? 'werkstatt-item' : ''}" data-nav="werkstatt"><span>🛠️</span><div><b>Adventswerkstatt</b><small>${openAssignments().length ? 'Du bist berufen! Gestalte dein Türchen' : `Nächster Auftrag: Türchen ${myAssignments()[0]} (ab ${myAssignments()[0] - 2}. Dez.)`}</small></div></button>` : ''}
+      ${app.isAdmin ? `<button class="menu-item" data-nav="leitung"><span>📊</span><div><b>Spielleitung</b><small>Fortschritt aller Links – ohne Wichtel-Namen</small></div></button>` : ''}
       <button class="menu-item" data-nav="profile"><span>📝</span><div><b>Mein Steckbrief</b><small>Beruf, Hobby, Leibspeise, Sehnsuchtsort</small></div></button>
       <button class="menu-item" data-nav="journal"><span>📜</span><div><b>Steckbriefe aller Wichtel</b><small>Gefundene Briefe nachlesen</small></div></button>
       <button class="menu-item" data-nav="ranking"><span>🏆</span><div><b>Rangliste</b><small>Weihnachtsgeister-Punkte</small></div></button>
@@ -722,6 +728,77 @@ async function openDesignForm(day) {
         <button class="btn" data-nav="werkstatt">Zurück zur Werkstatt</button></div>`);
     } catch (err) { console.error(err); toast('Einreichen hat nicht geklappt: ' + (err.code || err.message)); }
   };
+}
+
+// ───────────────────────── Spielleitung ─────────────────────────
+function ago(ts) {
+  if (!ts) return 'nie';
+  const min = Math.round((Date.now() - ts) / 60000);
+  if (min < 2) return 'gerade eben';
+  if (min < 60) return `vor ${min} Min.`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `vor ${h} Std.`;
+  return `vor ${Math.round(h / 24)} Tag(en)`;
+}
+
+async function openLeitung() {
+  if (!app.isAdmin) return;
+  openSheet('<h2>📊 Spielleitung</h2><p class="muted">Lade Daten …</p>', 'leitung');
+  let o;
+  try { o = await app.store.getOverview(); } catch (e) { return openSheet(`<h2>📊 Spielleitung</h2><p class="miss">Laden fehlgeschlagen: ${esc(e.code || e.message)}</p>`, 'leitung'); }
+  const today = app.calendarDay;
+  const room = ROOMS[today];
+  const roomGifts = room ? room.spots.filter(s => s.kind === 'gift').length : 0;
+  const rows = (WICHTEL.map(w => {
+    const p = o.profiles[w.id] || {};
+    const f = o.found[w.id] || {};
+    const items = Object.keys(f.items || {});
+    const sent = o.sends.filter(x => x.from === w.id);
+    const mailbox = o.gifts.filter(g => g.owner === w.id && g.status === 'delivered').length;
+    const sack = o.gifts.filter(g => g.owner === w.id && g.status === 'inventory').length;
+    return {
+      tag: p.linkTag ? '…' + p.linkTag : null,
+      profile: !!p.traits,
+      lastSeen: p.lastSeen || p.updatedAt || 0,
+      todayFound: items.filter(k => k.startsWith(`d${today}-`)).length,
+      totalFound: items.length,
+      letters: Object.keys(f.msgs || {}).length,
+      sentToday: sent.filter(x => x.sentDay === today).length,
+      sentTotal: sent.length,
+      mailbox, sack,
+    };
+  })).map(r => ({ ...r, rnd: Math.random() }))
+    .sort((a, b) => (a.tag && b.tag) ? a.tag.localeCompare(b.tag) : a.tag ? -1 : b.tag ? 1 : a.rnd - b.rnd);
+  let unknown = 0;
+  const designDays = [];
+  for (let d = WERKSTATT.firstDay; d <= 24; d++) if (d - 2 <= today) designDays.push(d);
+  openSheet(`
+    <h2>📊 Spielleitung</h2>
+    <p class="muted">Stand: ${new Date().toLocaleString('de-DE', { timeZone: GAME.timeZone })} · ${today ? `${today}. Dezember` : 'vor dem Start'}.
+      Sortiert nach Link-Endung. Punkte, Steckbrief-Inhalte und Empfänger werden bewusst nicht gezeigt, damit nichts über die Wichtel-Zuordnung verraten wird.</p>
+    <div class="leitung">
+      ${rows.map(r => `
+        <div class="lrow">
+          <div class="ltag">${r.tag ? esc(r.tag) : `Link ? #${++unknown}`}</div>
+          <div class="lstats">
+            <span title="Steckbrief">${r.profile ? '✅ Steckbrief' : '❌ kein Steckbrief'}</span>
+            <span title="Zuletzt aktiv">🕒 ${ago(r.lastSeen)}</span>
+            <span title="Heute gefunden">🎁 heute ${r.todayFound}/${roomGifts}</span>
+            <span title="Insgesamt gefunden">🧺 gesamt ${r.totalFound}</span>
+            <span title="Briefe gefunden">✉️ ${r.letters}</span>
+            <span title="Verschickt">📤 heute ${r.sentToday} · gesamt ${r.sentTotal}</span>
+            <span title="Ungeöffnete Pakete">📬 ${r.mailbox} ungeöffnet</span>
+            <span title="Im Sack">🎒 ${r.sack} im Sack</span>
+          </div>
+        </div>`).join('')}
+    </div>
+    ${unknown ? '<p class="muted small-note">„Link ?“ = dieser Link wurde seit dem letzten Update noch nicht wieder geöffnet; die Endung erscheint beim nächsten Öffnen.</p>' : ''}
+    ${designDays.length ? `<h3>🛠️ Adventswerkstatt</h3><ul class="sent">${designDays.map(d => {
+      const de = o.designs[String(d)];
+      const status = de?.status === 'gebaut' ? '✅ gebaut' : de && de.by ? '📨 Plan eingereicht' : d - 1 < today ? '⏰ ohne Plan' : '⏳ noch kein Plan';
+      return `<li><b>Türchen ${d}</b> · ${status}</li>`;
+    }).join('')}</ul>` : ''}
+    <button class="btn" data-nav="leitung">🔄 Aktualisieren</button>`, 'leitung');
 }
 
 // ───────────────────────── Steckbrief ─────────────────────────

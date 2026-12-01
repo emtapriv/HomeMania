@@ -11,6 +11,8 @@ export const GAME = {
   maxSendsPerDay: 3,          // so viele Geschenke darf jeder Wichtel pro Tag verschicken
   // Tag per URL-Parameter ?tag=N vorspulen (nur zum Testen; im Demo-Modus immer erlaubt)
   allowDayOverride: false,
+  // Spielleitungs-Übersicht: SHA-256 von 'admin:' + Schlüssel des Spielleiter-Links (verrät nicht, welcher Wichtel es ist)
+  adminKeyHash: '1e2b426a32ffe6b0b33130be18081ff77765a636a5d355e89d533dcb74961a7f',
 };
 
 // keyHash = SHA-256 des geheimen Schlüssels aus dem persönlichen Link (?w=SCHLÜSSEL).
@@ -82,13 +84,17 @@ export function revealFor(day) {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  Adventswerkstatt: Ab Türchen 3 gestalten die Wichtel der Reihe nach die Räume.
+//  Adventswerkstatt: Ab Türchen 3 gestalten die Wichtel reihum (in geheimer Reihenfolge) die Räume.
 //  Der Gestalter von Tag d wird ab Tag d-2 berufen; Abgabe bis Tag d-1 um deadlineHour Uhr.
 //  Danach baut Claude den Raum (siehe werkstatt/BAUANLEITUNG.md).
 // ─────────────────────────────────────────────────────────────
 export const WERKSTATT = { firstDay: 3, deadlineHour: 20 };
 
+// Die Reihenfolge der Gestalter ist bewusst gemischt und nicht an die Reihenfolge der Links gekoppelt –
+// wer welches Türchen gestaltet hat, ist am Ende Teil des Rätsels.
+const DESIGN_ORDER = [...WICHTEL].sort((a, b) => a.keyHash.localeCompare(b.keyHash));
+
 export function designerFor(day) {
   if (day < WERKSTATT.firstDay || day > 24) return null;
-  return WICHTEL[(day - WERKSTATT.firstDay) % WICHTEL.length];
+  return DESIGN_ORDER[(day - WERKSTATT.firstDay) % DESIGN_ORDER.length];
 }

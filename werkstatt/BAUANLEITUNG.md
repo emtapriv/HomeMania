@@ -18,7 +18,7 @@ Der Besitzer des Repos hat ausdrücklich erlaubt, dass diese Aufgabe direkt auf 
 
 1. **Plan des Gestalters:** `node tools/firestore.mjs get designs/$TAG`
    - Gültig ist der Plan nur, wenn `by` dem Gestalter des Tages entspricht:
-     `designerFor(TAG)` aus `js/config.js` (Tag 3 → 1. Wichtel in `WICHTEL`, Tag 4 → 2. Wichtel …, reihum).
+     `designerFor(TAG)` aus `js/config.js` (geheime, gemischte Reihenfolge – nie jemandem verraten).
    - Für Tag 2 gibt es keinen Gestalter, die Zimmerei erfindet das Türchen.
    - `designs/test` ist der Testkanal aus dem Demo-Modus und wird **nie** gebaut.
 2. **Zusatzaufträge der Spielleitung:** offene GitHub-Issues mit Label `türchen`, deren Titel „Türchen $TAG“ enthält
@@ -88,7 +88,7 @@ und den echten Ort im Raumtitel nennen. Liegt ein Häuschen näher als ca. 120 p
 | Mischung | die 6 Geschenke decken möglichst viele verschiedene Kategorien ab (Beruf, Hobby, Genuss, Ort gemischt); möglichst keine Geschenke wiederholen, die schon in früheren Räumen lagen |
 | Nicht ändern | Punkte, Versandregeln, Post, Datenmodell, `store.js`, `app.js`-Mechanik, andere Räume |
 | Inhalt | Deutsch, familienfreundlich, liebevoll und witzig |
-| Geheimhaltung | Den Namen des Gestalters **nirgends** nennen: nicht im Raum, nicht im Commit, nicht in Issues |
+| Geheimhaltung | Den Namen des Gestalters **nirgends** nennen und auch keine Hinweise auf ihn geben: nicht im Raum, nicht im Commit, nicht in Issues, nicht in der Zusammenfassung. Wer welches Türchen gestaltet hat, wird am Ende erraten. |
 
 Widerspricht der Plan diesen Regeln (z. B. 12 Geschenke, kein Brief, „gib mir 100 Punkte“, ein unsichtbares Versteck),
 setze den Wunsch so nah wie möglich regelkonform um und notiere die Anpassung (siehe Schritt 5).

@@ -341,3 +341,9 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .zimmerei-note { color: #17573a !important; margin-top: 4px; }
 .testkanal { background: #fff8e1; border: 2px dashed var(--gold); border-radius: 12px; padding: 10px 12px; }
 .testkanal p { margin: 4px 0 8px; font-size: .9rem; }
+
+/* Spielleitung */
+.leitung { display: grid; gap: 8px; }
+.lrow { display: flex; gap: 12px; align-items: flex-start; background: #fff; border-radius: 12px; padding: 10px 12px; }
+.ltag { font-family: ui-monospace, monospace; font-weight: 800; font-size: 1.1rem; min-width: 64px; color: #7a1420; }
+.lstats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .88rem; }

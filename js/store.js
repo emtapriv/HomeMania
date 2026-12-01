@@ -119,6 +119,16 @@ class LocalStore {
     }
     if (changed) this.save(db);
   }
+  async touch(me, data) {
+    const db = this.load();
+    db.wichtel[me] = { points: 0, ...db.wichtel[me], ...data };
+    localStorage.setItem(this.key, JSON.stringify(db));
+  }
+  async getOverview() {
+    const db = this.load();
+    const list = o => Object.entries(o || {}).map(([id, v]) => ({ id, ...v }));
+    return { profiles: db.wichtel, found: db.found, gifts: list(db.gifts), sends: list(db.sends), designs: db.designs || {} };
+  }
   async getDesign(day) { return this.load().designs?.[day] || null; }
   async saveDesign(day, me, data) {
     const db = this.load();
@@ -226,6 +236,19 @@ class FirebaseStore {
         if (matches) tx.set(doc(this.db, 'wichtel', g.from), { points: increment(points) }, { merge: true });
       }
     });
+  }
+
+  async touch(me, data) {
+    const { doc, setDoc } = this.fs;
+    await setDoc(doc(this.db, 'wichtel', me), data, { merge: true });
+  }
+
+  async getOverview() {
+    const { collection, getDocs } = this.fs;
+    const [w, f, g, se, de] = await Promise.all(['wichtel', 'found', 'gifts', 'sends', 'designs'].map(c => getDocs(collection(this.db, c))));
+    const map = snap => Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+    const list = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return { profiles: map(w), found: map(f), gifts: list(g), sends: list(se), designs: map(de) };
   }
 
   async getDesign(day) {
