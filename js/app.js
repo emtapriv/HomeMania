@@ -2,7 +2,7 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } fr
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore, sendTestDesign } from './store.js?v=14';
+import { createStore, sendTestDesign } from './store.js?v=15';
 import { gnomeSvg } from './avatar.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 

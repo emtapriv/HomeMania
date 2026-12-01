@@ -14,7 +14,7 @@ export const GAME = {
   // Spielleitungs-Übersicht: SHA-256 von 'admin:' + Schlüssel des Spielleiter-Links (verrät nicht, welcher Wichtel es ist)
   // Öffentlicher Absender-Schlüssel für Erinnerungen (Web Push / VAPID), erzeugt mit tools/erinnerungs-schluessel.html.
   // Der private Teil liegt nur als GitHub-Secret VAPID_PRIVATE_KEY.
-  vapidPublicKey: '',
+  vapidPublicKey: 'BMJjk8xvJgXq8gKmg_EGYUw5PI_7LR90xPQoABUdU5sQvnmFQ0pX0sFNact2ztKcsN07b1ZSK60r4gdHdiJUT9I',
   adminKeyHash: '1e2b426a32ffe6b0b33130be18081ff77765a636a5d355e89d533dcb74961a7f',
 };
 
