@@ -351,3 +351,72 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 /* Erinnerungen */
 .steps { padding-left: 22px; line-height: 1.6; }
 .ios-share { display: inline-block; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: .8rem; }
+
+/* Prolog-Sequenzen (Kamerafahrten vor einem Raum) */
+.prologue { position: fixed; inset: 0; z-index: 50; background: #000; transition: opacity .7s; }
+.prologue.closing { opacity: 0; pointer-events: none; }
+.pro-stage { position: absolute; inset: 0; overflow: hidden; }
+.pro-shot { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.pro-cap { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: min(92vw, 760px); text-align: center; color: #fff;
+  font-family: 'Mountains of Christmas', serif; font-size: clamp(1.4rem, 4.6vw, 2.4rem); text-shadow: 0 2px 8px #000, 0 0 20px #000; opacity: 0; }
+.prologue-skip { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; z-index: 2; border: 1px solid #fff6; background: #0008; color: #fff;
+  border-radius: 999px; padding: 8px 16px; font-weight: 700; }
+.room-btns { display: flex; gap: 6px; }
+
+/* Tag 2 – Prolog (14 s) */
+.d02-prologue .pro-shot1 { animation: d02s1 14s linear both; }
+.d02-prologue .pro-shot2 { animation: d02s2 14s linear both; }
+.d02-prologue .pro-shot3 { animation: d02s3 14s linear both; }
+@keyframes d02s1 { 0%, 32% { opacity: 1; } 37%, 100% { opacity: 0; } }
+@keyframes d02s2 { 0%, 33% { opacity: 0; } 37%, 68% { opacity: 1; } 72%, 100% { opacity: 0; } }
+@keyframes d02s3 { 0%, 69% { opacity: 0; } 73%, 100% { opacity: 1; } }
+.d02-prologue .pro-cam1 { transform-box: view-box; transform-origin: 840px 590px; animation: d02cam1 14s ease-in both; }
+@keyframes d02cam1 { 0% { transform: scale(1); } 22% { transform: scale(1.5); } 37%, 100% { transform: scale(3.2); } }
+.d02-prologue .pro-door { transform-box: view-box; transform-origin: 786px 590px; animation: d02door 14s linear both; }
+@keyframes d02door { 0%, 24% { transform: scaleX(1); } 31%, 100% { transform: scaleX(.12); } }
+.d02-prologue .pro-cam2 { transform-box: view-box; transform-origin: 800px 430px; animation: d02cam2 14s linear both; }
+@keyframes d02cam2 { 0%, 33% { transform: scale(1) translateX(0); } 50% { transform: scale(1.35) translateX(-60px); } 72%, 100% { transform: scale(2.3) translateX(0); } }
+.d02-prologue .pro-tv { animation: d02tv .6s steps(2) infinite; }
+@keyframes d02tv { 50% { opacity: .2; } }
+.d02-prologue .pro-cam3 { transform-box: view-box; transform-origin: 800px 450px; animation: d02cam3 14s ease-in both; }
+@keyframes d02cam3 { 0%, 69% { transform: scale(1); } 100% { transform: scale(1.6); } }
+.d02-prologue .pro-door-l { transform-box: view-box; animation: d02dl 14s ease-in-out both; }
+.d02-prologue .pro-door-r { transform-box: view-box; animation: d02dr 14s ease-in-out both; }
+@keyframes d02dl { 0%, 78% { transform: translateX(0); } 90%, 100% { transform: translateX(-430px); } }
+@keyframes d02dr { 0%, 78% { transform: translateX(0); } 90%, 100% { transform: translateX(430px); } }
+.d02-prologue .pro-flash { opacity: 0; animation: d02flash 14s linear both; }
+@keyframes d02flash { 0%, 88% { opacity: 0; } 98%, 100% { opacity: 1; } }
+.d02-prologue .pro-cap1 { animation: d02c1 14s linear both; }
+.d02-prologue .pro-cap2 { animation: d02c2 14s linear both; }
+.d02-prologue .pro-cap3 { animation: d02c3 14s linear both; }
+@keyframes d02c1 { 0%, 3% { opacity: 0; } 7%, 28% { opacity: 1; } 32%, 100% { opacity: 0; } }
+@keyframes d02c2 { 0%, 39% { opacity: 0; } 43%, 64% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes d02c3 { 0%, 74% { opacity: 0; } 78%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+
+/* Tag 2 – Raum */
+.d02-sway { transform-box: view-box; transform-origin: 660px 0; animation: d02sway 4.5s ease-in-out infinite alternate; }
+@keyframes d02sway { from { transform: rotate(2.2deg); } to { transform: rotate(-2.2deg); } }
+.mover-d02-lantern { transform-box: view-box !important; transform-origin: 660px 182px; }
+.spot.open .mover-d02-lantern { transform: rotate(-16deg); }
+.mover-d02-cushion { transform-origin: 50% 100%; }
+.spot.open .mover-d02-cushion { transform: translate(-36px, -58px) rotate(-14deg); }
+.mover-d02-crown { transform-origin: 50% 100%; }
+.spot.open .mover-d02-crown { animation: wobble .45s ease-in-out 3; }
+.mover-d02-can { transform-origin: 30% 100%; }
+.spot.open .mover-d02-can { transform: rotate(-28deg) translateX(-10px); }
+.mover-d02-lid { transform-origin: 100% 100%; }
+.spot.open .mover-d02-lid { transform: translate(24px, -36px) rotate(28deg); }
+.mover-d02-flap { transform-origin: 50% 0%; }
+.spot.open .mover-d02-flap { transform: scaleY(-.35) translateY(-20px); }
+.mover-d02-pillow { transform-origin: 50% 100%; }
+.spot.open .mover-d02-pillow { transform: translate(-20px, -52px) rotate(-12deg); }
+.d02-hop { transform-box: fill-box; animation: d02hop 3s ease-in-out infinite; }
+@keyframes d02hop { 0%, 80%, 100% { transform: translateY(0); } 85% { transform: translateY(-6px); } 90% { transform: translateY(0); } }
+.d02-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: d02breathe 3s ease-in-out infinite; }
+@keyframes d02breathe { 50% { transform: scaleY(1.06); } }
+.d02-wink { transform-box: fill-box; transform-origin: center; animation: d02wink 5s infinite; }
+@keyframes d02wink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.d02-shimmer { animation: twinkle 2.6s ease-in-out infinite; }
+.d02-snow { animation-name: d02fall; }
+@keyframes d02fall { from { transform: translate(0, 0); } to { transform: translate(var(--x, 0), 650px); } }
+@media (max-width: 700px) { .room-head .room-btns { grid-column: 3; grid-row: 1; justify-self: end; } }

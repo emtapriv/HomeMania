@@ -76,6 +76,11 @@ und den echten Ort im Raumtitel nennen. Liegt ein Häuschen näher als ca. 120 p
 
 **Registrieren:** in `js/rooms/index.js` importieren und eintragen.
 
+**Optional – Prolog (kurze Kamerafahrt vor dem Raum):** Wünscht der Gestalter eine Anfahrt oder „Videosequenz“,
+`prologue: { duration: 14000, build: () => html }` im Raum ergänzen. Vorbild: `js/rooms/day02.js` (`buildPrologue`)
+und die Klassen `.pro-shot`, `.pro-cap` sowie die `.d02-…`-Keyframes in `css/style.css`. Eigene Gradient-IDs mit
+Präfix `proXX` verwenden. Der Prolog läuft beim ersten Öffnen automatisch, ist überspringbar und über 🎬 wiederholbar.
+
 ## 3. Spielmechanik prüfen (und Plan notfalls anpassen)
 
 | Regel | Wert |

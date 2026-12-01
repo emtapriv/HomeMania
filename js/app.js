@@ -2,7 +2,7 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } fr
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore, sendTestDesign } from './store.js?v=16';
+import { createStore, sendTestDesign } from './store.js?v=17';
 import { gnomeSvg } from './avatar.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 
@@ -209,6 +209,7 @@ function onClick(e) {
   else if (a === 'reset') { if (confirm('Alle Demo-Daten löschen?')) { app.store.reset(); location.reload(); } }
   else if (a === 'door') openDoor(Number(act.dataset.day));
   else if (a === 'hint') showHint();
+  else if (a === 'prologue') playPrologue(ROOMS[app.roomDay]);
   else if (a === 'send') openSend(act.dataset.id);
   else if (a === 'sendTo') { if (act.dataset.to === app.me) toast('Sich selbst beschenken gilt nicht – such dir einen anderen Wichtel aus! 😉'); else doSend(act.dataset.id, act.dataset.to); }
   else if (a === 'pushOn') togglePush(true, act);
@@ -294,7 +295,7 @@ function renderRoom() {
       <div class="room-head">
         <button class="btn ghost" data-nav="calendar">← Kalender</button>
         <div><h2>${app.roomDay}. Dezember · ${esc(room.title)}</h2>${STATIONS[app.roomDay] ? `<div class="room-place">📍 ${esc(STATIONS[app.roomDay].name)}</div>` : ''}<div class="room-progress" id="roomProgress"></div></div>
-        <button class="btn ghost" data-act="hint">💡 Tipp</button>
+        <div class="room-btns">${room.prologue ? '<button class="btn ghost" data-act="prologue" title="Prolog ansehen">🎬</button>' : ''}<button class="btn ghost" data-act="hint">💡 Tipp</button></div>
       </div>
       <p class="room-intro">${esc(room.intro)}</p>
       <div class="scene-wrap"><div class="scene">${room.buildSvg()}</div></div>
@@ -305,10 +306,33 @@ function renderRoom() {
     const g = e.target.closest('.spot');
     if (g) onSpot(g);
   });
+  const seenKey = `prolog-${app.me}-${app.roomDay}`;
+  let seen = false;
+  try { seen = !!localStorage.getItem(seenKey); localStorage.setItem(seenKey, '1'); } catch { /* egal */ }
+  if (room.prologue && !seen) playPrologue(room);
   // Raum auf dem Handy in der Mitte starten
   const wrap = $('.scene-wrap');
   wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2;
   renderRoomState();
+}
+
+function playPrologue(room) {
+  if (!room?.prologue) return;
+  document.querySelector('.prologue')?.remove();
+  const el = document.createElement('div');
+  el.className = 'prologue';
+  el.innerHTML = room.prologue.build() + '<button class="prologue-skip">Überspringen ⏭</button>';
+  document.body.appendChild(el);
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let done = false;
+  const close = () => {
+    if (done) return;
+    done = true;
+    el.classList.add('closing');
+    setTimeout(() => el.remove(), 700);
+  };
+  el.querySelector('.prologue-skip').onclick = close;
+  setTimeout(close, reduced ? 1500 : room.prologue.duration);
 }
 
 function renderRoomState() {

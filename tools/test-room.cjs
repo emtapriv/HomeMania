@@ -36,7 +36,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
       const svg = room.buildSvg();
       const spots = room.spots.map(s => ({ ...s, inSvg: svg.includes(`data-spot="${s.id}"`), known: s.kind !== 'gift' || !!GIFT_BY_ID[s.giftId] }));
       const st = STATIONS[d];
-      return { day: room.day, title: room.title, intro: room.intro, spots, station: st || null, stationXY: st ? P(st.lon, st.lat) : null, svgLen: svg.length };
+      return { day: room.day, title: room.title, intro: room.intro, spots, station: st || null, stationXY: st ? P(st.lon, st.lat) : null, svgLen: svg.length, hasPrologue: !!room.prologue };
     }, day);
     if (info.missing) throw new Error(`Kein Raum für Tag ${day} in js/rooms/index.js registriert.`);
     const gifts = info.spots.filter(s => s.kind === 'gift');
@@ -72,6 +72,14 @@ const port = 8200 + Math.floor(Math.random() * 500);
     if (await page.$('#sheet:not([hidden])')) await page.click('#sheet .close');
     await page.click(`[data-day="${day}"]`, { force: true });
     await page.waitForTimeout(1000);
+    if (info.hasPrologue) {
+      if (!(await page.$('.prologue'))) problems.push('Prolog startet nicht automatisch');
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: shot.replace(/\.png$/, '-prolog.png') });
+      await page.click('.prologue-skip');
+      await page.waitForTimeout(900);
+      if (await page.$('.prologue')) problems.push('Prolog lässt sich nicht überspringen');
+    }
     if (!(await page.$('.scene-svg'))) problems.push('Raum öffnet sich nicht über die Karte');
     else {
       for (const s of [...gifts, ...msgs]) {
@@ -107,6 +115,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
     if (await mobile.$('#sheet:not([hidden])')) await mobile.click('#sheet .close');
     await mobile.click(`[data-day="${day}"]`, { force: true });
     await mobile.waitForTimeout(800);
+    if (await mobile.$('.prologue-skip')) { await mobile.click('.prologue-skip'); await mobile.waitForTimeout(900); }
     await mobile.screenshot({ path: shot.replace(/\.png$/, '-mobil.png') });
 
     for (const e of errors) problems.push('Browserfehler: ' + e);
