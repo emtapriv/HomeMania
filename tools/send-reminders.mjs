@@ -2,11 +2,12 @@
 // Verschickt die Erinnerungen (Web Push). Läuft in GitHub Actions (.github/workflows/reminders.yml).
 //   MODE=morning   → 7:30 Uhr: neues Türchen, Berufungen in die Adventswerkstatt
 //   MODE=deadline  → 17:00 Uhr: Erinnerung an den Abgabeschluss (nur für den Gestalter)
+//   MODE=evening   → 20:00 Uhr: persönliche Türchen-Erinnerung (was ist heute noch offen?)
 //   MODE=test      → Testnachricht an alle angemeldeten Geräte
 //   MODE=broadcast → Nachrichten der Spielleitung aus der Sammlung broadcast verschicken (alle 5 Minuten)
 // Für broadcast zusätzlich ADMIN_KEY (Schlüssel des Spielleiter-Links) zum Prüfen der Signatur.
 // Benötigt die Umgebungsvariable VAPID_PRIVATE_KEY (GitHub-Secret).
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import webpush from 'web-push';
 import { listDocs, deleteDoc, patchDoc } from './fsrest.mjs';
@@ -24,11 +25,22 @@ const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
   timeZone: GAME.timeZone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23',
 }).formatToParts(new Date()).map(p => [p.type, Number(p.value)]));
 const day = parts.year === GAME.year && parts.month === 12 ? parts.day : 0;
-const SCHEDULES = { '22 6 1-25 12 *': 'morning', '2 16 1-23 12 *': 'deadline', '*/5 * 1-25 12 *': 'broadcast' };
+const SCHEDULES = { '*/5 * 1-25 12 *': 'broadcast' };
 const mode = process.env.MODE || SCHEDULES[process.env.SCHEDULE] || (parts.hour < 12 ? 'morning' : 'deadline');
 console.log(`Modus ${mode}, Dezembertag ${day}`);
 
 const [subs, designs] = await Promise.all([listDocs('push'), listDocs('designs')]);
+
+// Für die Abend-Erinnerung: Fortschritt jedes Wichtels am heutigen Tag
+let evening = null;
+if (mode === 'evening' && day >= 1 && day <= 24) {
+  const roomFile = new URL(`../js/rooms/day${String(day).padStart(2, '0')}.js`, import.meta.url);
+  if (existsSync(roomFile)) {
+    const total = (readFileSync(roomFile, 'utf8').match(/kind: 'gift'/g) || []).length;
+    const [found, sends, gifts] = await Promise.all([listDocs('found'), listDocs('sends'), listDocs('gifts')]);
+    evening = { total, found, sends: Object.values(sends), gifts: Object.values(gifts) };
+  }
+}
 
 async function sendTo(s, id, msg) {
   try {
@@ -85,6 +97,24 @@ function messagesFor(wichtel) {
     const target = day + 2;
     if (designerFor(target)?.id === wichtel && !hasPlan(target, wichtel)) {
       out.push({ title: '🛠️ Du wurdest in die Adventswerkstatt berufen!', body: `Gestalte Türchen ${target} – Abgabe bis ${target - 1}. Dezember, 20 Uhr. Psst: streng geheim!`, tag: 'werkstatt' });
+    }
+  }
+  if (mode === 'evening' && evening) {
+    const f = evening.found[wichtel] || {};
+    const got = Object.keys(f.items || {}).filter(k => k.startsWith(`d${day}-`)).length;
+    const letter = !!(f.msgs || {})[day];
+    const sentToday = evening.sends.filter(x => x.from === wichtel && x.sentDay === day).length;
+    const canSend = Math.max(0, GAME.maxSendsPerDay - sentToday);
+    const inSack = evening.gifts.filter(g => g.owner === wichtel && g.status === 'inventory').length;
+    const unopened = evening.gifts.filter(g => g.owner === wichtel && g.status === 'delivered').length;
+    const todo = [];
+    if (got < evening.total) todo.push(got === 0 ? `alle ${evening.total} Geschenke sind noch versteckt` : `noch ${evening.total - got} von ${evening.total} Geschenken versteckt`);
+    if (!letter) todo.push('der geheime Brief wartet noch');
+    if (canSend && inSack) todo.push(`du kannst heute noch ${canSend} Geschenk${canSend > 1 ? 'e' : ''} verschicken`);
+    if (unopened) todo.push(`${unopened} Paket${unopened > 1 ? 'e' : ''} ungeöffnet im Briefkasten`);
+    if (todo.length) {
+      const text = todo.join(', ');
+      out.push({ title: `🌙 Türchen ${day}: Abendrunde am Nordpol`, body: text.charAt(0).toUpperCase() + text.slice(1) + '. Um Mitternacht beginnt ein neuer Tag!', tag: 'abend' });
     }
   }
   if (mode === 'deadline') {

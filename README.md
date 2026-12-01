@@ -60,7 +60,9 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
 - Spieler aktivieren sie im Spiel unter ☰ Menü → 🔔 Erinnerungen. Auf dem iPhone muss das Spiel dafür als App-Symbol
   auf dem Home-Bildschirm liegen (iOS 16.4+).
 - Der Versand läuft über GitHub Actions ([`.github/workflows/reminders.yml`](.github/workflows/reminders.yml)):
-  ca. 7:30 Uhr neues Türchen + Berufungen, ca. 17:00 Uhr Abgabeschluss-Erinnerung für den Gestalter.
+  7:30 Uhr neues Türchen + Berufungen, 17:00 Uhr Abgabeschluss-Erinnerung für den Gestalter, 20:00 Uhr persönliche
+  Abend-Erinnerung (was ist heute noch offen?). Die Uhrzeiten stoßen geplante Claude-Aufgaben per workflow_dispatch an,
+  weil GitHub-Zeitpläne in diesem Repo nicht zuverlässig liefen.
 - Einrichtung: Repo → Settings → Secrets and variables → Actions → **New repository secret**
   `VAPID_PRIVATE_KEY` (privater Teil zum öffentlichen Schlüssel `vapidPublicKey` in `js/config.js`).
 - Test: Actions → „Erinnerungen“ → **Run workflow** mit `mode = test`.
