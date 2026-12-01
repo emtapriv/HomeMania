@@ -90,8 +90,10 @@ const port = 8200 + Math.floor(Math.random() * 500);
           const r = e.getBoundingClientRect();
           if (r.width < 18 || r.height < 18) return `zu klein (${Math.round(r.width)}×${Math.round(r.height)} px) – kaum antippbar`;
           const pts = [[.5, .5], [.3, .5], [.7, .5], [.5, .3], [.5, .7]];
-          const ok = pts.some(([fx, fy]) => document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest('.spot') === e);
-          return ok ? 'ok' : 'wird von anderen Elementen verdeckt';
+          const hits = pts.filter(([fx, fy]) => document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest('.spot') === e);
+          if (!hits.length) return 'wird von anderen Elementen verdeckt';
+          if (hits.length < 3) return `nur an ${hits.length} von 5 Prüfpunkten antippbar – Trefferfläche vergrößern (z. B. transparentes rect)`;
+          return 'ok';
         });
         if (hit !== 'ok') { problems.push(`Spot "${s.id}": ${hit}`); continue; }
         await page.click(sel, { force: true });

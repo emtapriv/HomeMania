@@ -420,3 +420,21 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .d02-snow { animation-name: d02fall; }
 @keyframes d02fall { from { transform: translate(0, 0); } to { transform: translate(var(--x, 0), 650px); } }
 @media (max-width: 700px) { .room-head .room-btns { grid-column: 3; grid-row: 1; justify-self: end; } }
+/* Tag 2 – Marder im Christbaum, Pflanzen */
+.d02-marten { transform-box: view-box; transform-origin: 0 0; animation: d02marten 16s ease-in-out infinite; }
+@keyframes d02marten {
+  0%   { transform: translate(905px, 520px) rotate(-15deg) scale(1.1); }
+  14%  { transform: translate(1005px, 492px) rotate(-28deg) scale(1.1); }
+  22%  { transform: translate(1005px, 492px) rotate(-28deg) scale(1.1); }
+  36%  { transform: translate(925px, 440px) rotate(22deg) scale(-1.1, 1.1); }
+  46%  { transform: translate(925px, 440px) rotate(22deg) scale(-1.1, 1.1); }
+  60%  { transform: translate(985px, 400px) rotate(-30deg) scale(1.1); }
+  70%  { transform: translate(985px, 400px) rotate(-30deg) scale(1.1); }
+  85%  { transform: translate(1010px, 470px) rotate(35deg) scale(-1.1, 1.1); }
+  100% { transform: translate(905px, 520px) rotate(-15deg) scale(1.1); }
+}
+
+.d02-leaves { transform-box: fill-box; transform-origin: 50% 0%; animation: d02rustle 6s ease-in-out infinite alternate; }
+@keyframes d02rustle { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.spot.poke .d02-leaves { animation: wobble .4s ease-in-out 2; }
+.d02-hangleaves { transform-box: fill-box; animation: d02rustle 5s ease-in-out infinite alternate; }

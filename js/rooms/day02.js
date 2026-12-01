@@ -227,6 +227,7 @@ function orangeTreeSpot() {
   }
   return `
   <g class="spot" data-spot="orangenbaum">
+    <rect x="410" y="420" width="140" height="240" fill="transparent" />
     <rect x="472" y="560" width="16" height="90" fill="#6b4a2a" />
     <g class="mover mover-d02-crown">${leaves}${oranges}</g>
     ${giftBox(480, 646, '#7b2d8b', '#ffd34d', 0.8)}
@@ -351,40 +352,111 @@ function pillowSpot() {
   </g>`;
 }
 
-function dogSpot() {
+function christmasTree() {
+  const cx = 960;
+  const tiers = [[330, 420, 52], [380, 500, 92], [450, 580, 128], [520, 650, 156]];
+  let t = '';
+  tiers.slice().reverse().forEach(([top, base, hw], i) => {
+    t += `<path d="M${cx} ${top} L${cx - hw} ${base} Q ${cx} ${base + 14} ${cx + hw} ${base}Z" fill="${['#1d5a32', '#226b3a', '#1f6236', '#287a42'][i]}" />`;
+    t += `<path d="M${cx - hw + 12} ${base - 4} q ${hw / 2} 10 ${hw} 0 q ${hw / 2} -10 ${hw - 12} 0" stroke="#fff" stroke-width="6" fill="none" opacity=".75" stroke-linecap="round" />`;
+  });
+  [[400, 40], [470, 70], [545, 100], [610, 128]].forEach(([y, w]) => {
+    t += `<path d="M${cx - w} ${y} Q ${cx} ${y + 26} ${cx + w} ${y - 8}" stroke="#e5b33a" stroke-width="3" fill="none" stroke-dasharray="2 4" />`;
+  });
+  const balls = ['#d01c2a', '#e5b33a', '#2b6cb0', '#c0c0d0', '#7b2d8b'];
+  for (let i = 0; i < 22; i++) {
+    const y = r(370, 630);
+    const tier = tiers.find(([tp, b]) => y >= tp + 20 && y <= b) || tiers[3];
+    const frac = (y - tier[0]) / (tier[1] - tier[0]);
+    const x = cx + r(-1, 1) * tier[2] * frac * 0.85;
+    t += `<circle cx="${x}" cy="${y}" r="${r(5, 8)}" fill="${balls[i % balls.length]}" /><circle cx="${x - 2}" cy="${y - 2}" r="1.8" fill="#fff9" />`;
+  }
+  for (let i = 0; i < 26; i++) {
+    const y = r(350, 640);
+    const tier = tiers.find(([tp, b]) => y >= tp + 10 && y <= b) || tiers[3];
+    const frac = (y - tier[0]) / (tier[1] - tier[0]);
+    const x = cx + r(-1, 1) * tier[2] * frac * 0.9;
+    t += `<circle class="twinkle" style="--d:${r(0, 2.5).toFixed(2)}s" cx="${x}" cy="${y}" r="3" fill="${['#fff6a0', '#ffb3b3', '#b3e5ff'][i % 3]}" filter="url(#d02glow)" />`;
+  }
+  const star = Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2, rad = i % 2 ? 9 : 22;
+    return `${cx + Math.cos(a) * rad},${326 + Math.sin(a) * rad}`;
+  }).join(' ');
+  t += `<circle cx="${cx}" cy="326" r="34" fill="url(#d02sparkle)" class="star-glow" /><polygon points="${star}" fill="#ffd34d" stroke="#e0a100" stroke-width="2" />`;
+  return `<g id="d02tree">${t}</g>`;
+}
+
+function martenSpot() {
+  // Der Marder turnt durch die Äste (Animation in .d02-marten)
   return `
-  <g class="spot decoy" data-spot="dackel">
-    <g class="d02-breathe">
-      <path d="M1452 640 q 20 -6 18 -26" stroke="#8a4b22" stroke-width="7" fill="none" stroke-linecap="round" />
-      <ellipse cx="1404" cy="636" rx="56" ry="20" fill="#8a4b22" />
-      <ellipse cx="1356" cy="628" rx="22" ry="16" fill="#8a4b22" />
-      <path d="M1336 618 q -18 2 -20 24 q 12 2 18 -10z" fill="#6b3615" />
-      <ellipse cx="1340" cy="634" rx="12" ry="7" fill="#9c5a2c" /><circle cx="1330" cy="632" r="3" fill="#222" />
-      <path d="M1352 624 q 5 3 10 0" stroke="#222" stroke-width="2" fill="none" />
-      <path d="M1380 656 h14 M1424 656 h14" stroke="#6b3615" stroke-width="6" stroke-linecap="round" />
-      <path d="M1376 632 h60" stroke="#c8102e" stroke-width="5" />
-    </g>
-    <g class="zzz" font-family="Georgia, serif" font-weight="bold" fill="#fff">
-      <text x="1336" y="594" font-size="16">z</text><text x="1346" y="576" font-size="20">z</text><text x="1360" y="554" font-size="26">Z</text>
+  <g class="spot decoy" data-spot="marder">
+    <g class="d02-marten">
+      <path d="M-40 6 C -70 0, -86 22, -96 10 C -86 30, -60 26, -40 14Z" fill="#5a3a22" />
+      <ellipse cx="0" cy="0" rx="42" ry="14" fill="#7a4e2c" />
+      <ellipse cx="22" cy="6" rx="16" ry="8" fill="#f2dfb8" />
+      <circle cx="40" cy="-4" r="12" fill="#7a4e2c" />
+      <circle cx="34" cy="-15" r="5" fill="#7a4e2c" /><circle cx="46" cy="-15" r="5" fill="#7a4e2c" />
+      <circle cx="34" cy="-15" r="2.4" fill="#f2dfb8" /><circle cx="46" cy="-15" r="2.4" fill="#f2dfb8" />
+      <ellipse cx="46" cy="0" rx="7" ry="5" fill="#f2dfb8" /><circle cx="52" cy="-1" r="2.2" fill="#222" />
+      <circle cx="42" cy="-6" r="2" fill="#111" /><circle cx="42.6" cy="-6.6" r=".7" fill="#fff" />
+      <path d="M-24 10 l-4 12 M-10 12 l-2 12 M14 12 l2 12 M26 10 l4 12" stroke="#5a3a22" stroke-width="5" stroke-linecap="round" />
+      <rect x="-56" y="-30" width="120" height="60" fill="transparent" />
     </g>
   </g>`;
+}
+
+function elephantFootSpot() {
+  let leaves = '';
+  for (let i = 0; i < 46; i++) {
+    const a = -Math.PI / 2 + r(-1.5, 1.5), len = r(90, 170);
+    const x1 = 70 + Math.cos(a) * len * 0.5, y1 = 270 + Math.sin(a) * len * 0.35;
+    const x2 = 70 + Math.cos(a) * len, y2 = 270 + Math.sin(a) * len * 0.2 + len * 0.55;
+    leaves += `<path d="M70 270 Q ${x1} ${y1} ${x2} ${y2}" stroke="${rnd() > 0.5 ? '#3f7d4a' : '#5a9a5e'}" stroke-width="${r(2, 4).toFixed(1)}" fill="none" stroke-linecap="round" />`;
+  }
+  return `
+  <g class="spot decoy" data-spot="elefantenfuss" transform="translate(-6 96)">
+    <path d="M58 270 C 52 380, 50 520, 36 640 L 104 640 C 90 520, 86 380, 82 270Z" fill="#8a6a4a" />
+    <path d="M62 300 q 8 4 16 0 M60 360 q 10 4 20 0 M56 430 q 12 4 24 0 M52 500 q 14 4 28 0" stroke="#6b4f35" stroke-width="2" fill="none" />
+    <ellipse cx="70" cy="640" rx="60" ry="48" fill="#8a6a4a" />
+    <path d="M24 628 q 46 -26 92 0 M30 652 q 40 -20 80 0" stroke="#6b4f35" stroke-width="3" fill="none" />
+    <g class="d02-leaves">${leaves}</g>
+    <path d="M-4 676 h148 l-16 118 h-116z" fill="#e8e2d6" /><rect x="-10" y="666" width="160" height="20" rx="5" fill="#f4efe6" />
+    <path d="M6 720 h128" stroke="#c9b99a" stroke-width="3" />
+  </g>`;
+}
+
+function morePlants() {
+  // Monstera rechts, Ampelpflanze vom Dach
+  let monstera = '';
+  for (const [dx, dy, rot, sc] of [[-40, -150, -30, 1], [20, -190, 10, 1.1], [60, -130, 40, .9], [-10, -100, -5, .8]]) {
+    monstera += `<g transform="translate(${1545 + dx} ${790 + dy}) rotate(${rot}) scale(${sc})">
+      <path d="M0 60 L0 0" stroke="#2f6b4a" stroke-width="4" />
+      <path d="M0 0 C -46 -10, -50 -66, 0 -78 C 50 -66, 46 -10, 0 0Z" fill="#2f7a4a" />
+      <path d="M0 -4 V -74 M0 -20 l-26 -10 M0 -36 l-30 -10 M0 -52 l-24 -10 M0 -20 l26 -10 M0 -36 l30 -10 M0 -52 l24 -10" stroke="#1d5a32" stroke-width="3" />
+      <ellipse cx="-18" cy="-30" rx="4" ry="7" fill="#1d4d36" /><ellipse cx="18" cy="-46" rx="4" ry="7" fill="#1d4d36" /></g>`;
+  }
+  let hang = '';
+  for (let i = 0; i < 14; i++) {
+    const dx = r(-50, 50), len = r(40, 110);
+    hang += `<path d="M1190 262 q ${dx / 2} ${len / 2} ${dx} ${len}" stroke="#4c8c4a" stroke-width="2.5" fill="none" />
+             <path d="M${1190 + dx} ${262 + len} l -5 8 M${1190 + dx} ${262 + len} l 5 8" stroke="#6fae5a" stroke-width="2" />`;
+  }
+  return `
+    <g>${monstera}<path d="M1505 700 h80 l-10 90 h-60z" fill="#c1663a" /><rect x="1498" y="692" width="94" height="14" rx="4" fill="#d47a4a" /></g>
+    <line x1="1190" y1="188" x2="1190" y2="240" stroke="#7a5a3a" stroke-width="2" />
+    <path d="M1160 240 h60 l-8 26 h-44z" fill="#c1663a" />
+    ${hang}
+    <g class="d02-hangleaves"><path d="M1170 244 q -18 -16 -6 -30 q 10 10 6 30z M1210 244 q 18 -16 6 -30 q -10 10 -6 30z M1190 240 q 0 -22 0 -34" fill="#4c8c4a" stroke="#4c8c4a" stroke-width="2" /></g>`;
 }
 
 function plants() {
   return `
     <!-- Weihnachtssterne auf dem Sockel -->
-    <g transform="translate(1110 632)"><path d="M-16 0 l4 -22 h24 l4 22z" fill="#b5532f" /><rect x="-18" y="-24" width="36" height="6" rx="2" fill="#c96a40" />
-      ${[0, 50, 100, 150, 200, 250, 300].map(a => `<ellipse cx="0" cy="-48" rx="7" ry="20" fill="#c8102e" transform="rotate(${a} 0 -38)" />`).join('')}
-      ${[25, 125, 225, 325].map(a => `<ellipse cx="0" cy="-30" rx="5" ry="10" fill="#2f6b4a" transform="rotate(${a} 0 -24)" />`).join('')}
-      <circle cx="0" cy="-38" r="5" fill="#ffd34d" /></g>
     <g transform="translate(360 632)"><path d="M-16 0 l4 -22 h24 l4 22z" fill="#b5532f" /><rect x="-18" y="-24" width="36" height="6" rx="2" fill="#c96a40" />
       ${[0, 50, 100, 150, 200, 250, 300].map(a => `<ellipse cx="0" cy="-48" rx="7" ry="20" fill="#c8102e" transform="rotate(${a} 0 -38)" />`).join('')}
       ${[25, 125, 225, 325].map(a => `<ellipse cx="0" cy="-30" rx="5" ry="10" fill="#2f6b4a" transform="rotate(${a} 0 -24)" />`).join('')}
       <circle cx="0" cy="-38" r="5" fill="#ffd34d" /></g>
-    <!-- Kaktus auf Hocker -->
-    <g transform="translate(1560 790)"><rect x="-26" y="-40" width="52" height="40" rx="4" fill="#7a4a2a" />
-      <path d="M-14 -40 l4 -18 h20 l4 18z" fill="#c1663a" /><rect x="-7" y="-110" width="14" height="56" rx="7" fill="#4c8c4a" />
-      <path d="M-7 -84 h-10 v-16 a5 5 0 0 1 10 0" fill="#4c8c4a" /><circle cx="0" cy="-112" r="5" fill="#e53965" /></g>`;
+`;
 }
 
 export function buildSvg() {
@@ -411,12 +483,15 @@ export function buildSvg() {
   ${floor()}
   <rect width="1600" height="900" fill="url(#d02warm)" pointer-events="none" />
   ${plants()}
+  ${morePlants()}
+  ${christmasTree()}
+  ${martenSpot()}
   ${orangeTreeSpot()}
   ${canSpot()}
   ${armchairSpot()}
+  ${elephantFootSpot()}
   ${bed()}
   ${pillowSpot()}
-  ${dogSpot()}
   ${table()}
   ${wreathSpot()}
   ${tinSpot()}
@@ -464,6 +539,21 @@ function shotHouse() {
       <rect x="915" y="560" width="34" height="22" rx="3" fill="#fff" stroke="#6b4a2a" /><text x="932" y="576" text-anchor="middle" font-size="14" font-weight="bold" fill="#6b4a2a">24</text>
       <rect x="770" y="680" width="140" height="14" fill="#d8dde6" /><rect x="756" y="692" width="168" height="14" fill="#c9ced8" />
       ${Array.from({ length: 9 }, (_, i) => `<ellipse cx="${840 + (i % 2 ? 16 : -16) + i * 6}" cy="${730 + i * 20}" rx="7" ry="4" fill="#cdd8e8" />`).join('')}
+      <!-- Postboten-Dreirad -->
+      <g transform="translate(1080 660)">
+        <ellipse cx="90" cy="86" rx="120" ry="10" fill="#c9d4e4" />
+        <circle cx="10" cy="70" r="20" fill="#222" /><circle cx="10" cy="70" r="8" fill="#888" />
+        <circle cx="170" cy="70" r="20" fill="#222" /><circle cx="170" cy="70" r="8" fill="#888" />
+        <path d="M10 70 L40 20 L60 20" stroke="#333" stroke-width="7" fill="none" stroke-linecap="round" />
+        <path d="M34 0 h20 M44 0 v20" stroke="#333" stroke-width="6" stroke-linecap="round" />
+        <rect x="50" y="34" width="70" height="20" rx="8" fill="#ffcc00" />
+        <path d="M60 34 q 10 -22 34 -22 h10 v22z" fill="#ffcc00" /><rect x="80" y="16" width="22" height="10" rx="4" fill="#333" />
+        <rect x="104" y="-6" width="96" height="66" rx="6" fill="#ffcc00" stroke="#c9a200" stroke-width="3" />
+        <rect x="116" y="6" width="72" height="20" rx="3" fill="#fff6b8" /><text x="152" y="22" text-anchor="middle" font-size="16" font-weight="900" fill="#1a1a1a">POST</text>
+        <path d="M132 40 q 20 -14 40 0 q -6 12 -20 12 q -14 0 -20 -12z" fill="none" stroke="#1a1a1a" stroke-width="3" />
+        <rect x="108" y="-14" width="88" height="10" rx="4" fill="#fff" />
+        <circle cx="50" cy="40" r="5" fill="#ff5a3c" class="twinkle" />
+      </g>
       ${snow}
     </g>
   </svg>`;
@@ -494,6 +584,8 @@ function shotHall() {
       <path d="M330 390 q 10 80 -4 150" stroke="#e0a100" stroke-width="14" fill="none" stroke-linecap="round" />
       <path d="M150 760 h80 v30 h-80z M250 770 h70 v28 h-70z" fill="#3a2a1a" />
       <rect x="430" y="330" width="80" height="120" fill="#fff" stroke="#c7962a" stroke-width="6" transform="skewY(24)" />
+      <g transform="translate(470 820)"><path d="M-40 0 h80 l-10 70 h-60z" fill="#c1663a" /><path d="M0 0 C -10 -120, -60 -200, -90 -260 M0 0 C 10 -140, 60 -220, 100 -250 M0 0 C 0 -150, -10 -240, 0 -300" stroke="#2f6b4a" stroke-width="9" fill="none" stroke-linecap="round" />
+        <path d="M-90 -260 q -30 -10 -20 -40 q 30 10 20 40z M100 -250 q 30 -14 22 -44 q -30 12 -22 44z M0 -300 q -24 -24 0 -50 q 24 26 0 50z M-50 -170 q -34 -6 -30 -36 q 30 6 30 36z M44 -160 q 34 -8 30 -38 q -30 8 -30 38z" fill="#3a7d57" /></g>
       <!-- Wohnzimmer rechts -->
       <path d="M1150 208 L1300 140 L1300 760 L1150 650Z" fill="#ffcf7a" />
       <g class="pro-tv"><path d="M1150 208 L1300 140 L1300 760 L1150 650Z" fill="#a8d8ff" opacity=".18" /></g>
@@ -547,7 +639,7 @@ export const DAY02 = {
   day: 2,
   title: 'Der Wintergarten in Arbon',
   intro: 'Hinter der Glastür riecht es nach Orangen und Schwarztee. Draußen glitzert der Bodensee, drinnen schaukelt eine rote ' +
-    'Laterne über dem Tisch, und der Dackel schnarcht leise im kleinen Bett. Die Rentiere schwören, sie hätten hier etwas versteckt …',
+    'Laterne über dem Tisch, und im Christbaum turnt ein frecher Marder herum. Die Rentiere schwören, sie hätten hier etwas versteckt …',
   buildSvg,
   prologue: { duration: 14000, build: buildPrologue },
   spots: [
@@ -558,7 +650,8 @@ export const DAY02 = {
     { id: 'tischdecke', kind: 'gift', giftId: 'espresso' },
     { id: 'kissen', kind: 'gift', giftId: 'sofortbild' },
     { id: 'laterne', kind: 'message' },
-    { id: 'dackel', kind: 'decoy', text: 'Der Dackel schnarcht, zuckt mit der Pfote und murmelt „Wurst …“. Hier liegt nur er.' },
+    { id: 'marder', kind: 'decoy', text: 'Der Marder hält inne, starrt dich an und klaut eine Christbaumkugel. Geschenke hat er keine – nur Unfug im Kopf.' },
+    { id: 'elefantenfuss', kind: 'decoy', text: 'Der Elefantenfuß ist älter als alle Wichtel zusammen und hat schon drei Umzüge überlebt. Er raschelt nur würdevoll.' },
     { id: 'schneemann', kind: 'decoy', text: 'Der Schneemann hat dir gerade zugezwinkert. Oder war das der Glühwein?' },
     { id: 'rotkehlchen', kind: 'decoy', text: 'Das Rotkehlchen pickt seelenruhig Körner. Geschenke? Nicht sein Problem.' },
     { id: 'adventskranz', kind: 'decoy', text: 'Die erste Kerze brennt. Am Sonntag kommt die zweite dazu – Finger weg vom Wachs!' },
