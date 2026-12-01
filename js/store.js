@@ -127,7 +127,13 @@ class LocalStore {
   async getOverview() {
     const db = this.load();
     const list = o => Object.entries(o || {}).map(([id, v]) => ({ id, ...v }));
-    return { profiles: db.wichtel, found: db.found, gifts: list(db.gifts), sends: list(db.sends), designs: db.designs || {} };
+    return { profiles: db.wichtel, found: db.found, gifts: list(db.gifts), sends: list(db.sends), designs: db.designs || {}, push: {}, broadcasts: list(db.broadcasts) };
+  }
+  async saveBroadcast(data) {
+    const db = this.load();
+    db.broadcasts ||= {};
+    db.broadcasts[rid()] = { ...data, status: 'demo' };
+    localStorage.setItem(this.key, JSON.stringify(db));
   }
   async savePush() { throw new Error('Erinnerungen gibt es nur im echten Spiel, nicht im Demo-Modus.'); }
   async deletePush() {}
@@ -247,10 +253,16 @@ class FirebaseStore {
 
   async getOverview() {
     const { collection, getDocs } = this.fs;
-    const [w, f, g, se, de] = await Promise.all(['wichtel', 'found', 'gifts', 'sends', 'designs'].map(c => getDocs(collection(this.db, c))));
+    const names = ['wichtel', 'found', 'gifts', 'sends', 'designs', 'push', 'broadcast'];
+    const [w, f, g, se, de, pu, br] = await Promise.all(names.map(c => getDocs(collection(this.db, c)).catch(() => ({ docs: [] }))));
     const map = snap => Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
     const list = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    return { profiles: map(w), found: map(f), gifts: list(g), sends: list(se), designs: map(de) };
+    return { profiles: map(w), found: map(f), gifts: list(g), sends: list(se), designs: map(de), push: map(pu), broadcasts: list(br) };
+  }
+
+  async saveBroadcast(data) {
+    const { collection, addDoc } = this.fs;
+    await addDoc(collection(this.db, 'broadcast'), data);
   }
 
   async savePush(id, data) {

@@ -2,7 +2,7 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } fr
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore, sendTestDesign } from './store.js?v=15';
+import { createStore, sendTestDesign } from './store.js?v=16';
 import { gnomeSvg } from './avatar.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 
@@ -798,6 +798,12 @@ function ago(ts) {
   return `vor ${Math.round(h / 24)} Tag(en)`;
 }
 
+async function hmacHex(secret, text) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function openLeitung() {
   if (!app.isAdmin) return;
   openSheet('<h2>📊 Spielleitung</h2><p class="muted">Lade Daten …</p>', 'leitung');
@@ -811,6 +817,7 @@ async function openLeitung() {
     const f = o.found[w.id] || {};
     const items = Object.keys(f.items || {});
     const sent = o.sends.filter(x => x.from === w.id);
+    const devices = Object.values(o.push || {}).filter(d => d.wichtel === w.id).length;
     const mailbox = o.gifts.filter(g => g.owner === w.id && g.status === 'delivered').length;
     const sack = o.gifts.filter(g => g.owner === w.id && g.status === 'inventory').length;
     return {
@@ -822,7 +829,7 @@ async function openLeitung() {
       letters: Object.keys(f.msgs || {}).length,
       sentToday: sent.filter(x => x.sentDay === today).length,
       sentTotal: sent.length,
-      mailbox, sack,
+      mailbox, sack, devices,
     };
   })).map(r => ({ ...r, rnd: Math.random() }))
     .sort((a, b) => (a.tag && b.tag) ? a.tag.localeCompare(b.tag) : a.tag ? -1 : b.tag ? 1 : a.rnd - b.rnd);
@@ -846,6 +853,7 @@ async function openLeitung() {
             <span title="Verschickt">📤 heute ${r.sentToday} · gesamt ${r.sentTotal}</span>
             <span title="Ungeöffnete Pakete">📬 ${r.mailbox} ungeöffnet</span>
             <span title="Im Sack">🎒 ${r.sack} im Sack</span>
+            <span title="Geräte mit Erinnerungen">${r.devices ? `🔔 ${r.devices} Gerät${r.devices > 1 ? 'e' : ''}` : '🔕 keine Erinnerungen'}</span>
           </div>
         </div>`).join('')}
     </div>
@@ -855,7 +863,34 @@ async function openLeitung() {
       const status = de?.status === 'gebaut' ? '✅ gebaut' : de && de.by ? '📨 Plan eingereicht' : d - 1 < today ? '⏰ ohne Plan' : '⏳ noch kein Plan';
       return `<li><b>Türchen ${d}</b> · ${status}</li>`;
     }).join('')}</ul>` : ''}
+    <h3>📣 Nachricht an die Wichtel</h3>
+    <form id="broadcastForm" class="design-form">
+      <label><b>Überschrift</b><input name="title" maxlength="60" required placeholder="z. B. 🎅 Wichtel-Alarm!"></label>
+      <label><b>Text</b><textarea name="body" rows="3" maxlength="200" required placeholder="z. B. Heute Abend um 20 Uhr ist Abgabeschluss in der Werkstatt …"></textarea></label>
+      <div><b>An</b>
+        <div class="cat-grid">
+          <label class="cat"><input type="checkbox" name="target" value="alle" checked><span>Alle Wichtel</span></label>
+          ${rows.filter(r => r.tag).map(r => `<label class="cat"><input type="checkbox" name="target" value="${esc(r.tag.slice(1))}"><span>${esc(r.tag)}${r.devices ? '' : ' (🔕)'}</span></label>`).join('')}
+        </div>
+      </div>
+      <button class="btn" type="submit">📣 Senden</button>
+      <p class="muted small-note">Wird innerhalb von ca. 5–15 Minuten zugestellt – an alle Geräte, auf denen Erinnerungen aktiviert sind.</p>
+    </form>
+    ${o.broadcasts?.length ? `<ul class="sent">${o.broadcasts.sort((a, b) => b.createdAt - a.createdAt).slice(0, 8).map(b => `
+      <li><b>${esc(b.title)}</b> – ${esc(b.body)}<br><small>${new Date(b.createdAt).toLocaleString('de-DE', { timeZone: GAME.timeZone })} · an ${b.targets?.includes('alle') ? 'alle' : esc((b.targets || []).map(t => '…' + t).join(', '))} ·
+      ${b.status === 'gesendet' ? `✅ gesendet an ${b.devices ?? 0} Gerät(e)` : b.status === 'abgelehnt' ? '⛔ abgelehnt (Signatur)' : b.status === 'demo' ? '🧪 Demo' : '⏳ wartet auf Versand'}</small></li>`).join('')}</ul>` : ''}
     <button class="btn" data-nav="leitung">🔄 Aktualisieren</button>`, 'leitung');
+  const bf = $('#broadcastForm');
+  bf.onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(bf);
+    let targets = fd.getAll('target');
+    if (targets.includes('alle') || !targets.length) targets = ['alle'];
+    const msg = { title: fd.get('title').trim(), body: fd.get('body').trim(), targets, createdAt: Date.now(), status: 'offen' };
+    msg.proof = await hmacHex(app.key || 'demo', `${msg.title}|${msg.body}|${msg.createdAt}|${targets.join(',')}`);
+    try { await app.store.saveBroadcast(msg); toast('📣 Nachricht liegt im Postausgang.'); openLeitung(); }
+    catch (err) { console.error(err); toast('Senden fehlgeschlagen: ' + (err.code || err.message)); }
+  };
 }
 
 // ───────────────────────── Steckbrief ─────────────────────────

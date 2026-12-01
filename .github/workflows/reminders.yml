@@ -4,10 +4,11 @@ on:
   schedule:
     - cron: '22 6 1-25 12 *'   # ca. 7:30 Uhr Berlin (GitHub startet oft ein paar Minuten später)
     - cron: '2 16 1-23 12 *'   # ca. 17:00 Uhr Berlin: Abgabeschluss-Erinnerung
+    - cron: '*/5 * 1-25 12 *'  # alle 5 Minuten: Nachrichten der Spielleitung verschicken
   workflow_dispatch:
     inputs:
       mode:
-        description: 'morning, deadline oder test'
+        description: 'morning, deadline, broadcast oder test'
         default: test
 
 permissions:
@@ -25,4 +26,6 @@ jobs:
       - run: node tools/send-reminders.mjs
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
           MODE: ${{ github.event.inputs.mode }}
+          SCHEDULE: ${{ github.event.schedule }}

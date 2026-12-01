@@ -64,6 +64,9 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
 - Einrichtung: Repo → Settings → Secrets and variables → Actions → **New repository secret**
   `VAPID_PRIVATE_KEY` (privater Teil zum öffentlichen Schlüssel `vapidPublicKey` in `js/config.js`).
 - Test: Actions → „Erinnerungen“ → **Run workflow** mit `mode = test`.
+- Nachrichten der Spielleitung: im Spiel unter ☰ Menü → 📊 Spielleitung → 📣 Nachricht. Ein Ablauf alle 5 Minuten
+  verschickt sie. Dafür zusätzlich das Secret `ADMIN_KEY` (Schlüssel des Spielleiter-Links) anlegen – damit wird die
+  Signatur jeder Nachricht geprüft, sodass nur die Spielleitung senden kann.
 
 ## Anpassen
 
