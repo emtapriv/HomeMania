@@ -2,7 +2,7 @@ name: Erinnerungen
 
 on:
   # Zeiten in UTC (Dezember: Berlin = UTC+1). GitHub startet geplante Läufe oft ein paar Minuten später,
-  # daher liegen die Zeiten leicht vor der Zielzeit.
+  # daher liegen die Zeiten leicht vor der Zielzeit. Github verarbeitet unzuverlaessig
   schedule:
     - cron: '24 6 1-25 12 *'   # ~7:30 Uhr: neues Türchen + Berufungen
     - cron: '54 15 1-23 12 *'  # ~17:00 Uhr: Abgabeschluss-Erinnerung für den Gestalter
