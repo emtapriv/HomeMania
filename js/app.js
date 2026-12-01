@@ -2,7 +2,7 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } fr
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 import { ROOMS } from './rooms/index.js';
-import { createStore, sendTestDesign } from './store.js?v=12';
+import { createStore, sendTestDesign } from './store.js?v=13';
 import { gnomeSvg } from './avatar.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 
@@ -753,6 +753,8 @@ async function openPush() {
       </ol>
       <button class="btn" data-act="copyKey">📋 Meinen Schlüssel kopieren</button>
       <p class="muted small-note">Danach im App-Symbol: ☰ Menü → 🔔 Erinnerungen → aktivieren.</p>`;
+  } else if (!GAME.vapidPublicKey) {
+    body = '<p>Die Erinnerungen werden gerade eingerichtet. Schau bald wieder vorbei! 🔧</p>';
   } else if (!pushSupported) {
     body = '<p>Dieser Browser kann leider keine Erinnerungen empfangen. Auf Android klappt es mit Chrome, Firefox oder Samsung Internet.</p>';
   } else {

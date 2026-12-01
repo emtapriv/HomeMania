@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Erinnerungs-Schlüssel</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; background: #fbf6ec; color: #2b1d12; line-height: 1.5; }
+    textarea { width: 100%; font: 14px ui-monospace, monospace; padding: 8px; border-radius: 8px; border: 2px solid #0002; }
+    button { padding: 10px 18px; font: inherit; font-weight: bold; border-radius: 999px; border: 0; background: #c8102e; color: #fff; cursor: pointer; }
+    .box { background: #fff; border-radius: 12px; padding: 12px 16px; margin: 14px 0; }
+    .warn { color: #a3122a; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>🔑 Erinnerungs-Schlüssel erzeugen</h1>
+  <p>Diese Seite erzeugt das Schlüsselpaar für die Erinnerungen <b>nur in deinem Browser</b>. Nichts wird übertragen.</p>
+  <p><button id="go">Schlüsselpaar erzeugen</button></p>
+  <div id="out" hidden>
+    <div class="box">
+      <h2>1. Privater Schlüssel → GitHub-Secret</h2>
+      <p class="warn">Geheim! Nur in GitHub eintragen, nirgends sonst teilen.</p>
+      <p>Repo → <b>Settings</b> → <b>Secrets and variables</b> → <b>Actions</b> → <b>New repository secret</b><br>
+        Name: <code>VAPID_PRIVATE_KEY</code> · Secret: diesen Wert einfügen</p>
+      <textarea id="priv" rows="2" readonly></textarea>
+      <button data-copy="priv">📋 Kopieren</button>
+    </div>
+    <div class="box">
+      <h2>2. Öffentlicher Schlüssel → an Claude schicken</h2>
+      <p>Diesen Wert darfst du teilen. Claude trägt ihn ins Spiel ein.</p>
+      <textarea id="pub" rows="3" readonly></textarea>
+      <button data-copy="pub">📋 Kopieren</button>
+    </div>
+    <p>Lass diese Seite offen, bis beides erledigt ist. Beim Neuladen entsteht ein anderes Paar.</p>
+  </div>
+  <script>
+    const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    document.getElementById('go').onclick = async () => {
+      const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+      const pub = await crypto.subtle.exportKey('raw', kp.publicKey);
+      const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+      document.getElementById('pub').value = b64u(pub);
+      document.getElementById('priv').value = jwk.d;
+      document.getElementById('out').hidden = false;
+      document.getElementById('go').disabled = true;
+    };
+    document.addEventListener('click', async e => {
+      const id = e.target.dataset?.copy;
+      if (!id) return;
+      const el = document.getElementById(id);
+      try { await navigator.clipboard.writeText(el.value); e.target.textContent = '✅ Kopiert'; }
+      catch { el.select(); document.execCommand('copy'); e.target.textContent = '✅ Kopiert'; }
+    });
+  </script>
+</body>
+</html>

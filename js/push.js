@@ -32,9 +32,14 @@ export async function enablePush(store, me) {
   if (permission !== 'granted') throw new Error(permission === 'denied' ? 'blocked' : 'dismissed');
   const reg = await registration();
   await navigator.serviceWorker.ready;
-  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({
-    userVisibleOnly: true, applicationServerKey: keyToBytes(GAME.vapidPublicKey),
-  });
+  const wanted = keyToBytes(GAME.vapidPublicKey);
+  let sub = await reg.pushManager.getSubscription();
+  const oldKey = sub?.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+  if (sub && oldKey && (oldKey.length !== wanted.length || oldKey.some((b, i) => b !== wanted[i]))) {
+    await sub.unsubscribe();   // Absender-Schlüssel wurde gewechselt → neu anmelden
+    sub = null;
+  }
+  sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted });
   const json = sub.toJSON();
   await store.savePush(await idFor(json.endpoint), {
     wichtel: me, endpoint: json.endpoint, keys: json.keys, createdAt: Date.now(), device: isIOS ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop',
