@@ -456,3 +456,24 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 /* Kopfleiste bleibt über geöffneten Fenstern bedienbar (❓ überall erreichbar) */
 .topbar { z-index: 26; }
 .sheet { top: var(--topbar-h, 57px); }
+
+/* Tag 3 · Sternennacht in St. Gallen */
+.d03-snow { animation: d03fall var(--t, 12s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d03fall { from { transform: translate(0, 0); } to { transform: translate(var(--x, 0), 940px); } }
+.d03-sway { transform-box: fill-box; transform-origin: 50% 0; animation: d03sway 4s ease-in-out infinite alternate; }
+@keyframes d03sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.d03-note { transform-box: fill-box; opacity: 0; animation: d03note 3.6s ease-out infinite; }
+@keyframes d03note { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(24px, -80px) rotate(15deg); } }
+.d03-sing { transform-box: fill-box; transform-origin: 50% 100%; animation: d03sing 1.1s ease-in-out infinite alternate; }
+@keyframes d03sing { to { transform: scaleY(1.05) translateY(-2px); } }
+.mover-d03shutter { transform-origin: 0% 50%; }
+.spot.open .mover-d03shutter { transform: scaleX(-.3); }
+.mover-d03star { transform-origin: 50% 0; }
+.spot.open .mover-d03star { animation: wobble .6s ease-in-out 2; }
+.spot.open .mover-d03cratelid { transform: translate(-14px, -22px) rotate(-16deg); }
+.spot.open .mover-d03lid { transform: translate(16px, -24px) rotate(25deg); }
+.mover-d03snow { transform-origin: 50% 100%; }
+.spot.open .mover-d03snow { transform: translateX(-36px) scale(.8, .55); }
+.spot.open .mover-d03cheese { transform: translateX(52px); }
+.mover-d03book { transform-origin: 0% 100%; }
+.spot.open .mover-d03book { transform: rotate(-24deg); }
