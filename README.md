@@ -69,6 +69,11 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
   verschickt sie. Dafür zusätzlich das Secret `ADMIN_KEY` (Schlüssel des Spielleiter-Links) anlegen – damit wird die
   Signatur jeder Nachricht geprüft, sodass nur die Spielleitung senden kann.
 
+## Stellvertreter-Spieler
+
+`tools/bot.mjs` stellt die Spielknöpfe bereit (status, search, open, send, profile), mit denen eine geplante
+Claude-Aufgabe abwesende Mitspieler spielt. Das Werkzeug entscheidet nichts selbst – die Entscheidungen trifft Claude.
+
 ## Anpassen
 
 | Was | Wo |

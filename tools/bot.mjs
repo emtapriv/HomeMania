@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Stellvertreter-Spieler: spielt einen Wichtel-Link so, wie es ein Mensch im Spiel tun würde – fair,
-// also nur mit dem Wissen, das dieser Wichtel selbst hat (eigene gefundene Briefe).
+// Spielknöpfe für Stellvertreter-Spieler. Dieses Werkzeug trifft KEINE Entscheidungen – es macht nur genau das,
+// was ein Mensch in der App antippen würde. Was wann getan wird, entscheidet die Claude-Sitzung in ihrer Rolle.
 //
-//   node tools/bot.mjs play <schlüssel> [<schlüssel> …]        → Tagesrunde spielen
-//   node tools/bot.mjs profile <schlüssel> '<traits-json>'       → Steckbrief setzen
-//        traits-json: {"beruf":{"cat":"it","text":"…"},"hobby":{…},"genuss":{…},"ort":{…}}
+//   node tools/bot.mjs status <schlüssel>                       → Was sieht dieser Wichtel gerade? (Sack, Post, Briefe, Raum …)
+//   node tools/bot.mjs search <schlüssel> <tag> <versteck>      → ein Versteck im Raum antippen
+//   node tools/bot.mjs open   <schlüssel> <paket-id>            → ein Paket aus dem Briefkasten auspacken
+//   node tools/bot.mjs send   <schlüssel> <geschenk-id> <empfänger-wichtel-id>   → ein Geschenk verschicken
+//   node tools/bot.mjs profile <schlüssel> '<traits-json>'      → Steckbrief setzen/ändern
+//        {"beruf":{"cat":"it","text":"…"},"hobby":{…},"genuss":{…},"ort":{…}}
 //
-// Die Ausgabe nennt keine Wichtel-Namen, nur Link-Endungen. Zeilen mit „AUFGABE:“ brauchen
-// menschliche Kreativität (Steckbrief erfinden, Türchen-Plan einreichen) und werden von der Sitzung erledigt.
+// Beim ersten Befehl des Tages wird – wie beim Öffnen der App – die Wichtel-Post verteilt.
 
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -17,44 +19,38 @@ const root = new URL('../', import.meta.url);
 const load = rel => import('data:text/javascript,' + encodeURIComponent(readFileSync(new URL(rel, root), 'utf8')));
 const { GAME, WICHTEL, TRAITS, WERKSTATT, revealFor, designerFor } = await load('js/config.js');
 const { GIFT_BY_ID, giftMatches, pickFittingGift, CATEGORY_BY_ID } = await load('js/catalog.js');
+const W = Object.fromEntries(WICHTEL.map(w => [w.id, w]));
 
 const sha = t => createHash('sha256').update(t).digest('hex');
 const idForKey = key => WICHTEL.find(w => w.keyHash === sha(key))?.id;
-const tag = key => '…' + key.slice(-3);
 
-// ── Datum (Berlin) ──
 const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
   timeZone: GAME.timeZone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23',
 }).formatToParts(new Date()).map(p => [p.type, Number(p.value)]));
 let realDay = parts.year < GAME.year || (parts.year === GAME.year && parts.month < 12) ? 0 : parts.year > GAME.year ? 25 : Math.min(parts.day, 25);
 if (process.env.TAG) realDay = Number(process.env.TAG);
-const deliveryDay = realDay, calendarDay = Math.min(realDay, 24);
+const deliveryDay = realDay, today = Math.min(realDay, 24);
 
-// ── Räume (nur registrierte) ──
 const indexSrc = readFileSync(new URL('js/rooms/index.js', root), 'utf8');
-function roomSpots(day) {
+function room(day) {
   const file = `day${String(day).padStart(2, '0')}.js`;
   if (!indexSrc.includes(file) || !existsSync(new URL('js/rooms/' + file, root))) return null;
   const src = readFileSync(new URL('js/rooms/' + file, root), 'utf8');
-  const spots = [];
-  for (const m of src.matchAll(/\{\s*id:\s*'([^']+)',\s*kind:\s*'(gift|message|decoy)'(?:,\s*giftId:\s*'([^']+)')?/g)) {
-    spots.push({ id: m[1], kind: m[2], giftId: m[3] });
-  }
-  return spots;
+  const title = (src.match(/title:\s*'([^']+)'/) || [])[1] || '';
+  const spots = [...src.matchAll(/\{\s*id:\s*'([^']+)',\s*kind:\s*'(gift|message|decoy)'(?:,\s*giftId:\s*'([^']+)')?(?:,\s*text:\s*'((?:[^'\\]|\\.)*)')?/g)]
+    .map(m => ({ id: m[1], kind: m[2], giftId: m[3], text: m[4] }));
+  return { title, spots };
 }
 
-// ── Post verteilen (gleiche Logik wie runDeliveries im Spiel) ──
 async function runDeliveries() {
   const locks = await listDocs('deliveries');
-  let done = 0;
   for (let d = 1; d <= deliveryDay; d++) {
     const lock = locks['day-' + d];
-    if (lock?.done) continue;
-    if (lock && Date.now() - (lock.claimedAt || 0) < 120000) continue;
+    if (lock?.done || (lock && Date.now() - (lock.claimedAt || 0) < 120000)) continue;
     try {
       if (lock) await patchDoc('deliveries/day-' + d, { claimedAt: Date.now(), done: false });
       else await commit([{ create: ['deliveries/day-' + d, { claimedAt: Date.now(), done: false }] }]);
-    } catch { continue; } // jemand anderes verteilt gerade
+    } catch { continue; }
     const [gifts, profiles] = await Promise.all([listDocs('gifts'), listDocs('wichtel')]);
     const queued = Object.entries(gifts).filter(([, g]) => g.status === 'queued').map(([id, g]) => ({ id, ...g }));
     const writes = [];
@@ -69,137 +65,137 @@ async function runDeliveries() {
     }
     writes.push({ set: ['deliveries/day-' + d, { done: true, claimedAt: Date.now() }] });
     await commit(writes);
-    done++;
   }
-  return done;
 }
 
-// ── Eine Tagesrunde für einen Wichtel ──
-async function play(key) {
-  const me = idForKey(key);
-  if (!me) { console.log(`${tag(key)}: unbekannter Schlüssel`); return; }
-  const log = [];
-  await patchDoc('wichtel/' + me, { lastSeen: Date.now(), linkTag: key.slice(-3), briefing: true });
+function catLabel(c) { const x = CATEGORY_BY_ID[c]; return x ? `${x.icon} ${x.label}` : c; }
 
-  const profiles = await listDocs('wichtel');
-  const profile = profiles[me];
-  if (!profile?.traits) {
-    console.log(`${tag(key)}: AUFGABE: Steckbrief fehlt – erst mit „profile“ setzen, dann erneut spielen.`);
-    return;
+async function status(key, me) {
+  const [profiles, gifts, sends, found] = await Promise.all([listDocs('wichtel'), listDocs('gifts'), listDocs('sends'), getDoc('found/' + me)]);
+  const p = profiles[me] || {};
+  const f = found || {};
+  const out = [];
+  out.push(`=== Du bist ${W[me].name} (wichtel-id ${me}, Link …${key.slice(-3)}) · heute ist der ${today}. Dezember · deine Punkte: ${p.points || 0} 👻`);
+  out.push(`Dein Steckbrief: ${p.traits ? TRAITS.map(t => `${t.label}: ${catLabel(p.traits[t.id]?.cat)} „${p.traits[t.id]?.text || ''}“`).join(' | ') : 'FEHLT'}`);
+
+  out.push('\n--- Briefkasten (ungeöffnete Pakete) ---');
+  const mail = Object.entries(gifts).filter(([, g]) => g.owner === me && g.status === 'delivered');
+  out.push(mail.length ? mail.map(([id, g]) => `  paket ${id} · angekommen am ${g.deliveredDay}. Dez. · ${g.auto ? 'vom Nordpol' : 'von ???'}`).join('\n') : '  (leer)');
+
+  out.push('\n--- Dein Sack (verschenkbar) ---');
+  const sack = Object.entries(gifts).filter(([, g]) => g.owner === me && g.status === 'inventory');
+  out.push(sack.length ? sack.map(([id, g]) => `  geschenk ${id} · ${GIFT_BY_ID[g.giftId]?.icon} ${GIFT_BY_ID[g.giftId]?.name}${g.openedAt ? ' (wurde dir geschenkt, passte nicht)' : ''}`).join('\n') : '  (leer)');
+  const kept = Object.values(gifts).filter(g => g.owner === me && g.status === 'kept');
+  if (kept.length) out.push(`Gabentisch: ${kept.map(g => GIFT_BY_ID[g.giftId]?.name).join(', ')}`);
+
+  const mySends = Object.values(sends).filter(s => s.from === me).sort((a, b) => a.sentAt - b.sentAt);
+  const todaySends = mySends.filter(s => s.sentDay === today).length;
+  out.push(`\n--- Verschickt (heute ${todaySends} von max. ${GAME.maxSendsPerDay}) ---`);
+  out.push(mySends.length ? mySends.map(s => `  ${s.sentDay}. Dez.: ${GIFT_BY_ID[s.giftId]?.name} → ${W[s.to]?.name} · ${s.result === 'match' ? '✔ passte' : s.result === 'miss' ? '✘ passte nicht' : s.deliveredDay ? 'zugestellt, noch nicht ausgepackt' : 'unterwegs'}`).join('\n') : '  (noch nichts)');
+
+  out.push('\n--- Gefundene geheime Briefe (dein Wissen über die anderen) ---');
+  const days = Object.keys(f.msgs || {}).map(Number).sort((a, b) => a - b);
+  out.push(days.length ? days.map(d => {
+    const { wichtel, trait } = revealFor(d);
+    const t = profiles[wichtel.id]?.traits?.[trait.id];
+    return `  Brief vom ${d}. Dez.: ${wichtel.name} – ${trait.label}: ${t?.cat ? `${catLabel(t.cat)} „${t.text || ''}“` : '(noch nicht ausgefüllt)'}`;
+  }).join('\n') : '  (noch keine)');
+
+  out.push('\n--- Mitspieler (Empfänger-IDs) und Rangliste ---');
+  out.push(WICHTEL.filter(w => w.id !== me).map(w => `  ${w.id} = ${w.name} · ${profiles[w.id]?.points || 0} 👻`).join('\n'));
+
+  out.push('\n--- Tagesräume ---');
+  for (let d = 1; d <= today; d++) {
+    const r = room(d);
+    if (!r) { out.push(`  Tag ${d}: (noch im Bau)`); continue; }
+    const spots = r.spots.map(s => {
+      const done = (s.kind === 'gift' && f.items?.[`d${d}-${s.id}`]) || (s.kind === 'message' && f.msgs?.[d]);
+      return done ? `${s.id} ✓` : s.id;
+    });
+    const gotG = r.spots.filter(s => s.kind === 'gift' && f.items?.[`d${d}-${s.id}`]).length;
+    out.push(`  Tag ${d} „${r.title}“ – ${gotG}/${r.spots.filter(s => s.kind === 'gift').length} Geschenke, Brief ${f.msgs?.[d] ? 'gefunden' : 'nicht gefunden'} · Verstecke zum Antippen: ${spots.join(', ')}`);
   }
 
-  // 1) Pakete auspacken
-  let gifts = await listDocs('gifts');
-  const sends = await listDocs('sends');
-  const opened = [];
-  for (const [id, g] of Object.entries(gifts)) {
-    if (g.owner !== me || g.status !== 'delivered') continue;
-    const match = giftMatches(g.giftId, profile);
-    const writes = [{ update: ['gifts/' + id, { status: g.auto || match ? 'kept' : 'inventory', openedAt: Date.now() }] }];
-    if (!g.auto && g.sendId) {
-      writes.push({ update: ['sends/' + g.sendId, { result: match ? 'match' : 'miss' }] });
-      if (match) writes.push({ increment: ['wichtel/' + g.from, 'points', GAME.pointsPerCorrectGift] });
-    }
-    await commit(writes);
-    opened.push(`${GIFT_BY_ID[g.giftId]?.name} (${g.auto ? 'vom Nordpol' : match ? 'passt ✔' : 'passt nicht ✘ → in den Sack'})`);
-  }
-  if (opened.length) log.push(`📬 ${opened.length} Paket(e) ausgepackt: ${opened.join('; ')}`);
-
-  // 2) Räume durchsuchen (heute und verpasste Tage)
-  const found = (await getDoc('found/' + me)) || {};
-  const items = { ...(found.items || {}) }, msgs = { ...(found.msgs || {}) };
-  let newGifts = 0, newLetters = 0;
-  const writes = [];
-  for (let d = 1; d <= calendarDay; d++) {
-    const spots = roomSpots(d);
-    if (!spots) continue;
-    for (const s of spots) {
-      if (s.kind === 'gift' && !items[`d${d}-${s.id}`]) {
-        items[`d${d}-${s.id}`] = true; newGifts++;
-        writes.push({ set: ['gifts/' + autoId(), { giftId: s.giftId, owner: me, status: 'inventory', foundDay: d, createdAt: Date.now() }] });
-      }
-      if (s.kind === 'message' && !msgs[d]) { msgs[d] = true; newLetters++; }
-    }
-  }
-  if (writes.length || newLetters) {
-    writes.push({ update: ['found/' + me, { items, msgs }] });
-    await commit(writes);
-  }
-  if (newGifts || newLetters) log.push(`🔍 gefunden: ${newGifts} Geschenk(e), ${newLetters} Brief(e)`);
-
-  // 3) Wissen aus den eigenen Briefen
-  const known = {}; // wichtelId → Set(Kategorie)
-  for (const d of Object.keys(msgs)) {
-    const { wichtel, trait } = revealFor(Number(d));
-    const cat = profiles[wichtel.id]?.traits?.[trait.id]?.cat;
-    if (cat && wichtel.id !== me) (known[wichtel.id] ||= new Set()).add(cat);
-  }
-
-  // 4) Verschenken (max. pro Tag), nur Treffer laut eigenem Wissen; ab vollem Sack ein Versuch ins Blaue
-  if (calendarDay >= 1 && calendarDay <= 24) {
-    gifts = await listDocs('gifts');
-    const allSends = Object.values(await listDocs('sends')).filter(s => s.from === me);
-    let left = GAME.maxSendsPerDay - allSends.filter(s => s.sentDay === calendarDay).length;
-    const sentPairs = new Set(allSends.map(s => s.to + ':' + s.giftId));
-    const inv = Object.entries(gifts).filter(([, g]) => g.owner === me && g.status === 'inventory');
-    const others = WICHTEL.filter(w => w.id !== me).map(w => w.id);
-    const out = [], sentIds = new Set();
-    for (const [gid, g] of inv) {
-      if (left <= 0) break;
-      const tags = GIFT_BY_ID[g.giftId]?.tags || [];
-      const to = others.find(o => known[o] && tags.some(t => known[o].has(t)) && !sentPairs.has(o + ':' + g.giftId));
-      if (!to) continue;
-      await sendGift(me, gid, g, to);
-      sentPairs.add(to + ':' + g.giftId); sentIds.add(gid); left--;
-      out.push(`${GIFT_BY_ID[g.giftId]?.name} (gezielt)`);
-    }
-    const remaining = inv.filter(([gid]) => !sentIds.has(gid));
-    if (left > 0 && remaining.length >= 5) {
-      const [gid, g] = remaining[Math.floor(Math.random() * remaining.length)];
-      const choices = others.filter(o => !sentPairs.has(o + ':' + g.giftId));
-      const to = choices[Math.floor(Math.random() * choices.length)];
-      if (to) { await sendGift(me, gid, g, to); out.push(`${GIFT_BY_ID[g.giftId]?.name} (auf gut Glück)`); }
-    }
-    if (out.length) log.push(`📤 verschickt: ${out.join('; ')}`);
-  }
-
-  // 5) Adventswerkstatt
+  out.push('\n--- Adventswerkstatt ---');
+  let any = false;
   for (let d = WERKSTATT.firstDay; d <= 24; d++) {
     if (designerFor(d)?.id !== me) continue;
-    const open = calendarDay >= d - 2 && (calendarDay < d - 1 || (calendarDay === d - 1 && parts.hour < WERKSTATT.deadlineHour));
-    if (!open) continue;
+    const open = today >= d - 2 && (today < d - 1 || (today === d - 1 && parts.hour < WERKSTATT.deadlineHour));
     const plan = await getDoc('designs/' + d);
-    if (plan?.by !== me) console.log(`${tag(key)}: AUFGABE: Türchen-Plan einreichen für Tag ${d} (wichtel-id ${me}, Abgabe ${d - 1}. Dez. ${WERKSTATT.deadlineHour}:00)`);
+    if (open) { any = true; out.push(`  BERUFEN für Türchen ${d} (Abgabe ${d - 1}. Dez., ${WERKSTATT.deadlineHour}:00) · Plan ${plan?.by === me ? 'eingereicht' : 'FEHLT'}`); }
   }
-
-  const p = (await getDoc('wichtel/' + me)) || {};
-  console.log(`${tag(key)}: ${log.length ? log.join(' · ') : 'nichts Neues'} · 👻 ${p.points || 0}`);
+  if (!any) out.push('  gerade kein offener Auftrag');
+  console.log(out.join('\n'));
 }
 
-async function sendGift(me, giftDocId, g, to) {
+async function search(me, day, spotId) {
+  if (day > today) return console.log('Dieses Türchen ist noch zu.');
+  const r = room(day);
+  const s = r?.spots.find(x => x.id === spotId);
+  if (!s) return console.log('Dort gibt es nichts zum Antippen.');
+  const f = (await getDoc('found/' + me)) || {};
+  const items = { ...(f.items || {}) }, msgs = { ...(f.msgs || {}) };
+  if (s.kind === 'decoy') return console.log(`Ablenkung: ${s.text?.replace(/\\'/g, "'") || 'Hier ist nichts.'}`);
+  if (s.kind === 'message') {
+    if (msgs[day]) return console.log('Den Brief hast du schon.');
+    msgs[day] = true;
+    await patchDoc('found/' + me, { items, msgs });
+    const { wichtel, trait } = revealFor(day);
+    const t = (await getDoc('wichtel/' + wichtel.id))?.traits?.[trait.id];
+    return console.log(`✉️ Geheimer Brief gefunden! ${wichtel.name} – ${trait.label}: ${t?.cat ? `${catLabel(t.cat)} „${t.text || ''}“` : '(noch nicht ausgefüllt)'}`);
+  }
+  const k = `d${day}-${s.id}`;
+  if (items[k]) return console.log('Hier hast du schon alles gefunden.');
+  items[k] = true;
+  await commit([
+    { set: ['gifts/' + autoId(), { giftId: s.giftId, owner: me, status: 'inventory', foundDay: day, createdAt: Date.now() }] },
+    { update: ['found/' + me, { items, msgs }] },
+  ]);
+  console.log(`🎁 Gefunden: ${GIFT_BY_ID[s.giftId]?.icon} ${GIFT_BY_ID[s.giftId]?.name}`);
+}
+
+async function open(me, id) {
+  const g = await getDoc('gifts/' + id);
+  if (!g || g.owner !== me || g.status !== 'delivered') return console.log('Dieses Paket liegt nicht in deinem Briefkasten.');
+  const profile = await getDoc('wichtel/' + me);
+  const match = giftMatches(g.giftId, profile);
+  const writes = [{ update: ['gifts/' + id, { status: g.auto || match ? 'kept' : 'inventory', openedAt: Date.now() }] }];
+  if (!g.auto && g.sendId) {
+    writes.push({ update: ['sends/' + g.sendId, { result: match ? 'match' : 'miss' }] });
+    if (match) writes.push({ increment: ['wichtel/' + g.from, 'points', GAME.pointsPerCorrectGift] });
+  }
+  await commit(writes);
+  const name = `${GIFT_BY_ID[g.giftId]?.icon} ${GIFT_BY_ID[g.giftId]?.name}`;
+  console.log(g.auto ? `Ein Gruß vom Nordpol: ${name} – auf den Gabentisch.` : match ? `${name} – passt perfekt! Der Absender bekommt Punkte.` : `${name} – passt nicht so recht. Liegt jetzt in deinem Sack zum Weiterverschenken.`);
+}
+
+async function send(me, id, to) {
+  if (today < 1 || today > 24) return console.log('Verschicken geht nur vom 1. bis 24. Dezember.');
+  if (to === me || !W[to]) return console.log('Ungültiger Empfänger.');
+  const g = await getDoc('gifts/' + id);
+  if (!g || g.owner !== me || g.status !== 'inventory') return console.log('Dieses Geschenk ist nicht in deinem Sack.');
+  const n = Object.values(await listDocs('sends')).filter(s => s.from === me && s.sentDay === today).length;
+  if (n >= GAME.maxSendsPerDay) return console.log('Für heute ist dein Postkontingent aufgebraucht.');
   const sendId = autoId(), now = Date.now();
   await commit([
-    { set: ['sends/' + sendId, { from: me, to, giftId: g.giftId, giftDoc: giftDocId, sentDay: calendarDay, sentAt: now, result: null }] },
-    { update: ['gifts/' + giftDocId, { owner: to, status: 'queued', from: me, sendId, sentDay: calendarDay, sentAt: now, auto: false }] },
+    { set: ['sends/' + sendId, { from: me, to, giftId: g.giftId, giftDoc: id, sentDay: today, sentAt: now, result: null }] },
+    { update: ['gifts/' + id, { owner: to, status: 'queued', from: me, sendId, sentDay: today, sentAt: now, auto: false }] },
   ]);
+  console.log(`📮 ${GIFT_BY_ID[g.giftId]?.name} geht an ${W[to].name} – Ankunft morgen früh.`);
 }
 
-// ── Kommandos ──
-const [cmd, ...args] = process.argv.slice(2);
-if (cmd === 'play') {
-  const n = await runDeliveries();
-  if (n) console.log(`Post für ${n} Tag(e) verteilt.`);
-  for (const key of args) await play(key);
-} else if (cmd === 'profile') {
-  const [key, json] = args;
-  const me = idForKey(key);
-  if (!me) throw new Error('unbekannter Schlüssel');
-  const traits = JSON.parse(json);
-  for (const t of TRAITS) {
-    if (!CATEGORY_BY_ID[traits[t.id]?.cat] || CATEGORY_BY_ID[traits[t.id].cat].trait !== t.id) throw new Error(`Ungültige Kategorie für ${t.id}`);
-  }
+const [cmd, key, ...args] = process.argv.slice(2);
+const me = key && idForKey(key);
+if (!me) { console.log('Benutzung: node tools/bot.mjs status|search|open|send|profile <schlüssel> …'); process.exit(1); }
+await patchDoc('wichtel/' + me, { lastSeen: Date.now(), linkTag: key.slice(-3), briefing: true });
+await runDeliveries();
+if (cmd === 'status') await status(key, me);
+else if (cmd === 'search') await search(me, Number(args[0]), args[1]);
+else if (cmd === 'open') await open(me, args[0]);
+else if (cmd === 'send') await send(me, args[0], args[1]);
+else if (cmd === 'profile') {
+  const traits = JSON.parse(args[0]);
+  for (const t of TRAITS) if (CATEGORY_BY_ID[traits[t.id]?.cat]?.trait !== t.id) throw new Error(`Ungültige Kategorie für ${t.id}`);
   await patchDoc('wichtel/' + me, { traits, updatedAt: Date.now() });
-  console.log(`${tag(key)}: Steckbrief gespeichert.`);
-} else {
-  console.log('Benutzung: node tools/bot.mjs play <schlüssel…> | profile <schlüssel> <json>');
-}
+  console.log('Steckbrief gespeichert.');
+} else console.log('Unbekannter Befehl.');
