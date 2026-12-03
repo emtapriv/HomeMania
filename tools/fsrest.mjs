@@ -75,3 +75,25 @@ export async function deleteDoc(path) {
   const r = await fetch(`${BASE}/${path}`, { method: 'DELETE', headers: await headers() });
   if (!r.ok && r.status !== 404) throw new Error(r.status + ' ' + await r.text());
 }
+
+// ── Gebündelte Schreibvorgänge (atomar), wie runTransaction/writeBatch im Spiel ──
+export const docName = path => `projects/${PROJECT}/databases/(default)/documents/${path}`;
+export const toFields = data => Object.fromEntries(Object.entries(data).map(([k, v]) => [k, toValue(v)]));
+export const autoId = () => Array.from({ length: 20 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 62)]).join('');
+
+// writes: [{ set: [path, data] } | { update: [path, data] } | { create: [path, data] } | { increment: [path, field, n] }]
+export async function commit(writes) {
+  const body = {
+    writes: writes.map(w => {
+      if (w.set) return { update: { name: docName(w.set[0]), fields: toFields(w.set[1]) } };
+      if (w.update) return { update: { name: docName(w.update[0]), fields: toFields(w.update[1]) }, updateMask: { fieldPaths: Object.keys(w.update[1]) } };
+      if (w.create) return { update: { name: docName(w.create[0]), fields: toFields(w.create[1]) }, currentDocument: { exists: false } };
+      if (w.increment) return { transform: { document: docName(w.increment[0]), fieldTransforms: [{ fieldPath: w.increment[1], increment: toValue(w.increment[2]) }] } };
+      throw new Error('Unbekannter Schreibvorgang');
+    }),
+  };
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:commit`, {
+    method: 'POST', headers: { ...(await headers()), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!r.ok) { const e = new Error(r.status + ' ' + await r.text()); e.status = r.status; throw e; }
+}
