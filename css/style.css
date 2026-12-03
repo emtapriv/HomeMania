@@ -477,3 +477,42 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d03cheese { transform: translateX(52px); }
 .mover-d03book { transform-origin: 0% 100%; }
 .spot.open .mover-d03book { transform: rotate(-24deg); }
+
+/* Tag 4 · Kunterbunte Pferdefarm im Bodensee */
+.d04-snow { animation: d04fall-snow var(--t, 12s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d04fall-snow { from { transform: translate(0, 0); } to { transform: translate(var(--x, 0), 940px); } }
+.d04-fall { transform-box: fill-box; transform-origin: 50% 0; animation: d04fall var(--t, 18s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d04fall {
+  0% { transform: translate(0, -300px) rotate(-7deg); }
+  25% { transform: translate(40px, 330px) rotate(7deg); }
+  50% { transform: translate(0, 960px) rotate(-7deg); }
+  75% { transform: translate(40px, 1590px) rotate(7deg); }
+  100% { transform: translate(0, 2220px) rotate(-7deg); }
+}
+.d04-wave { animation: d04wave 5s ease-in-out infinite alternate; }
+@keyframes d04wave { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
+.d04-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: d04bob 3s ease-in-out infinite alternate; }
+@keyframes d04bob { from { transform: rotate(-4deg) translateY(0); } to { transform: rotate(4deg) translateY(-4px); } }
+.d04-tail { transform-box: fill-box; transform-origin: 100% 0; animation: d04swish 1.6s ease-in-out infinite alternate; }
+@keyframes d04swish { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
+.d04-puff { transform-box: fill-box; transform-origin: 50% 50%; animation: d04puff 2.5s ease-out infinite; opacity: 0; }
+@keyframes d04puff { 0% { opacity: .95; transform: translate(0, 0) scale(.4); } 100% { opacity: 0; transform: translate(46px, -34px) scale(1.7); } }
+.d04-shimmer { animation: glowp 6s ease-in-out infinite; }
+.d04-drift { animation: d04drift 14s ease-in-out infinite alternate; }
+@keyframes d04drift { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+.d04-beam { transform-box: fill-box; transform-origin: 100% 50%; animation: d04beam 4s ease-in-out infinite alternate; }
+@keyframes d04beam { from { transform: scaleX(.6); opacity: .1; } to { transform: scaleX(1.1); opacity: .35; } }
+.d04-vane { transform-box: fill-box; transform-origin: 50% 100%; animation: rock 3s ease-in-out infinite alternate; }
+.d04-umbrella { transform-box: fill-box; transform-origin: 50% 100%; animation: rock 2.2s ease-in-out infinite alternate; }
+.d04-fish { transform-box: fill-box; opacity: 0; animation: d04fish 6s ease-in-out infinite; }
+@keyframes d04fish { 0%, 70% { opacity: 0; transform: translate(0, 0) rotate(-40deg); } 75% { opacity: 1; } 85% { transform: translate(40px, -50px) rotate(0deg); opacity: 1; } 100% { opacity: 0; transform: translate(80px, 0) rotate(40deg); } }
+.mover-d04hatch { transform-origin: 0% 50%; }
+.spot.open .mover-d04hatch { transform: scaleX(-.3); }
+.spot.open .mover-d04hay { transform: translate(44px, 4px) rotate(8deg); }
+.spot.open .mover-d04rug { transform: translate(-90px, 6px) skewX(-18deg) scaleX(.7); }
+.mover-d04flap { transform-origin: 50% 0; }
+.spot.open .mover-d04flap { transform: scaleY(-.5); }
+.spot.open .mover-d04carrots { transform: translate(-30px, -16px) rotate(-12deg); }
+.spot.open .mover-d04ring { transform: translateX(-56px) rotate(-200deg); }
+.mover-d04bottle { transform-origin: 0% 50%; }
+.spot.open .mover-d04bottle { transform: rotate(-18deg) translateX(-14px); }

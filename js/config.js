@@ -67,6 +67,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
   1: { name: 'Biessenhofen', lat: 47.8336, lon: 10.6372 },
   2: { name: 'Arbon', lat: 47.5161, lon: 9.4334, offset: [90, -40] },
   3: { name: 'St. Gallen', lat: 47.4245, lon: 9.3767, offset: [-110, 40] },
+  4: { name: 'Bodensee', lat: 47.61, lon: 9.36 },
 }).map(([day, s]) => [day, { ...s, day: Number(day) }]));
 
 // Steckbrief-Eigenschaften, die jeder Spieler selbst festlegt.
