@@ -541,3 +541,4 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
   28% { transform: translateY(14px) rotate(0); opacity: 1; }
   36%, 100% { opacity: 0; transform: translateY(14px); }
 }
+@media (prefers-reduced-motion: reduce) { .map-svg .gus-flip { animation: none !important; } }

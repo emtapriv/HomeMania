@@ -4,7 +4,7 @@ import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 // Raumliste wird beim Start frisch geladen (ohne Browser-Zwischenspeicher), damit neue Türchen sofort erscheinen.
 let ROOMS = {};
-import { createStore, sendTestDesign } from './store.js?v=22';
+import { createStore, sendTestDesign } from './store.js';
 import { gnomeSvg } from './avatar.js';
 import { BRIEFING, helpFor } from './help.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
@@ -280,7 +280,7 @@ function renderCalendar() {
     ${countdown}
     <section class="calendar">
       <h1 class="title small">${GAME.title} ${GAME.year}</h1>
-      <div class="map-wrap"><div class="map">${buildMap({ today, pinState, gustav: feature('mapGustav'), meGnome: gnomeSvg(INCOGNITO, 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div></div>
+      <div class="map-wrap"><div class="map">${buildMap({ today, pinState, gustav: feature('mapGustav'), still: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, meGnome: gnomeSvg(INCOGNITO, 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div></div>
       <p class="swipe-hint">↔ Karte seitlich verschieben · Tippe auf ein Häuschen, um das Türchen zu öffnen</p>
       ${secret.length ? `<h3 class="secret-title">Geheime Stationen</h3>
       <div class="secret-days">${secret.map(d => `<button class="secret ${d <= today ? 'open' : ''}" data-act="door" data-day="${d}"><b>${d}</b><span>${d <= today ? '🔨' : '❔'}</span></button>`).join('')}</div>` : ''}

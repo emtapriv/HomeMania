@@ -75,7 +75,6 @@ Karte: etwa lon 8.85–10.95, lat 47.22–47.98. Liegt der Ort außerhalb, die S
 und den echten Ort im Raumtitel nennen. Liegt ein Häuschen näher als ca. 120 px an einem anderen, `offset: [dx, dy]` setzen.
 
 **Registrieren:** in `js/rooms/index.js` importieren und eintragen.
-Wurde `css/style.css` geändert: in `index.html` die Versionsnummer `css/style.css?v=…` um eins erhöhen (sonst sehen Spieler bis zu 10 Minuten lang die alte Stildatei).
 
 **Optional – Prolog (kurze Kamerafahrt vor dem Raum):** Wünscht der Gestalter eine Anfahrt oder „Videosequenz“,
 `prologue: { duration: 14000, build: () => html }` im Raum ergänzen. Vorbild: `js/rooms/day02.js` (`buildPrologue`)
@@ -112,6 +111,7 @@ ist sie reich ausgeschmückt, sind Verstecke erkennbar, aber nicht zu offensicht
 ## 5. Veröffentlichen und zurückmelden
 
 ```bash
+node tools/bump-version.mjs                           # neue Versionsnummern, sonst sehen Spieler bis zu 10 Min. alte Dateien
 git add -A && git commit -m "Türchen $TAG: <Titel>"   # neutral, ohne Gestalter-Namen
 git push origin main
 ```

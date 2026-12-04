@@ -171,7 +171,7 @@ function parcelDrops(stations) {
   }).join('');
 }
 
-export function buildMap({ today, pinState, meGnome, gustav: withGustav = false }) {
+export function buildMap({ today, pinState, meGnome, gustav: withGustav = false, still = false }) {
   const stations = Object.values(STATIONS).sort((a, b) => a.day - b.day);
   const pts = stations.map(s => P(s.lon, s.lat));
   // Route zwischen den Stationen
@@ -243,7 +243,7 @@ export function buildMap({ today, pinState, meGnome, gustav: withGustav = false 
     <path d="M0 -38 L8 0 L0 38 L-8 0Z" fill="#7a1420" /><path d="M-38 0 L0 -8 L38 0 L0 8Z" fill="#c7962a" />
     <text y="-48" text-anchor="middle" class="compass">N</text>
   </g>
-  ${withGustav ? parcelDrops(stations.filter(s => s.day <= Math.max(today, 1))) + gustav() : ''}
+  ${withGustav ? (still ? `<g transform="translate(260 150)">${gustav().replace(/<animateMotion[^>]*\/>/, '')}</g>` : parcelDrops(stations.filter(s => s.day <= Math.max(today, 1))) + gustav()) : ''}
   ${snowflakes()}
 </svg>`;
 }

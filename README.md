@@ -74,6 +74,11 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
 `tools/bot.mjs` stellt die Spielknöpfe bereit (status, search, open, send, profile), mit denen eine geplante
 Claude-Aufgabe abwesende Mitspieler spielt. Das Werkzeug entscheidet nichts selbst – die Entscheidungen trifft Claude.
 
+## Veröffentlichen
+
+Vor jedem Commit `node tools/bump-version.mjs` ausführen: Das versieht alle Spieldateien mit neuen Versionsnummern
+(Import-Map in `index.html`), damit Browser sofort die neue Version laden.
+
 ## Neue Funktionen freigeben
 
 Neue Funktionen stehen in `js/config.js` → `FEATURES`. In der Demo (`?demo`) sind sie immer aktiv, im echten Spiel
