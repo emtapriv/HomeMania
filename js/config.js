@@ -73,7 +73,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung
 // für das echte Spiel freigeschaltet: dann hier auf true setzen. In der Demo sind immer alle an.
 export const FEATURES = {
-  mapGustav: false,  // Post-Rentier Gustav mit Helm fliegt über die Karte und wirft Pakete ab
+  mapGustav: true,   // Post-Rentier Gustav mit Helm fliegt über die Karte und wirft Pakete ab
   expressPost: true, // alle Pakete kommen am nächsten Morgen an (statt eins pro Tag) + Eilmeldung „Rentier im Adressier-O-Mat“
 };
 
