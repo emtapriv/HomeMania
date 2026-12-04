@@ -114,6 +114,7 @@ export const NEWS = [
   {
     id: 'raetsel',
     feature: 'designerGuess',
+    fromDay: 5, // im echten Spiel erst ab dem 5. Dezember (wie das Rätsel selbst)
     button: 'Ich ermittle! 🔍',
     title: '🕵️ Amtliche Mitteilung der Detektiv-Abteilung',
     html: `

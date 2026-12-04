@@ -904,7 +904,8 @@ function feature(name) { return app.store?.mode === 'demo' || !!FEATURES?.[name]
 
 function afterBriefing() {
   if (!myProfile()?.traits) return openProfile(true);
-  const news = NEWS.find(n => feature(n.feature) && !myProfile()?.['news_' + n.id]);
+  const news = NEWS.find(n => feature(n.feature) && !myProfile()?.['news_' + n.id]
+    && (app.store.mode === 'demo' || !n.fromDay || app.calendarDay >= n.fromDay));
   if (news) return openSheet(`<div class="news">${news.html.replace(/^/, `<h2>${news.title}</h2>`)}<div class="brief-actions"><span></span><button class="btn" data-act="newsDone" data-id="${news.id}">${news.button || 'Weiter'}</button></div></div>`, 'news:' + news.id);
   maybeShowBerufung();
 }
