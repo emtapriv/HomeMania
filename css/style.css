@@ -580,3 +580,59 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .map-svg .pin-riddle { transform-box: fill-box; transform-origin: center; animation: riddlePulse 1.4s ease-in-out infinite; }
 @keyframes riddlePulse { 50% { transform: scale(1.2); } }
 .riddle-list { display: grid; gap: 8px; margin: 12px 0; }
+
+/* Tag 5 · Zuhause am See */
+.d05-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: d05spin 40s linear infinite; }
+@keyframes d05spin { to { transform: rotate(360deg); } }
+.d05-drift2 { animation: d04drift 18s ease-in-out infinite alternate-reverse; }
+.d05-gull { animation: d05gull 7s ease-in-out infinite alternate; }
+@keyframes d05gull { from { transform: translate(-30px, 6px); } to { transform: translate(40px, -10px); } }
+.d05-fly { animation: d05fly 22s linear infinite; }
+@keyframes d05fly { from { transform: translate(-180px, 190px); } to { transform: translate(1800px, 110px); } }
+.d05-flybob { transform-box: fill-box; transform-origin: 50% 50%; animation: d05flybob 1.6s ease-in-out infinite alternate; }
+@keyframes d05flybob { from { transform: translateY(-8px) rotate(-3deg); } to { transform: translateY(8px) rotate(3deg); } }
+.d05-scarf { animation: d04swish 0.5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 100% 0; }
+.d05-zep { animation: d05zep 30s ease-in-out infinite alternate; }
+@keyframes d05zep { from { transform: translateX(-60px); } to { transform: translateX(120px); } }
+.d05-ship { animation: d05ship 26s ease-in-out infinite alternate; }
+@keyframes d05ship { from { transform: translateX(-80px); } to { transform: translateX(140px); } }
+.d05-flag { transform-box: fill-box; transform-origin: 0 50%; animation: d05flag 1s ease-in-out infinite alternate; }
+@keyframes d05flag { from { transform: skewY(-6deg) scaleX(.92); } to { transform: skewY(6deg) scaleX(1); } }
+.d05-reed { animation: d04wave 4s ease-in-out infinite alternate; }
+.d05-palm { transform-box: fill-box; transform-origin: 50% 70%; animation: rock 3s ease-in-out infinite alternate; }
+.d05-awning { transform-box: fill-box; transform-origin: 50% 0; animation: d05awning 4.5s ease-in-out infinite; }
+@keyframes d05awning { 0%, 10% { transform: scaleY(.12); } 40%, 60% { transform: scaleY(1); } 90%, 100% { transform: scaleY(.12); } }
+.d05-ghost { transform-box: fill-box; animation: d05ghost 4.5s ease-in-out infinite; }
+@keyframes d05ghost { 0%, 30% { opacity: 0; } 45%, 60% { opacity: 1; transform: translateY(4px); } 75%, 100% { opacity: 0; } }
+.d05-sway { transform-box: fill-box; transform-origin: 50% 0; animation: rock 2.4s ease-in-out infinite alternate; }
+.d05-tilt { transform-box: fill-box; transform-origin: 50% 100%; animation: rock 4s ease-in-out infinite alternate; }
+.d05-peck { transform-box: fill-box; transform-origin: 30% 100%; animation: d05peck 2.2s ease-in-out infinite; }
+@keyframes d05peck { 0%, 60%, 100% { transform: rotate(0); } 70%, 80% { transform: rotate(24deg); } 75% { transform: rotate(18deg); } }
+.d05-wag { transform-box: fill-box; transform-origin: 0% 100%; animation: d05wag .35s ease-in-out infinite alternate; }
+@keyframes d05wag { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+.d05-dog { transform-box: fill-box; transform-origin: 50% 100%; animation: d05hop 1.4s ease-in-out infinite; }
+@keyframes d05hop { 0%, 50%, 100% { transform: translateY(0); } 25% { transform: translateY(-16px) rotate(-4deg); } }
+.spot.open .d05-dog { animation: d05dig .25s ease-in-out 8; }
+@keyframes d05dig { 50% { transform: translate(-10px, 6px) rotate(8deg); } }
+.d05-dirtfly { opacity: 0; transform-box: fill-box; }
+.spot.open .d05-dirtfly { animation: d05dirt .5s ease-out 4; }
+@keyframes d05dirt { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(40px, -40px); } }
+.mover-d05dirt { transform-origin: 50% 100%; }
+.spot.open .mover-d05dirt { transform: translateX(-40px) scale(1.2, .7); }
+.mover-d05flap { transform-origin: 0% 100%; }
+.spot.open .mover-d05flap { transform: rotate(-70deg); }
+.mover-d05lid { transform-origin: 0% 100%; }
+.spot.open .mover-d05lid { transform: rotate(-40deg) translateY(-6px); }
+.mover-d05melon { transform-origin: 50% 50%; transition-duration: .9s; transition-timing-function: cubic-bezier(.5, 0, .7, 1.4); }
+.spot.open .mover-d05melon { transform: translate(-50px, 82px) rotate(-140deg); }
+.spot.open .mover-d05logs { transform: translate(30px, -10px) rotate(14deg); }
+.mover-d05trunks { transform-origin: 50% 0; }
+.spot.open .mover-d05trunks { transform: rotate(-150deg); }
+.mover-d05canoe { transform-origin: 100% 100%; }
+.spot.open .mover-d05canoe { transform: rotate(32deg) translateX(10px); }
+.d05-melt { animation: d05melt var(--t, 9s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d05melt { 0% { transform: translate(0, 0); opacity: 1; } 45% { opacity: 1; } 60% { transform: translate(var(--x, 0), 420px); opacity: 0; } 100% { transform: translate(var(--x, 0), 420px); opacity: 0; } }
+.d05-butterfly { animation: d05bfly 6s ease-in-out infinite alternate; }
+@keyframes d05bfly { 0% { transform: translate(0, 0); } 50% { transform: translate(40px, -30px); } 100% { transform: translate(-20px, -10px); } }
+.d05-flap { transform-box: fill-box; transform-origin: 50% 50%; animation: d05flap .2s ease-in-out infinite alternate; }
+@keyframes d05flap { to { transform: scaleX(.3); } }

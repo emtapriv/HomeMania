@@ -70,6 +70,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
   2: { name: 'Arbon', lat: 47.5161, lon: 9.4334, offset: [90, -40] },
   3: { name: 'St. Gallen', lat: 47.4245, lon: 9.3767, offset: [-110, 40] },
   4: { name: 'Bodensee', lat: 47.61, lon: 9.36 },
+  5: { name: 'Luxburg (Egnach)', lat: 47.548, lon: 9.392, offset: [-130, 20] },
 }).map(([day, s]) => [day, { ...s, day: Number(day) }]));
 
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung

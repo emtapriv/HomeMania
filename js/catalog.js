@@ -119,6 +119,10 @@ export const GIFTS = [
   { id: 'hausschuhe', icon: '🥿', name: 'Rentier-Hausschuhe', tags: ['sofa'] },
   { id: 'schlitten', icon: '🛷', name: 'Holzschlitten mit Lammfell', tags: ['schnee'] },
   { id: 'schneekugel', icon: '🔮', name: 'Schneekugel mit Wichteldorf', tags: ['schnee', 'kreativ'] },
+  // Ergänzt für Türchen 5
+  { id: 'gummiboot', icon: '🛶', name: 'Aufblasbares Gummiboot mit Paddeln', tags: ['meer', 'sport'] },
+  { id: 'vogelpfeife', icon: '🐦', name: 'Zwitschernde Wasserpfeife aus Ton (Vogelstimmen-Flöte)', tags: ['musik', 'natur'] },
+  { id: 'hundespielzeug', icon: '🐕', name: 'Quietsch-Hühnchen fürs Hundeglück', tags: ['natur'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));
