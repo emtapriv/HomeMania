@@ -219,6 +219,7 @@ function onClick(e) {
   else if (a === 'door') openDoor(Number(act.dataset.day));
   else if (a === 'hint') showHint();
   else if (a === 'guessOpen') startGuess(app.roomDay);
+  else if (a === 'riddleGo') { closeSheet(); openDoor(Number(act.dataset.day)); }
   else if (a === 'guessClose') { $('#guessStage').innerHTML = ''; }
   else if (a === 'guessPick') pickGuess(Number(act.dataset.day), act.dataset.pick);
   else if (a === 'brief') showBriefing(Number(act.dataset.i));
@@ -265,7 +266,7 @@ function pinState(day) {
   if (!open) info = `${day}. Dezember`;
   else if (!room) info = '🔨 im Bau';
   else info = `🎁 ${got}/${gifts.length}${msg ? ' · ✉️' : ''}`;
-  return { open, today: day === app.calendarDay, done: room && got === gifts.length && msg, info };
+  return { open, today: day === app.calendarDay, done: room && got === gifts.length && msg, info, riddle: !!app.pendingRiddles?.has(day) };
 }
 
 function renderCalendar() {
@@ -294,6 +295,37 @@ function renderCalendar() {
   if (center && wrap.scrollWidth > wrap.clientWidth) {
     wrap.scrollLeft = (center[0] / 1600) * wrap.scrollWidth - wrap.clientWidth / 2;
   }
+  refreshRiddles();
+}
+
+// Offene Baumeister-Rätsel (alle Türchen komplett durchsucht, aber noch nicht geraten) – auf der Karte markieren
+// und beim Öffnen des Spiels daran erinnern, bis getippt wurde.
+async function refreshRiddles() {
+  if (!feature('designerGuess')) return;
+  const pending = [];
+  for (let d = WERKSTATT.firstDay; d <= app.calendarDay; d++) {
+    if (!ROOMS[d] || app.state.found.guesses?.[d] || !roomComplete(d)) continue;
+    if (await guessInfo(d)) pending.push(d);
+  }
+  const key = pending.join(',');
+  const changed = key !== [...(app.pendingRiddles || [])].join(',');
+  app.pendingRiddles = new Set(pending);
+  if (changed && app.view === 'calendar') renderCalendar();
+  if (pending.length) setTimeout(maybeRiddleReminder, 1200);
+}
+
+function maybeRiddleReminder() {
+  if (app.riddleReminded || app.view !== 'calendar' || !$('#sheet').hidden || !app.pendingRiddles?.size) return;
+  app.riddleReminded = true;
+  const days = [...app.pendingRiddles];
+  openSheet(`
+    <div class="found">
+      <div class="big-icon pop">🕵️</div>
+      <h2>Offene Ermittlung${days.length > 1 ? 'en' : ''}!</h2>
+      <p>Die Detektiv-Abteilung wartet noch auf deinen Tipp: Wer hat ${days.length > 1 ? 'diese Türchen' : 'dieses Türchen'} gebaut? Richtig geraten gibt <b>+${GAME.guessPoints} 👻</b>.</p>
+      <div class="riddle-list">${days.map(d => `<button class="btn" data-act="riddleGo" data-day="${d}">🔍 Türchen ${d}${STATIONS[d] ? ' · ' + esc(STATIONS[d].name) : ''}</button>`).join('')}</div>
+      <button class="btn ghost dark" data-act="close">Später</button>
+    </div>`, 'riddles');
 }
 
 function openDoor(day) {
@@ -306,6 +338,7 @@ function openDoor(day) {
 // ───────────────────────── Tagesraum ─────────────────────────
 function renderRoom() {
   const room = ROOMS[app.roomDay];
+  app.autoGuessed.delete(app.roomDay); // offenes Rätsel bei jedem Betreten erneut zeigen
   $('#main').innerHTML = `
     <section class="room">
       <div class="room-head">
@@ -560,7 +593,7 @@ function openSheet(html, panel = null) {
   $('#sheet').hidden = false;
   $('#sheet .sheet-card').scrollTop = 0;
 }
-function closeSheet() { $('#sheet').hidden = true; app.panel = null; setTimeout(maybeAutoGuess, 350); }
+function closeSheet() { $('#sheet').hidden = true; app.panel = null; setTimeout(maybeAutoGuess, 350); setTimeout(maybeRiddleReminder, 1200); }
 
 function sendsToday() { return app.state.sends.filter(s => s.sentDay === app.calendarDay).length; }
 

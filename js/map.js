@@ -88,7 +88,7 @@ function pin(st, state) {
   const [dx, dy] = st.offset || [0, 0];
   const x = tx + dx, y = ty + dy;
   const leader = dx || dy ? `<line x1="${tx}" y1="${ty}" x2="${x}" y2="${y}" stroke="#7a1420" stroke-width="2.5" stroke-dasharray="4 4" /><circle cx="${tx}" cy="${ty}" r="6" fill="#7a1420" stroke="#fff" stroke-width="2" />` : '';
-  const cls = ['pin', state.open ? 'open' : 'locked', state.today ? 'today' : '', state.done ? 'done' : ''].join(' ');
+  const cls = ['pin', state.open ? 'open' : 'locked', state.today ? 'today' : '', state.done ? 'done' : '', state.riddle ? 'riddle' : ''].join(' ');
   const color = state.open ? '#c8102e' : '#6b7a90';
   return `${leader}
   <g class="${cls}" data-act="door" data-day="${st.day}" transform="translate(${x} ${y})" role="button" aria-label="Türchen ${st.day}: ${st.name}">
@@ -102,6 +102,7 @@ function pin(st, state) {
       <text x="0" y="-9" text-anchor="middle" class="pin-num">${st.day}</text>
       ${!state.open ? '<text x="20" y="-52" font-size="18">🔒</text>' : ''}
       ${state.done ? '<text x="16" y="-52" font-size="20">⭐</text>' : ''}
+      ${state.riddle ? '<g class="pin-riddle"><circle cx="-30" cy="-60" r="17" fill="#ffd34d" stroke="#7a1420" stroke-width="3" /><text x="-30" y="-53" text-anchor="middle" font-size="18">🕵️</text></g>' : ''}
     </g>
     <text x="0" y="30" text-anchor="middle" class="pin-label">${st.name}</text>
     ${state.info ? `<text x="0" y="50" text-anchor="middle" class="pin-info">${state.info}</text>` : ''}
