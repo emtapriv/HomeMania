@@ -74,6 +74,11 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
 `tools/bot.mjs` stellt die Spielknöpfe bereit (status, search, open, send, profile), mit denen eine geplante
 Claude-Aufgabe abwesende Mitspieler spielt. Das Werkzeug entscheidet nichts selbst – die Entscheidungen trifft Claude.
 
+## Neue Funktionen freigeben
+
+Neue Funktionen stehen in `js/config.js` → `FEATURES`. In der Demo (`?demo`) sind sie immer aktiv, im echten Spiel
+erst, wenn der Schalter auf `true` steht („Go“ der Spielleitung).
+
 ## Anpassen
 
 | Was | Wo |

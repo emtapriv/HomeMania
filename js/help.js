@@ -71,7 +71,7 @@ const H = {
   post: {
     title: '📬 Der Briefkasten',
     html: `<ul class="steps">
-        <li>Jeden Tag kommt <b>genau ein Paket</b> für dich an – von einem geheimen Wichtel oder, wenn dir niemand etwas geschickt hat, direkt vom Nordpol.</li>
+        <li>{{POST_RULE}}</li>
         <li><b>Auspacken</b>: Passt das Geschenk zu dir, wandert es auf deinen Gabentisch und der Absender bekommt Punkte. Passt es nicht, landet es in deinem Sack zum Weiterverschenken.</li>
         <li><b>Deine verschickten Geschenke</b>: 🛷 unterwegs · 📭 zugestellt · ✔ hat gepasst (+Punkte) · ✘ hat nicht gepasst.</li>
       </ul>`,
@@ -154,6 +154,10 @@ const H = {
   },
 };
 
-export function helpFor(context) {
-  return H[context] || H.calendar;
+export function helpFor(context, { express = false } = {}) {
+  const h = H[context] || H.calendar;
+  const rule = express
+    ? '<b>Express-Post:</b> Jedes Geschenk, das dir jemand schickt, liegt am nächsten Morgen im Briefkasten. Hat dir niemand etwas geschickt, kommt ein Paket direkt vom Nordpol.'
+    : 'Jeden Tag kommt <b>genau ein Paket</b> für dich an – von einem geheimen Wichtel oder, wenn dir niemand etwas geschickt hat, direkt vom Nordpol.';
+  return { ...h, html: h.html.replace('{{POST_RULE}}', rule) };
 }

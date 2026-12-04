@@ -13,14 +13,14 @@ import { pickFittingGift } from './catalog.js';
 
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
-function buildDeliveryPlan(day, queued, profiles) {
-  // queued: [{id, to, sentDay, sentAt, sendId}] → pro Wichtel ein Paket
+function buildDeliveryPlan(day, queued, profiles, express = false) {
+  // queued: [{id, to, sentDay, sentAt, sendId}] → pro Wichtel ein Paket (Express-Post: alle wartenden Pakete)
   const plan = [];
   for (const w of WICHTEL) {
     const mine = queued
       .filter(g => g.owner === w.id && g.sentDay < day)
       .sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
-    if (mine.length) plan.push({ type: 'queued', gift: mine[0], to: w.id });
+    if (mine.length) (express ? mine : mine.slice(0, 1)).forEach(gift => plan.push({ type: 'queued', gift, to: w.id }));
     else plan.push({ type: 'auto', to: w.id, giftId: pickFittingGift(profiles[w.id]) });
   }
   return plan;
@@ -100,13 +100,13 @@ class LocalStore {
     }
     this.save(db);
   }
-  async runDeliveries(today) {
+  async runDeliveries(today, { express = false } = {}) {
     const db = this.load();
     let changed = false;
     for (let d = 1; d <= today; d++) {
       if (db.deliveries['day-' + d]?.done) continue;
       const queued = Object.entries(db.gifts).filter(([, g]) => g.status === 'queued').map(([id, g]) => ({ id, ...g }));
-      for (const p of buildDeliveryPlan(d, queued, db.wichtel)) {
+      for (const p of buildDeliveryPlan(d, queued, db.wichtel, express)) {
         if (p.type === 'queued') {
           Object.assign(db.gifts[p.gift.id], { status: 'delivered', deliveredDay: d });
           if (db.sends[p.gift.sendId]) db.sends[p.gift.sendId].deliveredDay = d;
@@ -116,6 +116,16 @@ class LocalStore {
       }
       db.deliveries['day-' + d] = { done: true, at: Date.now() };
       changed = true;
+    }
+    if (express) {
+      // Rückstau auflösen: alles, was vor heute verschickt wurde, liegt spätestens jetzt im Briefkasten
+      for (const [id, g] of Object.entries(db.gifts)) {
+        if (g.status === 'queued' && g.sentDay < today) {
+          Object.assign(g, { status: 'delivered', deliveredDay: today });
+          if (db.sends[g.sendId]) db.sends[g.sendId].deliveredDay = today;
+          changed = true;
+        }
+      }
     }
     if (changed) this.save(db);
   }
@@ -286,7 +296,7 @@ class FirebaseStore {
     await setDoc(doc(this.db, 'designs', String(day)), { ...data, day, by: me, updatedAt: Date.now(), status: 'eingereicht' }, { merge: true });
   }
 
-  async runDeliveries(today) {
+  async runDeliveries(today, { express = false } = {}) {
     const { doc, collection, getDocs, query, where, runTransaction, writeBatch } = this.fs;
     let snap;
     try { snap = await getDocs(collection(this.db, 'deliveries')); } catch (e) {
@@ -310,7 +320,7 @@ class FirebaseStore {
       const queued = qs.docs.map(x => ({ id: x.id, ...x.data() }));
       const profiles = Object.fromEntries(ps.docs.map(x => [x.id, x.data()]));
       const batch = writeBatch(this.db);
-      for (const p of buildDeliveryPlan(d, queued, profiles)) {
+      for (const p of buildDeliveryPlan(d, queued, profiles, express)) {
         if (p.type === 'queued') {
           batch.update(doc(this.db, 'gifts', p.gift.id), { status: 'delivered', deliveredDay: d });
           if (p.gift.sendId) batch.update(doc(this.db, 'sends', p.gift.sendId), { deliveredDay: d });
@@ -322,6 +332,19 @@ class FirebaseStore {
       }
       batch.set(lockRef, { done: true, claimedAt: Date.now() });
       await batch.commit();
+    }
+    if (express) {
+      // Rückstau auflösen: alles, was vor heute verschickt wurde, liegt spätestens jetzt im Briefkasten
+      const qs = await getDocs(query(collection(this.db, 'gifts'), where('status', '==', 'queued')));
+      const late = qs.docs.filter(x => x.data().sentDay < today);
+      if (late.length) {
+        const batch = writeBatch(this.db);
+        for (const x of late) {
+          batch.update(x.ref, { status: 'delivered', deliveredDay: today });
+          if (x.data().sendId) batch.update(doc(this.db, 'sends', x.data().sendId), { deliveredDay: today });
+        }
+        await batch.commit();
+      }
     }
   }
 }

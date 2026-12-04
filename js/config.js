@@ -70,6 +70,12 @@ export const STATIONS = Object.fromEntries(Object.entries({
   4: { name: 'Bodensee', lat: 47.61, lon: 9.36 },
 }).map(([day, s]) => [day, { ...s, day: Number(day) }]));
 
+// Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung
+// für das echte Spiel freigeschaltet: dann hier auf true setzen. In der Demo sind immer alle an.
+export const FEATURES = {
+  expressPost: false, // alle Pakete kommen am nächsten Morgen an (statt eins pro Tag) + Eilmeldung „Rentier im Adressier-O-Mat“
+};
+
 // Steckbrief-Eigenschaften, die jeder Spieler selbst festlegt.
 // 4 Eigenschaften × 6 Wichtel = 24 Briefe (01.–24. Dezember)
 export const TRAITS = [

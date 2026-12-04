@@ -1,9 +1,10 @@
-import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, designerFor, revealFor } from './config.js';
+import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, FEATURES, designerFor, revealFor } from './config.js';
+import { NEWS } from './news.js';
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 // Raumliste wird beim Start frisch geladen (ohne Browser-Zwischenspeicher), damit neue Türchen sofort erscheinen.
 let ROOMS = {};
-import { createStore, sendTestDesign } from './store.js?v=21';
+import { createStore, sendTestDesign } from './store.js?v=22';
 import { gnomeSvg } from './avatar.js';
 import { BRIEFING, helpFor } from './help.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
@@ -123,7 +124,7 @@ async function start() {
   app.store.touch(app.me, { lastSeen: Date.now(), ...(app.key ? { linkTag: app.key.slice(-3) } : {}) }).catch(e => console.warn('touch', e));
   setLoading('📬 Die Wichtel-Post wird sortiert …');
   try {
-    await Promise.race([app.store.runDeliveries(app.deliveryDay), sleep(12000).then(() => { throw new Error('Zeitüberschreitung'); })]);
+    await Promise.race([app.store.runDeliveries(app.deliveryDay, { express: feature('expressPost') }), sleep(12000).then(() => { throw new Error('Zeitüberschreitung'); })]);
   } catch (e) {
     console.warn('Post-Verteilung:', e);
     if (/permission|PERMISSION|not.?found|NOT_FOUND|does not exist/i.test(e.code + ' ' + e.message)) return showError(e);
@@ -206,18 +207,19 @@ function onClick(e) {
   }
   const act = e.target.closest('[data-act]');
   if (!act) {
-    if (e.target.id === 'sheet') { if (app.panel === 'briefing') finishBriefing(); else closeSheet(); }
+    if (e.target.id === 'sheet') { if (app.panel === 'briefing') finishBriefing(); else if (app.panel?.startsWith('news:')) finishNews(app.panel.slice(5)); else closeSheet(); }
     return;
   }
   e.preventDefault();
   const a = act.dataset.act;
-  if (a === 'close') { if (app.panel === 'briefing') finishBriefing(); else closeSheet(); }
+  if (a === 'close') { if (app.panel === 'briefing') finishBriefing(); else if (app.panel?.startsWith('news:')) finishNews(app.panel.slice(5)); else closeSheet(); }
   else if (a === 'switch') { localStorage.removeItem('wichtel-demo-me'); unsub?.(); renderLogin(); }
   else if (a === 'reset') { if (confirm('Alle Demo-Daten löschen?')) { app.store.reset(); location.reload(); } }
   else if (a === 'door') openDoor(Number(act.dataset.day));
   else if (a === 'hint') showHint();
   else if (a === 'brief') showBriefing(Number(act.dataset.i));
   else if (a === 'briefDone') finishBriefing();
+  else if (a === 'newsDone') finishNews(act.dataset.id, true);
   else if (a === 'helpBack') helpBack();
   else if (a === 'prologue') playPrologue(ROOMS[app.roomDay]);
   else if (a === 'send') openSend(act.dataset.id);
@@ -522,7 +524,7 @@ function panelPost() {
   const sends = app.state.sends.slice().sort((a, b) => b.sentAt - a.sentAt);
   return `
     <h2>📬 Dein Briefkasten</h2>
-    <p class="muted">Jeden Morgen bringt die Wichtel-Post genau ein Paket. Hat dir niemand etwas geschickt, packt der Nordpol selbst eins für dich.</p>
+    <p class="muted">${feature('expressPost') ? 'Express-Post: Jedes Geschenk, das dir jemand schickt, liegt am nächsten Morgen hier. Hat dir niemand etwas geschickt, packt der Nordpol selbst eins für dich.' : 'Jeden Morgen bringt die Wichtel-Post genau ein Paket. Hat dir niemand etwas geschickt, packt der Nordpol selbst eins für dich.'}</p>
     ${mail.length ? `<div class="parcels">${mail.map(g => `
       <button class="parcel" data-act="unwrap" data-id="${g.id}">
         <span class="parcel-box">🎁</span>
@@ -774,9 +776,21 @@ async function openDesignForm(day) {
 }
 
 // ───────────────────────── Willkommens-Briefing & Hilfe ─────────────────────────
+// Funktionen sind in der Demo immer an, im echten Spiel erst nach Freigabe (FEATURES in config.js)
+function feature(name) { return app.store?.mode === 'demo' || !!FEATURES?.[name]; }
+
 function afterBriefing() {
-  if (!myProfile()?.traits) openProfile(true);
-  else maybeShowBerufung();
+  if (!myProfile()?.traits) return openProfile(true);
+  const news = NEWS.find(n => feature(n.feature) && !myProfile()?.['news_' + n.id]);
+  if (news) return openSheet(`<div class="news">${news.html.replace(/^/, `<h2>${news.title}</h2>`)}<div class="brief-actions"><span></span><button class="btn" data-act="newsDone" data-id="${news.id}">Zum Briefkasten 📬</button></div></div>`, 'news:' + news.id);
+  maybeShowBerufung();
+}
+
+function finishNews(id, goToPost) {
+  app.store.touch(app.me, { ['news_' + id]: true }).catch(e => console.warn('news', e));
+  if (app.state?.profiles) app.state.profiles[app.me] = { ...myProfile(), ['news_' + id]: true };
+  closeSheet();
+  if (goToPost) openPanel('post'); else afterBriefing();
 }
 
 function showBriefing(i) {
@@ -812,7 +826,7 @@ function openHelp() {
   const ctx = app.panel === 'help' ? app.helpFrom : (app.panel || (app.view === 'room' ? 'room' : 'calendar'));
   if (app.panel === 'briefing') return;
   app.helpFrom = ctx;
-  const h = helpFor(ctx);
+  const h = helpFor(ctx, { express: feature('expressPost') });
   openSheet(`
     <div class="help">
       <h2>❓ ${h.title}</h2>

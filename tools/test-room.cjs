@@ -69,7 +69,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
     })));
     await page.goto(base.replace('testwichtel', 'tannenzapf'));
     await page.waitForTimeout(1000);
-    if (await page.$('#sheet:not([hidden])')) await page.click('#sheet .close');
+    for (let i = 0; i < 4 && await page.$('#sheet:not([hidden])'); i++) { await page.click('#sheet .close'); await page.waitForTimeout(300); }
     await page.click(`[data-day="${day}"]`, { force: true });
     await page.waitForTimeout(1000);
     if (info.hasPrologue) {
@@ -114,7 +114,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
     mobile.on('pageerror', e => errors.push('mobil: ' + e.message));
     await mobile.goto(base.replace('testwichtel', 'tannenzapf'));
     await mobile.waitForTimeout(800);
-    if (await mobile.$('#sheet:not([hidden])')) await mobile.click('#sheet .close');
+    for (let i = 0; i < 4 && await mobile.$('#sheet:not([hidden])'); i++) { await mobile.click('#sheet .close'); await mobile.waitForTimeout(300); }
     await mobile.click(`[data-day="${day}"]`, { force: true });
     await mobile.waitForTimeout(800);
     if (await mobile.$('.prologue-skip')) { await mobile.click('.prologue-skip'); await mobile.waitForTimeout(900); }

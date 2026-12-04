@@ -17,7 +17,8 @@ import { getDoc, listDocs, patchDoc, commit, autoId } from './fsrest.mjs';
 
 const root = new URL('../', import.meta.url);
 const load = rel => import('data:text/javascript,' + encodeURIComponent(readFileSync(new URL(rel, root), 'utf8')));
-const { GAME, WICHTEL, TRAITS, WERKSTATT, revealFor, designerFor } = await load('js/config.js');
+const { GAME, WICHTEL, TRAITS, WERKSTATT, FEATURES, revealFor, designerFor } = await load('js/config.js');
+const EXPRESS = !!FEATURES?.expressPost;
 const { GIFT_BY_ID, giftMatches, pickFittingGift, CATEGORY_BY_ID } = await load('js/catalog.js');
 const W = Object.fromEntries(WICHTEL.map(w => [w.id, w]));
 
@@ -57,14 +58,23 @@ async function runDeliveries() {
     for (const w of WICHTEL) {
       const mine = queued.filter(g => g.owner === w.id && g.sentDay < d).sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
       if (mine.length) {
-        writes.push({ update: ['gifts/' + mine[0].id, { status: 'delivered', deliveredDay: d }] });
-        if (mine[0].sendId) writes.push({ update: ['sends/' + mine[0].sendId, { deliveredDay: d }] });
+        for (const g of EXPRESS ? mine : mine.slice(0, 1)) {
+          writes.push({ update: ['gifts/' + g.id, { status: 'delivered', deliveredDay: d }] });
+          if (g.sendId) writes.push({ update: ['sends/' + g.sendId, { deliveredDay: d }] });
+        }
       } else {
         writes.push({ set: ['gifts/' + autoId(), { giftId: pickFittingGift(profiles[w.id]), owner: w.id, status: 'delivered', auto: true, from: 'nordpol', deliveredDay: d, createdAt: Date.now() }] });
       }
     }
     writes.push({ set: ['deliveries/day-' + d, { done: true, claimedAt: Date.now() }] });
     await commit(writes);
+  }
+  if (EXPRESS) {
+    const late = Object.entries(await listDocs('gifts')).filter(([, g]) => g.status === 'queued' && g.sentDay < deliveryDay);
+    if (late.length) await commit(late.flatMap(([id, g]) => [
+      { update: ['gifts/' + id, { status: 'delivered', deliveredDay: deliveryDay }] },
+      ...(g.sendId ? [{ update: ['sends/' + g.sendId, { deliveredDay: deliveryDay }] }] : []),
+    ]));
   }
 }
 
