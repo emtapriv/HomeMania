@@ -108,7 +108,70 @@ function pin(st, state) {
   </g>`;
 }
 
-export function buildMap({ today, pinState, meGnome }) {
+// ── Post-Rentier Gustav (mit Helm) fliegt über die Karte und wirft Pakete ab ──
+const GUS_PATH = 'M80 150 C 400 40, 800 220, 1520 110 C 1560 300, 1000 380, 500 330 C 240 310, 40 300, 80 150Z';
+const GUS_DUR = 26; // Sekunden pro Runde
+
+function gustav() {
+  return `
+  <g class="gustav">
+    <g class="gus-flip">
+      <!-- Fahrtwind -->
+      <path class="gus-wind" d="M-96 -14 h-40 M-92 0 h-56 M-98 14 h-36" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7" />
+      <!-- Schal -->
+      <path class="gus-scarf" d="M28 -10 C 0 -14, -30 -6, -60 -16 l 4 10 C -28 2, 0 -4, 26 0Z" fill="#c8102e" />
+      <!-- Postsack -->
+      <g transform="translate(-30 -26)">
+        <path d="M-24 4 C -30 -20, -10 -34, 4 -32 C 20 -30, 26 -14, 20 4Z" fill="#c9a36a" stroke="#8a6a3a" stroke-width="2" />
+        <rect x="-10" y="-40" width="18" height="14" rx="2" fill="#ffcc00" stroke="#c9a200" /><path d="M-1 -40 v14" stroke="#c8102e" stroke-width="3" />
+        <rect x="6" y="-36" width="14" height="12" rx="2" fill="#2b6cb0" /><path d="M13 -36 v12" stroke="#fff" stroke-width="2" />
+        <text x="-2" y="-6" text-anchor="middle" font-size="9" font-weight="900" fill="#6b4a2a" font-family="Nunito, sans-serif">POST</text>
+      </g>
+      <!-- Beine im Galopp -->
+      <g stroke="#6b4423" stroke-width="7" stroke-linecap="round">
+        <path class="gus-leg l1" d="M-28 14 l-14 22" /><path class="gus-leg l2" d="M-14 16 l-6 24" />
+        <path class="gus-leg l3" d="M18 16 l10 22" /><path class="gus-leg l4" d="M30 12 l18 18" />
+      </g>
+      <!-- Körper -->
+      <ellipse cx="0" cy="0" rx="48" ry="21" fill="#8a5a2b" />
+      <ellipse cx="4" cy="8" rx="30" ry="10" fill="#a87442" />
+      <path d="M-46 -6 q -14 -10 -8 -22 q 10 10 10 20z" fill="#f4ead4" />
+      <!-- Hals & Kopf -->
+      <path d="M36 -8 C 46 -22, 52 -30, 58 -36" stroke="#8a5a2b" stroke-width="18" stroke-linecap="round" />
+      <ellipse cx="64" cy="-40" rx="18" ry="13" fill="#8a5a2b" />
+      <ellipse cx="80" cy="-36" rx="9" ry="7" fill="#a87442" /><circle cx="87" cy="-37" r="4.5" fill="#2a1a10" />
+      <circle cx="66" cy="-44" r="3" fill="#111" /><circle cx="67" cy="-45" r="1" fill="#fff" />
+      <ellipse cx="52" cy="-42" rx="4" ry="9" fill="#8a5a2b" transform="rotate(-40 52 -42)" />
+      <!-- Geweih durch den Helm -->
+      <g stroke="#8a5a2b" stroke-width="4.5" stroke-linecap="round" fill="none">
+        <path d="M58 -54 C 54 -70, 46 -76, 38 -82 M52 -68 l-12 -2 M56 -64 l2 -14" />
+        <path d="M70 -54 C 76 -70, 84 -76, 92 -82 M78 -68 l12 -2 M74 -64 l-2 -14" />
+      </g>
+      <!-- Helm -->
+      <path d="M48 -48 C 48 -66, 80 -66, 80 -48Z" fill="#ffcc00" stroke="#c9a200" stroke-width="2" />
+      <rect x="46" y="-50" width="36" height="5" rx="2" fill="#c9a200" />
+      <path d="M52 -58 h24" stroke="#c8102e" stroke-width="3" />
+      <path d="M50 -46 q 4 10 14 10" stroke="#333" stroke-width="1.5" fill="none" />
+      <circle cx="64" cy="-60" r="2.5" fill="#fff" class="twinkle" />
+    </g>
+    <animateMotion dur="${GUS_DUR}s" repeatCount="indefinite" rotate="0" path="${GUS_PATH}" />
+  </g>`;
+}
+
+function parcelDrops(stations) {
+  // Je Station ein Fallschirm-Paket, ungefähr dann, wenn Gustav vorbeifliegt
+  return stations.map((st, i) => {
+    const [px, py] = P(st.lon, st.lat).map((v, k) => v + (st.offset?.[k] || 0));
+    const delay = ((px - 80) / 1440) * (GUS_DUR * 0.47) + (i % 2) * GUS_DUR * 0.5;
+    return `<g transform="translate(${px} ${py - 100})"><g class="gus-drop" style="animation-delay:${delay.toFixed(1)}s">
+      <path d="M-16 -18 A 16 13 0 0 1 16 -18Z" fill="#fff" stroke="#c8102e" stroke-width="2" /><path d="M-16 -18 A 16 13 0 0 1 0 -31 A 16 13 0 0 1 0 -18Z" fill="#c8102e" />
+      <path d="M-15 -18 L-6 -2 M15 -18 L6 -2 M0 -18 V -2" stroke="#666" stroke-width="1" />
+      <rect x="-8" y="-3" width="16" height="13" rx="2" fill="#ffcc00" stroke="#c9a200" /><path d="M0 -3 v13" stroke="#c8102e" stroke-width="2.5" />
+    </g></g>`;
+  }).join('');
+}
+
+export function buildMap({ today, pinState, meGnome, gustav: withGustav = false }) {
   const stations = Object.values(STATIONS).sort((a, b) => a.day - b.day);
   const pts = stations.map(s => P(s.lon, s.lat));
   // Route zwischen den Stationen
@@ -180,6 +243,7 @@ export function buildMap({ today, pinState, meGnome }) {
     <path d="M0 -38 L8 0 L0 38 L-8 0Z" fill="#7a1420" /><path d="M-38 0 L0 -8 L38 0 L0 8Z" fill="#c7962a" />
     <text y="-48" text-anchor="middle" class="compass">N</text>
   </g>
+  ${withGustav ? parcelDrops(stations.filter(s => s.day <= Math.max(today, 1))) + gustav() : ''}
   ${snowflakes()}
 </svg>`;
 }

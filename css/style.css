@@ -522,3 +522,22 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .news p { line-height: 1.55; }
 .news-blink { animation: twinkle .8s steps(2) infinite; }
 .news-fly { animation: bob 2.2s ease-in-out infinite; transform-box: fill-box; }
+
+/* Post-Rentier Gustav auf der Karte */
+.map-svg .gustav { pointer-events: none; }
+.map-svg .gus-flip { transform-box: fill-box; animation: gusflip 26s steps(1) infinite; }
+@keyframes gusflip { 0%, 46.5% { transform: scaleX(1); } 47%, 100% { transform: scaleX(-1); } }
+.map-svg .gus-leg { transform-box: fill-box; transform-origin: 50% 0; animation: gusleg .5s ease-in-out infinite alternate; }
+.map-svg .gus-leg.l2, .map-svg .gus-leg.l4 { animation-delay: .25s; }
+@keyframes gusleg { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+.map-svg .gus-scarf { transform-box: fill-box; transform-origin: 100% 50%; animation: gusscarf .4s ease-in-out infinite alternate; }
+@keyframes gusscarf { from { transform: skewY(-6deg); } to { transform: skewY(6deg); } }
+.map-svg .gus-wind { animation: twinkle .6s ease-in-out infinite; }
+.map-svg .gus-drop { opacity: 0; transform-box: fill-box; animation: gusdrop 13s ease-in infinite; }
+@keyframes gusdrop {
+  0% { opacity: 0; transform: translateY(-70px) rotate(-8deg); }
+  4% { opacity: 1; }
+  20% { transform: translateY(0) rotate(6deg); opacity: 1; }
+  28% { transform: translateY(14px) rotate(0); opacity: 1; }
+  36%, 100% { opacity: 0; transform: translateY(14px); }
+}

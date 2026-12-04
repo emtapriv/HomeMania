@@ -280,7 +280,7 @@ function renderCalendar() {
     ${countdown}
     <section class="calendar">
       <h1 class="title small">${GAME.title} ${GAME.year}</h1>
-      <div class="map-wrap"><div class="map">${buildMap({ today, pinState, meGnome: gnomeSvg(INCOGNITO, 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div></div>
+      <div class="map-wrap"><div class="map">${buildMap({ today, pinState, gustav: feature('mapGustav'), meGnome: gnomeSvg(INCOGNITO, 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div></div>
       <p class="swipe-hint">↔ Karte seitlich verschieben · Tippe auf ein Häuschen, um das Türchen zu öffnen</p>
       ${secret.length ? `<h3 class="secret-title">Geheime Stationen</h3>
       <div class="secret-days">${secret.map(d => `<button class="secret ${d <= today ? 'open' : ''}" data-act="door" data-day="${d}"><b>${d}</b><span>${d <= today ? '🔨' : '❔'}</span></button>`).join('')}</div>` : ''}
