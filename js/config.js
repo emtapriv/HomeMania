@@ -11,6 +11,8 @@ export const GAME = {
   maxSendsPerDay: 3,          // so viele Geschenke darf jeder Wichtel pro Tag verschicken
   // Tag per URL-Parameter ?tag=N vorspulen (nur zum Testen; im Demo-Modus immer erlaubt)
   allowDayOverride: false,
+  guessPoints: 5,         // Punkte für den richtig erratenen Türchen-Gestalter
+  guessFromDay: 5,        // im echten Spiel erst ab diesem Dezembertag (Demo: immer)
   // Spielleitungs-Übersicht: SHA-256 von 'admin:' + Schlüssel des Spielleiter-Links (verrät nicht, welcher Wichtel es ist)
   // Öffentlicher Absender-Schlüssel für Erinnerungen (Web Push / VAPID), erzeugt mit tools/erinnerungs-schluessel.html.
   // Der private Teil liegt nur als GitHub-Secret VAPID_PRIVATE_KEY.
@@ -73,6 +75,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung
 // für das echte Spiel freigeschaltet: dann hier auf true setzen. In der Demo sind immer alle an.
 export const FEATURES = {
+  designerGuess: false, // Baumeister-Rätsel: nach dem Fund aller Geschenke raten, wer das Türchen gestaltet hat
   mapGustav: true,   // Post-Rentier Gustav mit Helm fliegt über die Karte und wirft Pakete ab
   expressPost: true, // alle Pakete kommen am nächsten Morgen an (statt eins pro Tag) + Eilmeldung „Rentier im Adressier-O-Mat“
 };

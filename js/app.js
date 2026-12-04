@@ -1,5 +1,6 @@
 import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, FEATURES, designerFor, revealFor } from './config.js';
 import { NEWS } from './news.js';
+import { candidatesFor, hintFor } from './guess.js';
 import { buildMap, stationCenter } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 // Raumliste wird beim Start frisch geladen (ohne Browser-Zwischenspeicher), damit neue Türchen sofort erscheinen.
@@ -217,9 +218,12 @@ function onClick(e) {
   else if (a === 'reset') { if (confirm('Alle Demo-Daten löschen?')) { app.store.reset(); location.reload(); } }
   else if (a === 'door') openDoor(Number(act.dataset.day));
   else if (a === 'hint') showHint();
+  else if (a === 'guessOpen') startGuess(app.roomDay);
+  else if (a === 'guessClose') { $('#guessStage').innerHTML = ''; }
+  else if (a === 'guessPick') pickGuess(Number(act.dataset.day), act.dataset.pick);
   else if (a === 'brief') showBriefing(Number(act.dataset.i));
   else if (a === 'briefDone') finishBriefing();
-  else if (a === 'newsDone') finishNews(act.dataset.id, true);
+  else if (a === 'newsDone') finishNews(act.dataset.id, NEWS.find(n => n.id === act.dataset.id)?.goTo === 'post');
   else if (a === 'helpBack') helpBack();
   else if (a === 'prologue') playPrologue(ROOMS[app.roomDay]);
   else if (a === 'send') openSend(act.dataset.id);
@@ -307,10 +311,10 @@ function renderRoom() {
       <div class="room-head">
         <button class="btn ghost" data-nav="calendar">← Kalender</button>
         <div><h2>${app.roomDay}. Dezember · ${esc(room.title)}</h2>${STATIONS[app.roomDay] ? `<div class="room-place">📍 ${esc(STATIONS[app.roomDay].name)}</div>` : ''}<div class="room-progress" id="roomProgress"></div></div>
-        <div class="room-btns">${room.prologue ? '<button class="btn ghost" data-act="prologue" title="Prolog ansehen">🎬</button>' : ''}<button class="btn ghost" data-act="hint">💡 Tipp</button></div>
+        <div class="room-btns"><span id="guessBtn"></span>${room.prologue ? '<button class="btn ghost" data-act="prologue" title="Prolog ansehen">🎬</button>' : ''}<button class="btn ghost" data-act="hint">💡 Tipp</button></div>
       </div>
       <p class="room-intro">${esc(room.intro)}</p>
-      <div class="scene-wrap"><div class="scene">${room.buildSvg()}</div></div>
+      <div class="scene-box"><div class="scene-wrap"><div class="scene">${room.buildSvg()}</div></div><div id="guessStage"></div></div>
       <p class="swipe-hint">↔ Auf dem Handy kannst du die Werkstatt seitlich verschieben</p>
     </section>`;
   const svg = $('.scene-svg');
@@ -369,6 +373,92 @@ function renderRoomState() {
   }
   const msg = f.msgs?.[room.day];
   $('#roomProgress').innerHTML = `🎁 ${got} von ${total} Geschenken · ${msg ? '✉️ Brief gefunden' : '✉️ Brief noch versteckt'}`;
+  updateGuessButton(room.day, got === total && !!msg);
+}
+
+// ───────────────────────── Baumeister-Rätsel ─────────────────────────
+app.designCache = {};
+app.autoGuessed = new Set();
+
+async function guessInfo(day) {
+  if (!feature('designerGuess') || day < WERKSTATT.firstDay || !ROOMS[day]) return null;
+  if (app.store.mode !== 'demo' && app.calendarDay < GAME.guessFromDay) return null;
+  const expected = designerFor(day)?.id;
+  let designer = null;
+  if (app.store.mode === 'demo') designer = expected;
+  else {
+    if (!(day in app.designCache)) app.designCache[day] = await app.store.getDesign(day).catch(() => null);
+    if (app.designCache[day]?.by === expected) designer = expected;
+  }
+  if (!designer || designer === app.me) return null;
+  return { designer };
+}
+
+async function getHints() {
+  if (!('hints' in app.designCache)) app.designCache.hints = await app.store.getDesign('hints').catch(() => null);
+  return app.designCache.hints;
+}
+
+function roomComplete(day) {
+  const room = ROOMS[day], f = app.state.found;
+  return !!room && room.spots.every(s => s.kind === 'decoy' || (s.kind === 'gift' ? f.items?.[`d${day}-${s.id}`] : f.msgs?.[day]));
+}
+
+async function updateGuessButton(day, complete) {
+  const el = $('#guessBtn');
+  if (!el) return;
+  const info = complete ? await guessInfo(day) : null;
+  if (!info || app.roomDay !== day) { el.innerHTML = ''; return; }
+  const g = app.state.found.guesses?.[day];
+  el.innerHTML = g
+    ? `<button class="btn ghost" data-act="guessOpen" title="Baumeister-Rätsel">${g.correct ? '🕵️✅' : '🕵️❌'}</button>`
+    : '<button class="btn ghost guess-pulse" data-act="guessOpen" title="Wer hat dieses Türchen gebaut?">🕵️</button>';
+  if (!g && !app.autoGuessed.has(day) && $('#sheet').hidden) { app.autoGuessed.add(day); setTimeout(() => startGuess(day), 600); }
+}
+
+function maybeAutoGuess() {
+  if (app.view === 'room' && roomComplete(app.roomDay)) updateGuessButton(app.roomDay, true);
+}
+
+async function startGuess(day) {
+  const info = await guessInfo(day);
+  const stage = $('#guessStage');
+  if (!info || !stage || app.roomDay !== day) return;
+  const hints = await getHints();
+  const done = app.state.found.guesses?.[day];
+  const cands = candidatesFor(WICHTEL, app.me, day, info.designer);
+  const poses = ['pose-hop', 'pose-lean', 'pose-spin'];
+  stage.innerHTML = `
+    <div class="guess-stage">
+      <button class="guess-close" data-act="guessClose" aria-label="Schließen">✕</button>
+      <div class="guess-title">🕵️ Wer hat dieses Türchen gebaut?</div>
+      <div class="guess-row">
+        ${cands.map((id, i) => `
+          <div class="guess-col ${poses[i]}" style="--i:${i}">
+            <div class="guess-bubble">„${esc(hintFor(hints, id, day, app.calendarDay, app.me))}“</div>
+            <div class="guess-gnome">${gnomeSvg(W[id], 84)}</div>
+            <div class="guess-name">${esc(W[id].name)}</div>
+            ${done ? (done.pick === id ? `<div class="guess-result ${done.correct ? 'ok' : 'miss'}">${done.correct ? '✔ dein Tipp – richtig!' : '✘ dein Tipp'}</div>` : '')
+                   : `<button class="btn small guess-pick" data-act="guessPick" data-day="${day}" data-pick="${id}" disabled>Der war's!</button>`}
+          </div>`).join('')}
+      </div>
+      ${done ? `<p class="guess-foot">${done.correct ? `Richtig getippt! +${GAME.guessPoints} 👻` : 'Diesmal daneben – die Auflösung gibt es an Weihnachten.'}</p>` : `<p class="guess-foot">Ein Tipp pro Türchen · richtig = +${GAME.guessPoints} 👻 · die Auflösung bleibt bis Weihnachten geheim</p>`}
+    </div>`;
+  if (!done) setTimeout(() => stage.querySelectorAll('.guess-pick').forEach(b => { b.disabled = false; }), 4300);
+}
+
+async function pickGuess(day, pick) {
+  const info = await guessInfo(day);
+  if (!info || app.state.found.guesses?.[day]) return;
+  const correct = pick === info.designer;
+  try {
+    await app.store.saveGuess(app.me, day, pick, correct, GAME.guessPoints);
+  } catch (e) { console.error(e); return toast('Das hat nicht geklappt: ' + (e.code || e.message)); }
+  app.state.found = { ...app.state.found, guesses: { ...(app.state.found.guesses || {}), [day]: { pick, correct } } };
+  const stage = $('#guessStage .guess-stage');
+  stage?.classList.add(correct ? 'is-right' : 'is-wrong');
+  toast(correct ? `🎉 Richtig! ${W[pick].name} hat gebaut. +${GAME.guessPoints} 👻` : `😅 ${W[pick].name} schüttelt den Kopf: „Ich war's nicht!“`);
+  setTimeout(() => startGuess(day), 1600);
 }
 
 const busy = new Set();
@@ -470,7 +560,7 @@ function openSheet(html, panel = null) {
   $('#sheet').hidden = false;
   $('#sheet .sheet-card').scrollTop = 0;
 }
-function closeSheet() { $('#sheet').hidden = true; app.panel = null; }
+function closeSheet() { $('#sheet').hidden = true; app.panel = null; setTimeout(maybeAutoGuess, 350); }
 
 function sendsToday() { return app.state.sends.filter(s => s.sentDay === app.calendarDay).length; }
 
@@ -782,7 +872,7 @@ function feature(name) { return app.store?.mode === 'demo' || !!FEATURES?.[name]
 function afterBriefing() {
   if (!myProfile()?.traits) return openProfile(true);
   const news = NEWS.find(n => feature(n.feature) && !myProfile()?.['news_' + n.id]);
-  if (news) return openSheet(`<div class="news">${news.html.replace(/^/, `<h2>${news.title}</h2>`)}<div class="brief-actions"><span></span><button class="btn" data-act="newsDone" data-id="${news.id}">Zum Briefkasten 📬</button></div></div>`, 'news:' + news.id);
+  if (news) return openSheet(`<div class="news">${news.html.replace(/^/, `<h2>${news.title}</h2>`)}<div class="brief-actions"><span></span><button class="btn" data-act="newsDone" data-id="${news.id}">${news.button || 'Weiter'}</button></div></div>`, 'news:' + news.id);
   maybeShowBerufung();
 }
 

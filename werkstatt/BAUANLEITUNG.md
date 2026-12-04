@@ -118,6 +118,15 @@ git push origin main
 
 Auf den GitHub-Pages-Build warten (`gh api "repos/emtapriv/HomeMania/actions/runs?per_page=1"` → `completed success`).
 
+**Hinweis für das Baumeister-Rätsel** (nur wenn ein gültiger Gestalter-Plan vorlag): Schreibe einen Satz in der
+Ich-Form des Gestalters über seine **Einrichtungs-Vorlieben**, die in diesem Türchen sichtbar werden. Der Hinweis soll
+**leicht bis mittel** sein: kein Ortsname, kein Raumtitel, keine Türchen-Nummer, nichts, was das Türchen eindeutig
+verrät. Beispiele: „Bei mir ist auch im Dezember ein bisschen Sommer.“ · „Ein bisschen Wasser unter den Füßen hat noch
+keinem Raum geschadet.“ Der Hinweis erscheint erst ab dem Folgetag und nie beim eigenen Türchen.
+```bash
+node tools/hints.mjs add <wichtel-id-des-gestalters> $TAG "<hinweis>"
+```
+
 Status für den Gestalter zurückschreiben (er sieht die Notiz in der Adventswerkstatt):
 ```bash
 node tools/firestore.mjs patch designs/$TAG '{"status":"gebaut","builtAt":'"$(date +%s000)"',"note":"Kurze, fröhliche Notiz: was umgesetzt wurde und was angepasst werden musste"}'

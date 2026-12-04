@@ -6,6 +6,7 @@
 //   node tools/bot.mjs search <schlüssel> <tag> <versteck>      → ein Versteck im Raum antippen
 //   node tools/bot.mjs open   <schlüssel> <paket-id>            → ein Paket aus dem Briefkasten auspacken
 //   node tools/bot.mjs send   <schlüssel> <geschenk-id> <empfänger-wichtel-id>   → ein Geschenk verschicken
+//   node tools/bot.mjs guess  <schlüssel> <tag> <wichtel-id>     → Baumeister-Rätsel: Tipp abgeben
 //   node tools/bot.mjs profile <schlüssel> '<traits-json>'      → Steckbrief setzen/ändern
 //        {"beruf":{"cat":"it","text":"…"},"hobby":{…},"genuss":{…},"ort":{…}}
 //
@@ -20,6 +21,40 @@ const load = rel => import('data:text/javascript,' + encodeURIComponent(readFile
 const { GAME, WICHTEL, TRAITS, WERKSTATT, FEATURES, revealFor, designerFor } = await load('js/config.js');
 const EXPRESS = !!FEATURES?.expressPost;
 const { GIFT_BY_ID, giftMatches, pickFittingGift, CATEGORY_BY_ID } = await load('js/catalog.js');
+const { candidatesFor, hintFor } = await load('js/guess.js');
+const GUESS = !!FEATURES?.designerGuess;
+
+// Baumeister-Rätsel: offene Rätsel für vollständig durchsuchte Türchen
+async function openGuesses(me, f) {
+  if (!GUESS || today < GAME.guessFromDay) return [];
+  const hints = await getDoc('designs/hints');
+  const list = [];
+  for (let d = WERKSTATT.firstDay; d <= today; d++) {
+    const r = room(d);
+    if (!r || f.guesses?.[d]) continue;
+    const complete = r.spots.every(s => s.kind === 'decoy' || (s.kind === 'gift' ? f.items?.[`d${d}-${s.id}`] : f.msgs?.[d]));
+    if (!complete) continue;
+    const expected = designerFor(d)?.id;
+    const plan = await getDoc('designs/' + d);
+    if (plan?.by !== expected || expected === me) continue;
+    list.push({ day: d, suspects: candidatesFor(WICHTEL, me, d, expected).map(id => ({ id, hint: hintFor(hints, id, d, today, me) })) });
+  }
+  return list;
+}
+
+async function guess(me, day, pick) {
+  const f = (await getDoc('found/' + me)) || {};
+  const open = (await openGuesses(me, f)).find(g => g.day === day);
+  if (!open) return console.log('Für dieses Türchen gibt es gerade kein offenes Rätsel.');
+  if (!open.suspects.some(s => s.id === pick)) return console.log('Das ist keiner der drei Verdächtigen.');
+  const correct = pick === designerFor(day)?.id;
+  const guesses = { ...(f.guesses || {}), [day]: { pick, correct, at: Date.now() } };
+  await commit([
+    { update: ['found/' + me, { guesses }] },
+    ...(correct ? [{ increment: ['wichtel/' + me, 'points', GAME.guessPoints] }] : []),
+  ]);
+  console.log(correct ? `🎉 Richtig getippt! +${GAME.guessPoints} 👻` : `😅 ${W[pick].name} schüttelt den Kopf: „Ich war's nicht!“`);
+}
 const W = Object.fromEntries(WICHTEL.map(w => [w.id, w]));
 
 const sha = t => createHash('sha256').update(t).digest('hex');
@@ -126,6 +161,12 @@ async function status(key, me) {
     out.push(`  Tag ${d} „${r.title}“ – ${gotG}/${r.spots.filter(s => s.kind === 'gift').length} Geschenke, Brief ${f.msgs?.[d] ? 'gefunden' : 'nicht gefunden'} · Verstecke zum Antippen: ${spots.join(', ')}`);
   }
 
+  const riddles = await openGuesses(me, f);
+  if (riddles.length) {
+    out.push('\n--- Baumeister-Rätsel (wer hat das Türchen gebaut? ein Tipp pro Türchen) ---');
+    for (const r of riddles) out.push(`  Türchen ${r.day}: ${r.suspects.map(s => `${s.id} = ${W[s.id].name} sagt „${s.hint}“`).join(' | ')}`);
+  }
+
   out.push('\n--- Adventswerkstatt ---');
   let any = false;
   for (let d = WERKSTATT.firstDay; d <= 24; d++) {
@@ -203,6 +244,7 @@ if (cmd === 'status') await status(key, me);
 else if (cmd === 'search') await search(me, Number(args[0]), args[1]);
 else if (cmd === 'open') await open(me, args[0]);
 else if (cmd === 'send') await send(me, args[0], args[1]);
+else if (cmd === 'guess') await guess(me, Number(args[0]), args[1]);
 else if (cmd === 'profile') {
   const traits = JSON.parse(args[0]);
   for (const t of TRAITS) if (CATEGORY_BY_ID[traits[t.id]?.cat]?.trait !== t.id) throw new Error(`Ungültige Kategorie für ${t.id}`);

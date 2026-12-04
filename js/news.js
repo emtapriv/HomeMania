@@ -78,15 +78,49 @@ const rentierSvg = `
   <ellipse cx="270" cy="340" rx="30" ry="6" fill="#bfe3ff" opacity=".6" />
 </svg>`;
 
+const lineupSvg = `
+<svg viewBox="0 0 640 330" class="news-art" role="img" aria-label="Drei verdächtige Wichtel stehen vor einer Messlatte">
+  <rect width="640" height="330" rx="18" fill="#2b3a66" />
+  ${[0, 1, 2, 3, 4, 5].map(i => `<line x1="40" y1="${70 + i * 38}" x2="600" y2="${70 + i * 38}" stroke="#ffffff22" stroke-width="2" /><text x="22" y="${75 + i * 38}" font-size="12" fill="#ffffff66" font-family="Nunito, sans-serif">${160 - i * 20}</text>`).join('')}
+  <rect x="0" y="282" width="640" height="48" fill="#1b2547" />
+  <rect x="220" y="18" width="200" height="32" rx="6" fill="#c8102e" /><text x="320" y="40" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" font-family="Nunito, sans-serif">VERDÄCHTIGE</text>
+  ${[[150, '#6b7a90', '1'], [320, '#8a6a4a', '2'], [490, '#4a5568', '3']].map(([x, c, n]) => `
+    <g transform="translate(${x} 0)">
+      <ellipse cx="0" cy="282" rx="52" ry="10" fill="#0004" />
+      <path d="M-46 230 Q -40 120 18 112 Q 46 110 36 128 Q 24 134 34 230Z" fill="${c}" />
+      <circle cx="40" cy="120" r="9" fill="#fff" />
+      <rect x="-52" y="222" width="100" height="18" rx="9" fill="#f7f3ea" />
+      <path d="M-44 238 Q 0 300 44 238 Q 0 256 -44 238Z" fill="#f4efe6" />
+      <ellipse cx="0" cy="246" rx="15" ry="13" fill="#f2a08a" />
+      <rect x="-26" y="262" width="52" height="22" rx="4" fill="#111" /><text x="0" y="279" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" font-family="ui-monospace, monospace">${n}</text>
+      <text x="0" y="96" text-anchor="middle" font-size="34" font-weight="900" fill="#ffd34d" font-family="Nunito, sans-serif">?</text>
+    </g>`).join('')}
+  <g transform="translate(560 220) rotate(-25)"><circle r="30" fill="#bfe3ff55" stroke="#c7962a" stroke-width="8" /><rect x="26" y="-6" width="56" height="14" rx="6" fill="#6b4a2a" /></g>
+</svg>`;
+
 export const NEWS = [
   {
     id: 'rentier',
     feature: 'expressPost',
+    button: 'Zum Briefkasten 📬',
+    goTo: 'post',
     title: '📣 Eilmeldung aus dem Nordpol-Postamt',
     html: `
       ${rentierSvg}
       <p>Rentier <b>Gustav</b> wollte nur kurz am neuen <b>Adressier-O-Mat 3000</b> schnuppern. Dann machte es <i>KNIRSCH</i> – und Gustav steckte mit dem Geweih fest.</p>
       <p>Drei Tage lang wurden Pakete an „Hrmpf?“ und „Muuh!“ adressiert und stapelten sich bis unter die Decke. Erst mit zwei Eimern Schmierseife und viel gutem Zureden haben die Wichtel-Mechaniker Gustav wieder befreit. Ihm geht es gut, er trägt jetzt einen Helm.</p>
       <p><b>Die gute Nachricht:</b> Alle liegengebliebenen Pakete sind zugestellt – schau in deinen Briefkasten 📬. Und ab sofort gilt die <b>Express-Post</b>: <b>Jedes</b> Geschenk, das du verschickst, ist am nächsten Morgen da. Keine Warteschlange mehr!</p>`,
+  },
+  {
+    id: 'raetsel',
+    feature: 'designerGuess',
+    button: 'Ich ermittle! 🔍',
+    title: '🕵️ Amtliche Mitteilung der Detektiv-Abteilung',
+    html: `
+      ${lineupSvg}
+      <p>Oberwichtel Knut Lametta ist empört: Jemand baut heimlich Türchen – und keiner will es gewesen sein! Ab heute ermittelt deshalb die <b>Detektiv-Abteilung des Nordpols</b>.</p>
+      <p><b>So geht's:</b> Hast du in einem Türchen <b>alle Geschenke und den Brief</b> gefunden, treten <b>drei Verdächtige</b> auf. Sie posieren unschuldig und lassen eine kleine Bemerkung über ihre Einrichtungs-Vorlieben fallen. Einer von ihnen hat das Türchen gebaut.</p>
+      <p>Tippe auf den Schuldigen – <b>ein Versuch pro Türchen</b>. Richtig geraten gibt <b>+5 Weihnachtsgeister-Punkte 👻</b>. Die Auflösung bleibt bis Weihnachten unter Verschluss. Und Türchen, die die Zauber-Zimmerei selbst gebaut hat, sind natürlich unverdächtig.</p>
+      <p class="muted">PS: Dein eigenes Türchen musst du nicht erraten. Wir gehen davon aus, dass du weißt, was du getan hast.</p>`,
   },
 ];

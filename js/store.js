@@ -148,6 +148,13 @@ class LocalStore {
   async savePush() { throw new Error('Erinnerungen gibt es nur im echten Spiel, nicht im Demo-Modus.'); }
   async deletePush() {}
   async getDesign(day) { return this.load().designs?.[day] || null; }
+  async saveGuess(me, day, pick, correct, points) {
+    const db = this.load();
+    const f = db.found[me] ||= { items: {}, msgs: {} };
+    (f.guesses ||= {})[day] = { pick, correct, at: Date.now() };
+    if (correct) { const p = db.wichtel[me] ||= { points: 0 }; p.points = (p.points || 0) + points; }
+    this.save(db);
+  }
   async saveDesign(day, me, data) {
     const db = this.load();
     db.designs ||= {};
@@ -283,6 +290,12 @@ class FirebaseStore {
   async deletePush(id) {
     const { doc, deleteDoc } = this.fs;
     await deleteDoc(doc(this.db, 'push', id));
+  }
+
+  async saveGuess(me, day, pick, correct, points) {
+    const { doc, setDoc, increment } = this.fs;
+    await setDoc(doc(this.db, 'found', me), { guesses: { [day]: { pick, correct, at: Date.now() } } }, { merge: true });
+    if (correct) await setDoc(doc(this.db, 'wichtel', me), { points: increment(points) }, { merge: true });
   }
 
   async getDesign(day) {
