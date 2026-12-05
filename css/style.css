@@ -636,3 +636,18 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 @keyframes d05bfly { 0% { transform: translate(0, 0); } 50% { transform: translate(40px, -30px); } 100% { transform: translate(-20px, -10px); } }
 .d05-flap { transform-box: fill-box; transform-origin: 50% 50%; animation: d05flap .2s ease-in-out infinite alternate; }
 @keyframes d05flap { to { transform: scaleX(.3); } }
+
+/* Türchen 6 · Hütte am Hochgrat */
+.d06-sway { transform-box: fill-box; transform-origin: 50% 0; animation: d06sway 4s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d06sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.mover-d06sock { transform-origin: 30% 0%; }
+.spot.open .mover-d06sock { transform: translate(-30px, 6px) rotate(-18deg); }
+.mover-d06photo { transform-box: view-box; }
+.spot.open .mover-d06photo { transform: rotate(14deg); }
+.mover-d06flap { transform-origin: 50% 0%; }
+.spot.open .mover-d06flap { transform: scaleY(-.4) translateY(-30px); }
+.mover-d06camflap { transform-origin: 50% 0%; }
+.spot.open .mover-d06camflap { transform: scaleY(-.5) translateY(-20px); }
+.spot.open .mover-d06logs { transform: translate(-40px, -16px) rotate(-10deg); }
+.spot.open .mover-d06potatoes { transform: translate(28px, -26px) rotate(8deg); }
+.spot.open .mover-d06slippers { transform: translateX(110px); }
