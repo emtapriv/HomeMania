@@ -651,3 +651,36 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d06logs { transform: translate(-40px, -16px) rotate(-10deg); }
 .spot.open .mover-d06potatoes { transform: translate(28px, -26px) rotate(8deg); }
 .spot.open .mover-d06slippers { transform: translateX(110px); }
+
+/* ── Tag 7 · Ausflug nach Island ── */
+.d07-fly { animation: d07fly 26s linear infinite; }
+@keyframes d07fly { from { transform: translate(-80px, 0); } 50% { transform: translate(800px, -40px); } to { transform: translate(1700px, 10px); } }
+.d07-flap { transform-box: fill-box; transform-origin: 50% 50%; animation: d07flap .35s ease-in-out infinite alternate; }
+@keyframes d07flap { from { transform: scaleY(1); } to { transform: scaleY(.7); } }
+.d07-lava { stroke-dasharray: 14 10; animation: d07lava 2.4s linear infinite; }
+@keyframes d07lava { to { stroke-dashoffset: -48; } }
+.d07-wave { animation: d04wave 5s ease-in-out infinite alternate; }
+.d07-bob { transform-box: fill-box; transform-origin: 50% 50%; animation: d07bob 2.6s ease-in-out infinite alternate; }
+@keyframes d07bob { from { transform: translateY(-3px) rotate(-5deg); } to { transform: translateY(3px) rotate(5deg); } }
+.d07-float { animation: d07float 3.2s ease-in-out infinite alternate; }
+@keyframes d07float { from { transform: translateY(-2px); } to { transform: translateY(3px); } }
+.d07-tail { transform-box: fill-box; transform-origin: 50% 0; animation: rock 2.2s ease-in-out infinite alternate; }
+.d07-mane { transform-box: fill-box; transform-origin: 100% 50%; animation: rock 3s ease-in-out infinite alternate; }
+.d07-chew { transform-box: fill-box; transform-origin: 0 50%; animation: rock .5s ease-in-out infinite alternate; }
+.d07-geyser { transform-box: fill-box; transform-origin: 50% 100%; animation: d07geyser 6s ease-in-out infinite; }
+@keyframes d07geyser { 0%, 55%, 100% { transform: scaleY(.05); opacity: 0; } 62% { transform: scaleY(1.05); opacity: 1; } 80% { transform: scaleY(.9); opacity: .8; } 92% { transform: scaleY(.2); opacity: .2; } }
+.spot.poke .d07-geyser { animation: d07geyser 1.6s ease-in-out; }
+.d07-bob2 { transform-box: fill-box; transform-origin: 50% 100%; animation: d07bob2 .9s ease-in-out infinite alternate; }
+@keyframes d07bob2 { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-2px); } }
+.d07-note { animation: d07note 2.8s ease-out infinite; }
+@keyframes d07note { 0% { opacity: 0; transform: translate(0, 10px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -50px); } }
+.d07-stick { transform-box: fill-box; transform-origin: 0 0; animation: d07stick .45s ease-in-out infinite alternate; }
+@keyframes d07stick { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+.spot.open .mover-d07boulder { transform: translate(56px, 10px) rotate(24deg); }
+.mover-d07door { transform-origin: 0% 50%; }
+.spot.open .mover-d07door { transform: scaleX(-.3); }
+.spot.open .mover-d07drift { transform: translateX(-46px) scale(.8, .55); }
+.mover-d07flap { transform-origin: 50% 0%; }
+.spot.open .mover-d07flap { transform: scaleY(-.5) translateY(-20px); }
+.spot.open .mover-d07roll { transform: translate(40px, 20px) rotate(30deg); }
+.spot.open .mover-d07towel { transform: translate(-30px, -34px) rotate(-18deg); }
