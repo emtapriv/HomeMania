@@ -117,6 +117,7 @@ function jumpMarker(st, state) {
   const lx = e.x > 1200 ? -20 : e.x < 400 ? 20 : 0, anchor = e.x > 1200 ? 'end' : e.x < 400 ? 'start' : 'middle';
   return `
   <g class="${cls}" data-act="world" data-day="${st.day}" transform="translate(${e.x} ${e.y})" role="button" aria-label="Abflug zu Türchen ${st.day}: ${st.name}">
+    <rect x="${anchor === 'start' ? -50 : anchor === 'end' ? -170 : -110}" y="-50" width="220" height="140" fill="transparent" />
     <circle class="jump-ring" r="44" fill="#2b6cb0" opacity=".18" />
     <circle r="34" fill="#fbf6ec" stroke="#2b6cb0" stroke-width="4" />
     <g transform="rotate(${e.angle})"><path d="M-20 -3 L6 -3 L14 -16 L20 -16 L14 -3 L22 -3 Q 28 0 22 3 L14 3 L20 16 L14 16 L6 3 L-20 3 L-26 10 L-30 10 L-26 0 L-30 -10 L-26 -10Z" fill="#2b6cb0" /></g>
