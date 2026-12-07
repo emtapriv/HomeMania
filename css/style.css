@@ -706,3 +706,38 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .map-svg .route.flight { stroke: #2b6cb0; stroke-dasharray: 14 10; opacity: .55; }
 .map-svg .route.flight.reached { opacity: .95; }
 .map-back { top: auto; bottom: 12px; }
+/* Weltansicht: Leben auf der Welt */
+.world-svg .world-life { pointer-events: none; }
+.world-svg .world-land { fill: #f4f7fb; stroke: #9bb0c8; stroke-width: 2; }
+.world-svg .world-tag { font-size: 12px; font-weight: 800; fill: #7a1420; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.world-svg .world-home-label { font-size: 16px; }
+.world-svg .wl-bob { transform-box: fill-box; animation: wlBob 2.4s ease-in-out infinite; }
+@keyframes wlBob { 50% { transform: translateY(-3px) rotate(3deg); } }
+.world-svg .wl-walk { transform-box: fill-box; animation: wlWalk 6s ease-in-out infinite alternate; }
+.world-svg .wl-walk.rev { animation-direction: alternate-reverse; }
+.world-svg .wl-walk.slow { animation-duration: 9s; }
+.world-svg .wl-walk.long { animation: wlLong 14s linear infinite alternate; }
+@keyframes wlWalk { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
+@keyframes wlLong { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
+.world-svg .wl-snake { transform-box: fill-box; transform-origin: 50% 100%; animation: wlSnake 1.6s ease-in-out infinite alternate; }
+@keyframes wlSnake { from { transform: rotate(-14deg) scaleY(.9); } to { transform: rotate(14deg) scaleY(1.05); } }
+.world-svg .wl-note { animation: wlNote 2s ease-out infinite; transform-box: fill-box; }
+.world-svg .wl-note.n2 { animation-delay: 1s; }
+@keyframes wlNote { from { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } to { opacity: 0; transform: translate(-10px, -18px); } }
+.world-svg .wl-drift { animation: wlDrift 18s ease-in-out infinite alternate; }
+@keyframes wlDrift { from { transform: translate(-40px, 10px); } to { transform: translate(60px, -14px); } }
+.world-svg .wl-kite { transform-box: fill-box; transform-origin: 50% 100%; animation: wlSnake 2.2s ease-in-out infinite alternate; }
+.world-svg .wl-lasso { transform-box: fill-box; transform-origin: center; animation: wlLasso 1s linear infinite; }
+@keyframes wlLasso { to { transform: rotate(360deg); } }
+.world-svg .wl-hop { transform-box: fill-box; animation: wlHop 1.2s ease-in-out infinite; }
+.world-svg .wl-hop.slow { animation-duration: 2.4s; }
+@keyframes wlHop { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(8px, -12px); } }
+.world-svg .wl-spout { transform-box: fill-box; transform-origin: 50% 100%; animation: wlSpout 3s ease-out infinite; }
+@keyframes wlSpout { 0%, 50% { transform: scaleY(0); opacity: 0; } 60% { opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+.world-svg .wl-waddle { transform-box: fill-box; transform-origin: 50% 100%; animation: wlWaddle .6s ease-in-out infinite alternate; }
+@keyframes wlWaddle { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.world-svg .wl-wave { animation: twinkle 3s ease-in-out infinite; }
+.world-svg .wl-drift.fast { animation-duration: 10s; }
+.world-svg .wl-surf { transform-box: fill-box; animation: wlSurf 2.6s ease-in-out infinite alternate; }
+@keyframes wlSurf { from { transform: translate(-12px, 2px) rotate(-6deg); } to { transform: translate(12px, -4px) rotate(6deg); } }
+.world-svg .wl-hat { transform-box: fill-box; transform-origin: center; animation: wlBob 1.2s ease-in-out infinite; }

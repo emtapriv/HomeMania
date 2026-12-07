@@ -290,7 +290,7 @@ function renderCalendar() {
       <h1 class="title small">${GAME.title} ${GAME.year}</h1>
       <div class="map-wrap"><div class="map ${worldOn && app.mapMode === 'world' ? 'show-world' : ''}" style="--wx:${(WORLD_HOME[0] / 16).toFixed(1)}%;--wy:${(WORLD_HOME[1] / 9).toFixed(1)}%">
         <div class="map-layer region">${buildMap({ today, pinState, world: worldOn, gustav: feature('mapGustav'), still: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, meGnome: gnomeSvg(INCOGNITO, 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div>
-        ${worldOn ? `<div class="map-layer world">${buildWorld({ today, pinState })}</div><button class="map-back btn" data-act="region">↩ Zurück zur Bodensee-Region</button>` : ''}
+        ${worldOn ? `<div class="map-layer world">${buildWorld({ today, pinState, gustav: feature('mapGustav') && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches })}</div><button class="map-back btn" data-act="region">↩ Zurück zur Bodensee-Region</button>` : ''}
       </div></div>
       <p class="swipe-hint">↔ Karte seitlich verschieben · Tippe auf ein Häuschen, um das Türchen zu öffnen</p>
       ${secret.length ? `<h3 class="secret-title">Geheime Stationen</h3>

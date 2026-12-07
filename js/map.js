@@ -2,6 +2,7 @@
 // Die Stationen (Türchen) stehen in js/config.js → STATIONS.
 
 import { STATIONS, GAME } from './config.js';
+import { gnomeSvg } from './avatar.js';
 
 // Projektion lon/lat → SVG-Koordinaten (viewBox 1600 × 900)
 const LON0 = 8.8, LAT0 = 48.02, KY = 1076, KX = 1076 * Math.cos((47.6 * Math.PI) / 180);
@@ -300,58 +301,170 @@ export function stationCenter(day, world = false) {
   return st ? regionXY(st, world) : null;
 }
 
-// ───────────── Europa-Ansicht (für Fernziele) ─────────────
-const WX = lon => Math.round((lon + 45) * 15.24), WY = lat => Math.round((70 - lat) * 23.7);
-const wpath = pts => pts.map(([lon, lat], i) => (i ? 'L' : 'M') + WX(lon) + ' ' + WY(lat)).join(' ') + 'Z';
-const LAND = {
-  europe: [[-9.5, 43.6], [-9.3, 39], [-8.9, 37], [-6, 36.4], [-2, 36.7], [0, 38.8], [3.2, 42], [3.2, 43.3], [6, 43.1], [7.6, 43.8], [8.8, 44.4], [10.3, 43.8], [12, 41.9], [15.6, 40], [16, 38], [16.9, 38.9], [17.2, 40.4], [18.5, 40.1], [16, 41.5], [13.6, 43.5], [12.3, 45.4], [13.7, 45.7], [15, 44.6], [19.4, 41.9], [20, 39.5], [21.7, 36.8], [23, 36.5], [23.5, 38], [24, 40.5], [26, 40.8], [29, 41.2], [28, 43], [29.6, 45.2], [33.5, 44.6], [35.5, 45.3], [38, 47], [40, 47.2], [41.5, 42], [42, 41.4], [62, 41], [62, 70], [44, 68.5], [40, 67], [41, 66.3], [36, 64.5], [33, 66.5], [41, 68.5], [33, 69.4], [28, 71], [24, 71], [19, 70], [15, 68.5], [12.5, 66], [10.5, 64], [8, 63], [5, 62], [5, 59], [6.5, 58], [8.5, 58.2], [10.5, 59.3], [11.3, 58.6], [12.5, 56.5], [12.8, 55.4], [14.3, 55.5], [16, 56.2], [16.5, 57.6], [18.5, 59.4], [17.3, 61], [17.5, 62.5], [21, 64], [22.3, 65.8], [25, 65], [24.5, 64.2], [21.5, 62.4], [21.5, 60.8], [22.8, 59.9], [26, 60.4], [29.8, 60.2], [28, 59.5], [24, 59.4], [23.5, 58.3], [21.5, 57.4], [21, 55.6], [19.8, 54.4], [18, 54.8], [14.2, 53.9], [11, 54.2], [10.8, 55.2], [10.5, 57.7], [8.2, 56.9], [8.6, 55.3], [8.6, 53.6], [6.8, 53.4], [4.8, 52.9], [3.5, 51.4], [1.6, 50.9], [0.2, 49.6], [-1.3, 49.7], [-1.9, 48.7], [-4.7, 48.4], [-2.3, 47.2], [-1.2, 46.1], [-1.8, 43.4]],
-  britain: [[-5.7, 50], [1.4, 51.2], [1.7, 52.7], [0.3, 53.4], [-0.5, 54.5], [-1.6, 55.6], [-2, 57], [-1.8, 57.6], [-3.4, 58.6], [-5, 58.6], [-6.2, 56.5], [-5, 55.2], [-3, 54.9], [-3.3, 54.2], [-4.6, 53.3], [-4.2, 52.3], [-5.2, 51.7], [-3, 51.4]],
-  ireland: [[-6, 52.2], [-6.1, 54], [-7.5, 55.3], [-10, 54.2], [-10.3, 52], [-9.5, 51.5]],
-  iceland: [[-22, 63.9], [-24.2, 65.5], [-22.5, 66.4], [-18.5, 66.2], [-16, 66.5], [-13.5, 65.2], [-14.5, 64.3], [-18.5, 63.4]],
-  greenland: [[-45, 70.5], [-45, 61], [-43.5, 59.8], [-41, 61.5], [-38, 65.5], [-32, 68.2], [-25, 69.5], [-22, 70.5]],
-  africa: [[-17, 30], [-9.8, 30], [-9.8, 32.5], [-6, 35.8], [0, 35.8], [6, 37], [10.2, 37.2], [11, 35.2], [10.2, 33.6], [15.5, 31.8], [20, 30.3], [20, 30]],
-  asia: [[26.2, 40.2], [26.5, 38.4], [27.8, 36.6], [30.5, 36.3], [36, 36.5], [36, 30], [62, 30], [62, 41], [42, 41.4], [41.5, 41.1], [36, 41.7], [31, 41.1], [29, 41.1]],
-  corsica: [[8.6, 43], [9.5, 42.8], [9.5, 41.4], [8.8, 41.6]],
-  sardinia: [[8.4, 41], [9.8, 41], [9.6, 39.1], [8.5, 39]],
-  sicily: [[12.4, 38.1], [15.6, 38.3], [15.1, 36.7], [12.6, 37.6]],
-  crete: [[23.5, 35.6], [26.3, 35.3], [26, 35], [23.6, 35.2]],
+// ───────────── Weltansicht (für Fernziele) – stilisiert und voller Leben ─────────────
+const WX = lon => Math.round((lon + 150) * 5), WY = lat => Math.round((80 - lat) * 6.43);
+const wsmooth = pts => {
+  const p = pts.map(([lon, lat]) => [WX(lon), WY(lat)]);
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  let d = `M${mid(p[p.length - 1], p[0]).join(' ')}`;
+  for (let i = 0; i < p.length; i++) { const m = mid(p[i], p[(i + 1) % p.length]); d += ` Q${p[i][0]} ${p[i][1]} ${m[0]} ${m[1]}`; }
+  return d + 'Z';
 };
-const WATER_INLAND = [[27.5, 41.5], [28, 43.5], [29.6, 45.2], [33.5, 44.6], [35.5, 45.3], [38, 47], [39.5, 47], [41.5, 42], [41.5, 41.2], [36, 41.7], [31, 41.1], [29, 41.1]];
+const LAND = {
+  northAmerica: [[-168, 66], [-162, 70], [-140, 70], [-125, 70], [-110, 73], [-95, 72], [-82, 73], [-75, 68], [-64, 60], [-55, 52], [-66, 45], [-70, 41], [-76, 35], [-81, 31], [-80, 25], [-82, 27], [-85, 30], [-90, 29], [-97, 26], [-97, 22], [-92, 18.5], [-88, 21], [-87, 16], [-83, 10], [-79, 9], [-77, 8], [-80, 7.5], [-85, 11], [-92, 14.5], [-105, 20], [-110, 24], [-112, 29], [-115, 32], [-117, 33], [-121, 35], [-124, 40], [-124, 47], [-130, 55], [-140, 60], [-150, 61], [-158, 57], [-165, 60]],
+  greenland: [[-45, 60], [-40, 65], [-25, 70], [-20, 76], [-30, 83], [-55, 82], [-70, 78], [-60, 75], [-55, 70], [-50, 64]],
+  southAmerica: [[-77, 8], [-72, 12], [-62, 11], [-50, 1], [-35, -5], [-39, -15], [-48, -25], [-58, -35], [-65, -42], [-68, -52], [-74, -52], [-73, -40], [-71, -30], [-70, -18], [-76, -13], [-81, -5], [-80, 0], [-78, 5]],
+  eurasia: [[-9.5, 43.6], [-9, 37], [-6, 36.4], [-2, 36.7], [3, 42], [7.6, 43.8], [12, 41.9], [15.6, 40], [16, 38], [18.5, 40.1], [12.3, 45.4], [19.4, 41.9], [22, 37], [24, 40.5], [26, 40], [27, 37], [36, 36.5], [35, 33], [34, 31.5], [32.5, 30], [35, 28], [39, 22], [43, 13], [45, 13], [52, 16], [57, 19], [59, 22.5], [56, 26], [51, 24], [48, 30], [50, 30], [56, 27], [61, 25], [67, 24.5], [70, 21], [73, 16], [76, 9], [78, 8], [80, 13], [80, 16], [86, 20], [89, 22], [92, 22], [94, 17], [98, 16], [98, 8], [100, 4], [103, 1.5], [104, 1.3], [103, 4], [105, 10], [109, 12], [106, 20], [110, 21], [117, 23], [121, 29], [122, 31], [119, 35], [122, 37], [121, 40], [125, 40], [129, 35], [130, 42.5], [135, 43], [140, 48], [141, 52], [135, 55], [140, 59], [156, 59], [160, 61], [163, 60], [170, 60], [178, 64], [180, 66], [180, 71], [160, 70], [140, 72], [130, 71], [113, 73], [105, 77], [100, 78], [90, 76], [80, 73], [72, 72], [68, 68], [60, 69], [50, 68], [44, 68], [40, 67], [33, 69], [25, 71], [19, 70], [12, 66], [5, 62], [5, 58], [8, 58], [10.5, 59.3], [12.5, 56.5], [14.3, 55.5], [16, 56.2], [18.5, 59.4], [17.5, 62.5], [22.3, 65.8], [21.5, 60.8], [29.8, 60.2], [23.5, 58.3], [21, 55.6], [18, 54.8], [11, 54.2], [10.5, 57.7], [8.6, 55.3], [8.6, 53.6], [4.8, 52.9], [1.6, 50.9], [-1.3, 49.7], [-4.7, 48.4], [-1.2, 46.1], [-1.8, 43.4]],
+  africa: [[-17, 21], [-16, 28], [-10, 30], [-9.8, 32.5], [-6, 35.8], [0, 35.8], [10.2, 37.2], [11, 33.6], [15.5, 31.8], [20, 30.5], [25, 31.5], [32, 31.2], [34, 27.5], [37, 22], [39, 15.5], [43, 12], [51, 11.5], [48, 5], [41, -2], [40, -10], [40.5, -15], [35, -24], [32.5, -29], [27, -34], [20, -35], [18, -32], [12, -17], [13, -8], [9, -1], [10, 4], [5, 6], [-3, 5], [-8, 4.5], [-13, 8], [-17, 14]],
+  madagascar: [[44, -25], [47, -25], [50, -15], [49, -12], [44, -17]],
+  britain: [[-5.7, 50], [1.4, 51.2], [1.7, 52.7], [-1.6, 55.6], [-2, 57.6], [-5, 58.6], [-6.2, 56.5], [-3, 54.9], [-4.6, 53.3], [-5.2, 51.7]],
+  ireland: [[-6, 52.2], [-6.1, 54], [-7.5, 55.3], [-10, 54.2], [-10.3, 52]],
+  iceland: [[-22, 63.9], [-24.2, 65.5], [-22.5, 66.4], [-16, 66.5], [-13.5, 65.2], [-14.5, 64.3], [-18.5, 63.4]],
+  australia: [[114, -22], [122, -18], [130, -12], [137, -12], [141, -11], [145, -15], [150, -23], [153, -28], [150, -37], [141, -38], [135, -34], [129, -32], [115, -34]],
+  newZealand: [[172, -34], [178, -38], [174, -41.5], [167, -46], [171, -44]],
+  japan: [[130, 31], [135, 34], [140, 36], [141, 41], [142, 45], [140, 43], [137, 37], [131, 34]],
+  sumatra: [[95, 5], [106, -6], [104, -5], [95, 3]],
+  borneo: [[109, 1], [117, 7], [119, 1], [116, -4], [110, -3]],
+  newGuinea: [[131, -1], [141, -2.5], [150, -10], [141, -9], [135, -4]],
+  sriLanka: [[80, 9.8], [81.8, 7.5], [80.5, 6]],
+};
 
 export const WORLD_HOME = [WX(HOME[0]), WY(HOME[1])];
 
-export function buildWorld({ today, pinState }) {
+// Ein kleiner Wichtel für die Weltszenen
+const mini = (x, y, size, hat, extra = '') =>
+  gnomeSvg({ hat, beard: '#f4efe6', extra }, size).replace('<svg ', `<svg x="${x - size / 2}" y="${y - size}" `);
+
+const shipShape = flag => `
+  <path d="M-34 0 L34 0 L26 14 L-26 14Z" fill="#6b3f1d" stroke="#3a1f0d" stroke-width="2" />
+  <rect x="-2" y="-46" width="4" height="46" fill="#3a1f0d" />
+  <path d="M2 -42 Q 26 -30 2 -12Z" fill="#f4ead4" stroke="#b79a62" />
+  <path d="M-2 -40 Q -22 -28 -2 -14Z" fill="#f4ead4" stroke="#b79a62" />
+  <rect x="2" y="-56" width="18" height="11" fill="#111" />
+  <text x="11" y="-47.5" text-anchor="middle" font-size="9" fill="#fff">${flag}</text>
+  ${mini(-18, 2, 22, '#111')}
+  ${mini(18, 2, 22, '#c8102e')}`;
+
+function pirateShip(lon, lat, r, dur, delay = 0, flag = '☠') {
+  const x = WX(lon), y = WY(lat);
+  const loop = `M${x - r} ${y} a${r} ${r * 0.45} 0 1 0 ${2 * r} 0 a${r} ${r * 0.45} 0 1 0 ${-2 * r} 0`;
+  return `<g class="wl-ship"><g class="wl-bob"><g transform="scale(1.5)">${shipShape(flag)}</g></g><animateMotion dur="${dur}s" begin="${-delay}s" repeatCount="indefinite" path="${loop}" /></g>`;
+}
+
+const cow = (x, y, s = 1) => `
+  <g transform="translate(${x} ${y}) scale(${s})">
+    <ellipse cx="0" cy="0" rx="16" ry="9" fill="#f4efe6" stroke="#8a6a4a" />
+    <ellipse cx="-4" cy="-2" rx="5" ry="3" fill="#6b4423" /><ellipse cx="7" cy="2" rx="4" ry="3" fill="#6b4423" />
+    <ellipse cx="17" cy="-5" rx="6" ry="5" fill="#f4efe6" stroke="#8a6a4a" />
+    <path d="M14 -10 l-3 -5 M20 -10 l3 -5" stroke="#d4a017" stroke-width="2" />
+    <path d="M-10 8 v8 M-4 8 v8 M6 8 v8 M12 8 v8" stroke="#6b4423" stroke-width="2.5" />
+    <circle cx="17" cy="2" r="2" fill="#e5b33a" />
+  </g>`;
+
+const big = (x, y, k, content) => `<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">${content}</g>`;
+
+function worldLife() {
+  const L = [];
+  const K = 1.6; // Szenen größer, damit es auf dem Handy wuselt
+  // Piraten auf allen Meeren
+  L.push(pirateShip(-38, 28, 60, 26));
+  L.push(pirateShip(-135, 8, 70, 32, 4));
+  L.push(pirateShip(72, -22, 60, 28, 9));
+  // Indien: Wichtel zwischen Kühen
+  const [ix, iy] = [WX(78), WY(22)];
+  L.push(big(ix, iy, K, `<g class="wl-walk">${cow(ix - 28, iy + 4, 0.9)}</g><g class="wl-walk rev">${cow(ix + 26, iy + 12, 0.8)}</g>${mini(ix, iy + 10, 30, '#e0a100', 'scarf')}<g class="wl-walk slow">${cow(ix + 6, iy + 30, 0.75)}</g>`));
+  // Marokko: Schlangenbeschwörer
+  const [mx, my] = [WX(-7), WY(31)];
+  L.push(big(mx, my, K, `<g transform="translate(${mx} ${my})">
+    <path d="M-10 14 Q -10 0 0 0 Q 10 0 10 14Z" fill="#b5532f" /><path d="M-10 4 h20" stroke="#e5b33a" stroke-width="2" />
+    <g class="wl-snake"><path d="M0 2 C -8 -8, 8 -14, 0 -22 C -6 -28, 4 -32, 2 -36" stroke="#3a7d57" stroke-width="5" fill="none" stroke-linecap="round" /><circle cx="2" cy="-37" r="4" fill="#3a7d57" /><path d="M5 -37 l4 1" stroke="#c8102e" stroke-width="1.5" /></g>
+    <text class="wl-note" x="-26" y="-20" font-size="12" fill="#fff">♪</text><text class="wl-note n2" x="-34" y="-28" font-size="10" fill="#fff">♫</text>
+  </g>${mini(mx - 22, my + 16, 30, '#7b2d8b', 'scarf')}<rect x="${mx - 16}" y="${my + 2}" width="12" height="3" rx="1.5" fill="#8a5a2b" transform="rotate(-20 ${mx - 16} ${my + 2})" />`));
+  // Ägypten: Pyramiden und Karawane
+  const [ex, ey] = [WX(31), WY(27)];
+  L.push(big(ex, ey, K, `<path d="M${ex - 30} ${ey + 14} l18 -26 l18 26z M${ex - 4} ${ey + 14} l14 -20 l14 20z" fill="#e5c07a" stroke="#b98d3c" />
+    <g class="wl-walk slow"><g transform="translate(${ex - 50} ${ey + 22})"><path d="M-12 0 q4 -12 10 -6 q4 -10 10 -2 q6 -4 8 4 l-2 0 l0 8 m-6 -8 l0 8 m-12 -8 l0 8 m-6 -8 l0 8" stroke="#a0673a" stroke-width="3" fill="#c9965a" />${mini(-2, -8, 20, '#1f7a4d')}</g></g>`));
+  // Nordpol-Werkstatt
+  const [nx, ny] = [WX(20), WY(77)];
+  L.push(big(nx, ny, K, `<g transform="translate(${nx} ${ny})">
+    <rect x="-16" y="-12" width="32" height="20" fill="#a0673a" /><path d="M-20 -12 L0 -28 L20 -12Z" fill="#fff" /><rect x="-4" y="-2" width="8" height="10" fill="#ffd34d" />
+    <circle class="smoke" cx="12" cy="-30" r="5" fill="#cfd8e6" /><rect x="24" y="-30" width="4" height="38" fill="#fff" stroke="#c8102e" stroke-dasharray="4 4" stroke-width="4" /><circle cx="26" cy="-32" r="4" fill="#ffd34d" />
+    <text x="0" y="22" text-anchor="middle" class="world-tag">Nordpol</text></g>`));
+  // Heißluftballon über Europa
+  L.push(`<g class="wl-drift"><g transform="translate(${WX(-18)} ${WY(42)}) scale(${K})"><circle r="16" fill="#c8102e" /><path d="M-16 0 Q0 26 16 0" fill="#ffd34d" /><path d="M-8 14 L-5 26 M8 14 L5 26" stroke="#6b4a2a" /><rect x="-7" y="24" width="14" height="9" fill="#8a5a2b" />${mini(0, 26, 16, '#2b6cb0')}</g></g>`);
+  // Sibirien: Troika-Schlitten
+  L.push(`<g class="wl-walk long"><g transform="translate(${WX(95)} ${WY(62)}) scale(${K})">${[0, 1, 2].map(i => `<g transform="translate(${30 + i * 12} ${i % 2 ? -4 : 0})"><ellipse rx="8" ry="5" fill="#6b4423" /><path d="M6 -3 l4 -5" stroke="#6b4423" stroke-width="3" /></g>`).join('')}<path d="M-14 6 h30 q6 0 4 -6" stroke="#c7962a" stroke-width="3" fill="none" /><rect x="-12" y="-6" width="24" height="10" rx="3" fill="#c8102e" />${mini(0, -4, 20, '#1f7a4d', 'earmuffs')}</g></g>`);
+  // China: Drachen steigen lassen
+  const [cx, cy] = [WX(112), WY(32)];
+  L.push(big(cx, cy, K, `${mini(cx, cy + 12, 26, '#c8102e')}<path d="M${cx + 8} ${cy - 6} Q ${cx + 30} ${cy - 40} ${cx + 44} ${cy - 56}" stroke="#666" stroke-width="1" fill="none" /><g class="wl-kite"><g transform="translate(${cx + 44} ${cy - 56})"><path d="M0 -12 L10 0 L0 14 L-10 0Z" fill="#e0a100" stroke="#c8102e" stroke-width="2" /><path d="M0 14 q -6 8 0 14 q 6 6 0 12" stroke="#c8102e" stroke-width="2" fill="none" /></g></g>`));
+  // Nordamerika: Cowboy-Wichtel mit Lasso
+  const [ax, ay] = [WX(-103), WY(38)];
+  L.push(big(ax, ay, K, `${mini(ax, ay + 10, 30, '#8b4513')}<g class="wl-lasso"><ellipse cx="${ax + 6}" cy="${ay - 24}" rx="16" ry="5" stroke="#c9a36a" stroke-width="2" fill="none" /></g><path d="M${ax - 14} ${ay - 22} h28 M${ax - 8} ${ay - 22} q8 -10 16 0" stroke="#6b4423" stroke-width="4" fill="#8a5a2b" />`));
+  // Südamerika: Lama
+  const [sx, sy] = [WX(-68), WY(-15)];
+  L.push(big(sx, sy, K, `<g class="wl-hop slow"><g transform="translate(${sx} ${sy})"><ellipse cx="0" cy="0" rx="14" ry="8" fill="#f4ead4" /><path d="M10 -4 L14 -24" stroke="#f4ead4" stroke-width="7" stroke-linecap="round" /><ellipse cx="17" cy="-25" rx="6" ry="4" fill="#f4ead4" /><path d="M-8 6 v10 M-2 6 v10 M5 6 v10 M10 6 v10" stroke="#e0d2b6" stroke-width="3" /><path d="M-10 -6 h20" stroke="#c8102e" stroke-width="4" /></g></g>${mini(sx - 26, sy + 16, 26, '#1f7a4d', 'scarf')}`));
+  // Australien: Känguru-Reiter
+  L.push(`<g class="wl-hop"><g transform="translate(${WX(134)} ${WY(-25)}) scale(${K})"><ellipse cx="0" cy="0" rx="10" ry="16" fill="#c1663a" /><ellipse cx="6" cy="-18" rx="6" ry="5" fill="#c1663a" /><path d="M4 -22 l-2 -8 M8 -22 l2 -8" stroke="#c1663a" stroke-width="3" /><path d="M-6 14 l-12 6 M-8 10 q -14 4 -22 -4" stroke="#c1663a" stroke-width="4" fill="none" />${mini(-2, -6, 18, '#2b6cb0')}</g></g>`);
+  // Pazifik: Wal mit Fontäne
+  const [wx, wy] = [WX(-120), WY(-28)];
+  L.push(big(wx, wy, K, `<g class="wl-bob"><path d="M${wx - 30} ${wy} q 20 -22 52 -6 q 10 -10 18 -2 q -8 4 -10 10 q -30 12 -60 -2z" fill="#3d5a80" /><circle cx="${wx + 10}" cy="${wy - 8}" r="2" fill="#fff" /></g><g class="wl-spout"><path d="M${wx - 6} ${wy - 16} q -6 -16 0 -24 q 6 8 0 24 M${wx - 6} ${wy - 40} q -10 -4 -14 2 M${wx - 6} ${wy - 40} q 10 -4 14 2" stroke="#e8f4ff" stroke-width="3" fill="none" /></g>`));
+  // Südlicher Ozean: Pinguine
+  L.push(big(WX(23), WY(-55), K, `${[0, 1, 2].map(i => `<g class="wl-waddle" style="animation-delay:${i * 0.3}s"><g transform="translate(${WX(20 + i * 6)} ${WY(-55)})"><ellipse rx="6" ry="9" fill="#111" /><ellipse cx="0" cy="2" rx="4" ry="6" fill="#fff" /><path d="M-2 -6 l4 0 l-2 3z" fill="#e0a100" /></g></g>`).join('')}${mini(WX(17), WY(-54), 22, '#c8102e', 'earmuffs')}`));
+  // Nordsee: Wikingerschiff
+  { const x = WX(4), y = WY(63.5); L.push(`<g class="wl-walk"><g class="wl-bob">${big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-30 0 Q0 16 30 0 L34 -10 Q28 -2 22 -2 L-22 -2 Q-28 -2 -34 -10Z" fill="#8a5a2b" stroke="#3a1f0d" /><rect x="-1.5" y="-36" width="3" height="34" fill="#3a1f0d" /><rect x="-16" y="-32" width="32" height="22" fill="#c8102e" /><path d="M-16 -27 h32 M-16 -21 h32 M-16 -15 h32" stroke="#fff" stroke-width="2.5" />${[-20, -10, 0, 10, 20].map(cx => `<circle cx="${cx}" cy="-2" r="4" fill="#e5b33a" stroke="#8a6a3a" />`).join('')}${mini(-14, -2, 18, '#1f7a4d')}${mini(14, -2, 18, '#2b6cb0')}</g>`)}</g></g>`); }
+  // Arabien: fliegender Teppich
+  { const x = WX(48), y = WY(24); L.push(`<g class="wl-drift fast"><g class="wl-bob">${big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-22 0 Q -11 -6 0 0 T 22 0 L 22 6 Q 11 0 0 6 T -22 6Z" fill="#7b2d8b" stroke="#e5b33a" stroke-width="2" /><path d="M-24 3 l-4 2 M24 3 l4 2" stroke="#e5b33a" stroke-width="2" />${mini(0, 0, 24, '#e0a100', 'lantern')}</g>`)}</g></g>`); }
+  // Savanne: Giraffe mit Wichtel
+  { const x = WX(36), y = WY(-3); L.push(big(x, y, K, `<g class="wl-walk slow"><g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="14" ry="8" fill="#e5b33a" /><path d="M10 -4 L22 -38" stroke="#e5b33a" stroke-width="7" stroke-linecap="round" /><ellipse cx="25" cy="-40" rx="7" ry="4" fill="#e5b33a" /><path d="M23 -44 v-5 M27 -44 v-5" stroke="#8a5a2b" stroke-width="2" /><path d="M-9 6 v16 M-3 6 v16 M5 6 v16 M10 6 v16" stroke="#c9963a" stroke-width="3" />${[[-6, -2], [4, 1], [14, -18], [18, -28], [0, -4]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.5" fill="#a0673a" />`).join('')}${mini(20, -40, 16, '#c8102e')}</g></g>`)); }
+  // Hawaii: Surfer-Wichtel
+  { const x = WX(-157), y = WY(21); L.push(big(Math.max(x, 40), y, K, `<g class="wl-surf"><g transform="translate(${Math.max(x, 40)} ${y})"><path d="M-30 8 q 15 -14 30 0 t 30 0" stroke="#fff" stroke-width="4" fill="none" /><ellipse cx="0" cy="2" rx="18" ry="4" fill="#e0a100" stroke="#c8102e" />${mini(0, 1, 20, '#3a7d57')}</g></g>`)); }
+  // Grönland: Iglu mit Eisbär
+  { const x = WX(-42), y = WY(72); L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-16 6 A16 16 0 0 1 16 6Z" fill="#fff" stroke="#9bb0c8" /><path d="M-4 6 a4 6 0 0 1 8 0" fill="#9bb0c8" /><path d="M-14 0 h28 M-12 -6 h24" stroke="#cfdcef" /></g><g class="wl-walk"><g transform="translate(${x + 30} ${y + 2})"><ellipse rx="12" ry="7" fill="#fff" stroke="#cfdcef" /><circle cx="11" cy="-4" r="5" fill="#fff" stroke="#cfdcef" /><circle cx="14" cy="-4" r="1" fill="#111" /><path d="M-7 6 v5 M-2 6 v5 M4 6 v5 M8 6 v5" stroke="#e8eef6" stroke-width="3" /></g></g>${mini(x - 22, y + 8, 20, '#c8102e', 'earmuffs')}`)); }
+  // Kanada: Kanu und Elch
+  { const x = WX(-85), y = WY(52); L.push(big(x, y, K, `<g class="wl-walk"><g transform="translate(${x} ${y})"><path d="M-20 0 Q0 10 20 0 Z" fill="#a0673a" /><path d="M8 -12 l10 16" stroke="#6b4a2a" stroke-width="2.5" />${mini(0, 1, 20, '#c8102e', 'scarf')}</g></g><g transform="translate(${x - 44} ${y - 4})"><ellipse rx="12" ry="7" fill="#6b4423" /><path d="M10 -4 l6 -6" stroke="#6b4423" stroke-width="6" /><ellipse cx="18" cy="-11" rx="5" ry="4" fill="#6b4423" /><path d="M16 -14 l-6 -8 m2 4 l-6 -2 M20 -14 l6 -8 m-2 4 l6 -2" stroke="#c9a36a" stroke-width="2" /><path d="M-7 6 v9 M-2 6 v9 M4 6 v9 M8 6 v9" stroke="#4a2e1a" stroke-width="2.5" /></g>`)); }
+  // Mexiko: Mariachi-Wichtel mit Kaktus
+  { const x = WX(-102), y = WY(22); L.push(big(x, y, K, `<g transform="translate(${x + 20} ${y + 6})"><rect x="-3" y="-24" width="6" height="26" rx="3" fill="#3a7d57" /><path d="M-3 -12 h-6 v-8 M3 -16 h6 v-8" stroke="#3a7d57" stroke-width="5" stroke-linecap="round" fill="none" /></g>${mini(x - 6, y + 8, 26, '#e0a100')}<ellipse class="wl-hat" cx="${x - 6}" cy="${y - 20}" rx="16" ry="4" fill="#c8102e" /><text class="wl-note" x="${x - 30}" y="${y - 20}" font-size="12" fill="#fff">♪</text>`)); }
+  // Amazonas: Tukan
+  { const x = WX(-60), y = WY(-4); L.push(big(x, y, K, `<g class="wl-hop slow"><g transform="translate(${x} ${y})"><ellipse rx="7" ry="10" fill="#111" /><ellipse cx="0" cy="-4" rx="5" ry="4" fill="#fff" /><path d="M4 -7 q 14 -2 16 4 q -8 2 -16 0z" fill="#f28c28" /><circle cx="2" cy="-7" r="1.4" fill="#2b6cb0" /></g></g>${mini(x - 18, y + 10, 20, '#1f7a4d')}`)); }
+  // Japan: Fuji mit Wichtel
+  { const x = WX(138.7), y = WY(35.4); L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-20 10 L-5 -14 L5 -14 L20 10Z" fill="#8793a5" /><path d="M-5 -14 L5 -14 L9 -6 L4 -9 L0 -5 L-4 -9 L-9 -6Z" fill="#fff" /></g><g class="wl-hop">${mini(x, y - 14, 16, '#c8102e')}</g>`)); }
+  return `<g class="world-life">${L.join('')}</g>`;
+}
+
+export function buildWorld({ today, pinState, gustav: withGustav = false }) {
   const far = Object.values(STATIONS).filter(isFar).sort((a, b) => a.day - b.day);
   const [hx, hy] = WORLD_HOME;
   const routes = far.map(st => {
     const x = WX(st.lon), y = WY(st.lat);
-    const cx = (hx + x) / 2, cy = Math.min(hy, y) - 160;
+    const cx = (hx + x) / 2, cy = Math.min(hy, y) - 90;
     const d = `M${hx} ${hy} Q${cx} ${cy} ${x} ${y}`;
     return `<path d="${d}" class="world-route ${st.day <= today ? 'reached' : ''}" />
       <g class="world-plane"><path d="M-20 -3 L6 -3 L14 -16 L20 -16 L14 -3 L22 -3 Q 28 0 22 3 L14 3 L20 16 L14 16 L6 3 L-20 3 L-26 10 L-30 10 L-26 0 L-30 -10 L-26 -10Z" fill="#c8102e" />
-        <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="${d}" /></g>`;
+        <animateMotion dur="6s" repeatCount="indefinite" rotate="auto" path="${d}" /></g>`;
   }).join('');
   return `
 <svg class="map-svg world-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
-  <defs><radialGradient id="seaGrad" cx=".55" cy=".5" r=".8"><stop offset="0" stop-color="#9cc6e6" /><stop offset="1" stop-color="#5b8fc0" /></radialGradient></defs>
+  <defs><radialGradient id="seaGrad" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#9cc6e6" /><stop offset="1" stop-color="#4f84b8" /></radialGradient></defs>
   <rect width="1600" height="900" fill="url(#seaGrad)" />
-  ${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${i * 100 + 50}" x2="1600" y2="${i * 100 + 50}" stroke="#fff" stroke-opacity=".08" /><line x1="${i * 200}" y1="0" x2="${i * 200}" y2="900" stroke="#fff" stroke-opacity=".08" />`).join('')}
-  ${Object.values(LAND).map(pts => `<path d="${wpath(pts)}" class="world-land" />`).join('')}
-  <path d="${wpath(WATER_INLAND)}" fill="#7fb0d8" />
-  <text x="${WX(-30)}" y="${WY(55)}" class="world-sea">Atlantik</text>
-  <text x="${WX(3)}" y="${WY(56)}" class="world-sea">Nordsee</text>
-  <text x="${WX(15)}" y="${WY(36)}" class="world-sea">Mittelmeer</text>
+  ${Array.from({ length: 12 }, (_, i) => `<path d="M${i * 140 + 20} ${120 + (i % 3) * 230} q 10 -6 20 0 q 10 6 20 0" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" class="wl-wave" style="animation-delay:${i * 0.4}s" />`).join('')}
+  ${Object.values(LAND).map(pts => `<path d="${wsmooth(pts)}" class="world-land" />`).join('')}
+  <path d="M0 ${WY(-60)} H1600 V900 H0Z" fill="#f4f8fd" /><path d="M0 ${WY(-60)} q 100 -14 200 0 t 200 0 t 200 0 t 200 0 t 200 0 t 200 0 t 200 0 t 200 0" fill="#f4f8fd" />
+  <text x="${WX(-40)}" y="${WY(12)}" class="world-sea">Atlantik</text>
+  <text x="${WX(-125)}" y="${WY(28)}" class="world-sea">Pazifik</text>
+  <text x="${WX(78)}" y="${WY(-8)}" class="world-sea">Indischer Ozean</text>
+  ${worldLife()}
   <g class="world-home" data-act="region" role="button" aria-label="Zurück zur Bodensee-Region">
-    <circle cx="${hx}" cy="${hy}" r="38" fill="#ffd34d" opacity=".35" class="glow-pulse" />
-    <rect x="${hx - 18}" y="${hy - 12}" width="36" height="24" rx="4" fill="#c8102e" stroke="#fff" stroke-width="3" />
-    <text x="${hx}" y="${hy + 46}" text-anchor="middle" class="pin-label">🏠 Wichtel-Heimat</text>
+    <circle cx="${hx}" cy="${hy}" r="30" fill="#ffd34d" opacity=".4" class="glow-pulse" />
+    <rect x="${hx - 12}" y="${hy - 8}" width="24" height="16" rx="3" fill="#c8102e" stroke="#fff" stroke-width="3" />
+    <text x="${hx + 34}" y="${hy + 6}" class="pin-label world-home-label">🏠 Wichtel-Heimat</text>
   </g>
   ${routes}
   ${far.map(st => pin(st, pinState(st.day), [WX(st.lon), WY(st.lat)])).join('')}
+  ${withGustav ? gustav() : ''}
   <g transform="translate(1180 760)">
     <rect x="0" y="0" width="390" height="110" rx="14" fill="#fbf6ec" stroke="#2b6cb0" stroke-width="4" />
     <text x="195" y="52" text-anchor="middle" class="cartouche-title">Die große Reise</text>
-    <text x="195" y="82" text-anchor="middle" class="cartouche-sub">Fernziele der Wichtel</text>
+    <text x="195" y="82" text-anchor="middle" class="cartouche-sub">Wichtel in aller Welt</text>
   </g>
 </svg>`;
 }
