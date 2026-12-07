@@ -78,7 +78,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung
 // für das echte Spiel freigeschaltet: dann hier auf true setzen. In der Demo sind immer alle an.
 export const FEATURES = {
-  worldMap: false,       // Fernziele (z. B. Island) per Flugzeug-Symbol und Europa-Ansicht statt am Kartenrand
+  worldMap: true,        // Fernziele (z. B. Island) per Flugzeug-Symbol und Europa-Ansicht statt am Kartenrand
   designerGuess: true,  // Baumeister-Rätsel: nach dem Fund aller Geschenke raten, wer das Türchen gestaltet hat
   mapGustav: true,   // Post-Rentier Gustav mit Helm fliegt über die Karte und wirft Pakete ab
   expressPost: true, // alle Pakete kommen am nächsten Morgen an (statt eins pro Tag) + Eilmeldung „Rentier im Adressier-O-Mat“
