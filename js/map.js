@@ -2,7 +2,6 @@
 // Die Stationen (Türchen) stehen in js/config.js → STATIONS.
 
 import { STATIONS, GAME } from './config.js';
-import { gnomeSvg } from './avatar.js';
 
 // Projektion lon/lat → SVG-Koordinaten (viewBox 1600 × 900)
 const LON0 = 8.8, LAT0 = 48.02, KY = 1076, KX = 1076 * Math.cos((47.6 * Math.PI) / 180);
@@ -331,105 +330,212 @@ const LAND = {
 
 export const WORLD_HOME = [WX(HOME[0]), WY(HOME[1])];
 
-// Ein kleiner Wichtel für die Weltszenen
-const mini = (x, y, size, hat, extra = '') =>
-  gnomeSvg({ hat, beard: '#f4efe6', extra }, size).replace('<svg ', `<svg x="${x - size / 2}" y="${y - size}" `);
+// ── Weltszenen: Wichtel-Figur mit Körper und Armen ──
+// x, y = Fußpunkt; s = Höhe in Pixeln; o: { hat, coat, wave, beard, extra }
+function figure(x, y, s, o = {}) {
+  const hat = o.hat || '#c8102e', coat = o.coat || '#2b6cb0', skin = '#f2c9a0', k = s / 48;
+  const arm = (side, wave) => `<g class="${wave ? 'f-wave' : ''}${side < 0 ? ' f-left' : ''}"><path d="M${6 * side} -17 L${15 * side} ${wave ? -27 : -8}" stroke="${coat}" stroke-width="4.5" stroke-linecap="round" /><circle cx="${15 * side}" cy="${wave ? -28 : -7}" r="2.6" fill="${skin}" /></g>`;
+  return `<g transform="translate(${x} ${y}) scale(${k})">
+    <ellipse cx="0" cy="1" rx="11" ry="2.5" fill="#000" opacity=".18" />
+    <ellipse cx="-4" cy="-1" rx="4" ry="2.2" fill="#3a2a1a" /><ellipse cx="4" cy="-1" rx="4" ry="2.2" fill="#3a2a1a" />
+    ${arm(-1, o.wave === 'left')}
+    <path d="M-9 -2 Q -11 -15 -6 -19 L6 -19 Q 11 -15 9 -2Z" fill="${coat}" />
+    <path d="M-9 -2 Q -11 -15 -6 -19 L-2 -19 Q -6 -12 -5 -2Z" fill="#fff" opacity=".18" />
+    <rect x="-9.5" y="-8" width="19" height="3.2" rx="1" fill="#3a2a1a" /><rect x="-2" y="-8.4" width="4" height="4" rx="1" fill="#e5b33a" />
+    ${arm(1, o.wave === 'right' || o.wave === true)}
+    <path d="M-7.5 -21 Q 0 -4 7.5 -21Z" fill="${o.beard || '#f4efe6'}" />
+    <circle cx="0" cy="-23.5" r="6.2" fill="${skin}" />
+    <ellipse cx="-3.6" cy="-22" rx="1.8" ry="1.1" fill="#f4a4a4" opacity=".8" /><ellipse cx="3.6" cy="-22" rx="1.8" ry="1.1" fill="#f4a4a4" opacity=".8" />
+    <ellipse cx="0" cy="-22.6" rx="2.7" ry="2.3" fill="#f2a08a" />
+    <circle cx="-2.4" cy="-25.5" r=".9" fill="#222" /><circle cx="2.4" cy="-25.5" r=".9" fill="#222" />
+    <path d="M-8.5 -26 Q -7 -42 5 -47 Q 11 -48.5 9 -43 Q 4 -38 8.5 -26Z" fill="${hat}" />
+    <path d="M-6 -28 Q -4 -40 3 -44" stroke="#fff" stroke-opacity=".3" stroke-width="1.6" fill="none" />
+    <circle cx="9" cy="-45" r="2.8" fill="#fff" />
+    <rect x="-9.5" y="-28.5" width="19" height="4" rx="2" fill="#f7f3ea" />
+    ${o.extra || ''}
+  </g>`;
+}
 
-const shipShape = flag => `
-  <path d="M-34 0 L34 0 L26 14 L-26 14Z" fill="#6b3f1d" stroke="#3a1f0d" stroke-width="2" />
-  <rect x="-2" y="-46" width="4" height="46" fill="#3a1f0d" />
-  <path d="M2 -42 Q 26 -30 2 -12Z" fill="#f4ead4" stroke="#b79a62" />
-  <path d="M-2 -40 Q -22 -28 -2 -14Z" fill="#f4ead4" stroke="#b79a62" />
-  <rect x="2" y="-56" width="18" height="11" fill="#111" />
-  <text x="11" y="-47.5" text-anchor="middle" font-size="9" fill="#fff">${flag}</text>
-  ${mini(-18, 2, 22, '#111')}
-  ${mini(18, 2, 22, '#c8102e')}`;
+const ship = flag => `
+  <path d="M-40 -2 Q -20 6 0 6 Q 22 6 42 -4 L36 12 Q 0 20 -34 12Z" fill="url(#wlWood)" stroke="#3a1f0d" stroke-width="2" />
+  <path d="M-34 4 H 34" stroke="#e5b33a" stroke-width="2" /><circle cx="-18" cy="9" r="2" fill="#222" /><circle cx="0" cy="10" r="2" fill="#222" /><circle cx="18" cy="9" r="2" fill="#222" />
+  <rect x="-2" y="-62" width="4" height="62" fill="#3a1f0d" />
+  <g class="wl-sail"><path d="M2 -58 Q 34 -42 2 -18Z" fill="#f4ead4" stroke="#b79a62" /><path d="M-2 -54 Q -28 -40 -2 -22Z" fill="#efe2c4" stroke="#b79a62" /></g>
+  <rect x="2" y="-74" width="22" height="13" fill="#111" /><text x="13" y="-64" text-anchor="middle" font-size="10" fill="#fff">${flag}</text>
+  ${figure(-20, -2, 26, { hat: '#111', coat: '#7a1420', wave: 'left' })}
+  ${figure(22, -2, 24, { hat: '#c8102e', coat: '#3d5a80', extra: '<rect x="8" y="-28" width="12" height="3" rx="1.5" fill="#c7962a" transform="rotate(-20 8 -28)" />' })}
+  <path class="wl-foam" d="M-46 14 q 6 -4 12 0 t 12 0 t 12 0 t 12 0 t 12 0 t 12 0 t 12 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8" />`;
 
 function pirateShip(lon, lat, r, dur, delay = 0, flag = '☠') {
   const x = WX(lon), y = WY(lat);
   const loop = `M${x - r} ${y} a${r} ${r * 0.45} 0 1 0 ${2 * r} 0 a${r} ${r * 0.45} 0 1 0 ${-2 * r} 0`;
-  return `<g class="wl-ship"><g class="wl-bob"><g transform="scale(1.5)">${shipShape(flag)}</g></g><animateMotion dur="${dur}s" begin="${-delay}s" repeatCount="indefinite" path="${loop}" /></g>`;
+  return `<g><g class="wl-bob"><g transform="scale(1.25)">${ship(flag)}</g></g><animateMotion dur="${dur}s" begin="${-delay}s" repeatCount="indefinite" path="${loop}" /></g>`;
 }
 
 const cow = (x, y, s = 1) => `
   <g transform="translate(${x} ${y}) scale(${s})">
-    <ellipse cx="0" cy="0" rx="16" ry="9" fill="#f4efe6" stroke="#8a6a4a" />
-    <ellipse cx="-4" cy="-2" rx="5" ry="3" fill="#6b4423" /><ellipse cx="7" cy="2" rx="4" ry="3" fill="#6b4423" />
-    <ellipse cx="17" cy="-5" rx="6" ry="5" fill="#f4efe6" stroke="#8a6a4a" />
-    <path d="M14 -10 l-3 -5 M20 -10 l3 -5" stroke="#d4a017" stroke-width="2" />
-    <path d="M-10 8 v8 M-4 8 v8 M6 8 v8 M12 8 v8" stroke="#6b4423" stroke-width="2.5" />
-    <circle cx="17" cy="2" r="2" fill="#e5b33a" />
+    <ellipse cx="0" cy="12" rx="18" ry="3" fill="#000" opacity=".15" />
+    <path d="M-10 6 v8 M-4 6 v8 M6 6 v8 M12 6 v8" stroke="#6b4423" stroke-width="3" stroke-linecap="round" />
+    <ellipse cx="0" cy="0" rx="17" ry="10" fill="#f8f3ea" stroke="#8a6a4a" />
+    <ellipse cx="-5" cy="-3" rx="6" ry="4" fill="#6b4423" /><ellipse cx="8" cy="2" rx="4.5" ry="3.5" fill="#6b4423" />
+    <path class="wl-tail" d="M-17 -2 q -6 6 -3 12" stroke="#6b4423" stroke-width="2" fill="none" />
+    <g class="wl-nod"><ellipse cx="19" cy="-6" rx="7" ry="6" fill="#f8f3ea" stroke="#8a6a4a" /><ellipse cx="23" cy="-3" rx="4" ry="3" fill="#f2b8a0" />
+      <path d="M15 -11 q -3 -5 -6 -6 M22 -11 q 3 -5 6 -6" stroke="#d4a017" stroke-width="2.2" fill="none" /><circle cx="18" cy="-8" r="1.2" fill="#222" />
+      <path d="M16 0 v4" stroke="#8a6a4a" /><circle cx="16" cy="5" r="2.3" fill="#e5b33a" /></g>
   </g>`;
 
 const big = (x, y, k, content) => `<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">${content}</g>`;
 
+// Echter chinesischer Drache: Kopf + Körpersegmente folgen derselben Flugbahn
+function dragon() {
+  const cx = WX(108), cy = WY(36);
+  const p = `M${cx - 110} ${cy} C ${cx - 80} ${cy - 70}, ${cx - 20} ${cy - 70}, ${cx} ${cy} S ${cx + 80} ${cy + 70}, ${cx + 110} ${cy} S ${cx + 40} ${cy - 80}, ${cx} ${cy} S ${cx - 140} ${cy + 70}, ${cx - 110} ${cy}`;
+  const DUR = 11, BASE = 4, N = 22;
+  const segs = Array.from({ length: N }, (_, i) => {
+    const r = 11 - i * 0.36, begin = -(BASE - (i + 1) * 0.13);
+    return `<g><g>
+      <path d="M${-r * 0.4} ${-r} L0 ${-r - 7} L${r * 0.4} ${-r}Z" fill="#e5b33a" />
+      <circle r="${r}" fill="url(#wlDragon)" />
+      <path d="M${-r * 0.7} ${r * 0.3} Q 0 ${r} ${r * 0.7} ${r * 0.3}" fill="#ffd34d" opacity=".85" />
+      ${i % 3 === 0 ? `<path d="M${-r * 0.3} ${r * 0.8} l-4 8 M${r * 0.3} ${r * 0.8} l4 8" stroke="#c8102e" stroke-width="2.5" stroke-linecap="round" />` : ''}
+    </g><animateMotion dur="${DUR}s" begin="${begin.toFixed(2)}s" repeatCount="indefinite" rotate="auto" path="${p}" /></g>`;
+  }).reverse().join('');
+  const tail = `<g><g><path d="M0 0 L-16 -10 L-10 0 L-16 10Z" fill="#e5b33a" /><path d="M-6 0 l-10 -14 M-6 0 l-10 14" stroke="#ff7b1c" stroke-width="3" /></g>
+    <animateMotion dur="${DUR}s" begin="${(-(BASE - (N + 1) * 0.13)).toFixed(2)}s" repeatCount="indefinite" rotate="auto" path="${p}" /></g>`;
+  const head = `<g><g transform="scale(1.15)">
+      <path d="M-4 -12 C -12 -26, -22 -28, -30 -32 M-8 -10 C -18 -18, -24 -20, -30 -20" stroke="#e5b33a" stroke-width="3" fill="none" stroke-linecap="round" />
+      <path d="M-8 -6 Q -20 -14 -26 -6 Q -20 0 -10 2Z" fill="#ff7b1c" opacity=".9" />
+      <path d="M-10 -10 Q 4 -16 18 -8 L26 -6 Q 28 -1 24 2 L14 4 Q 20 6 24 10 L12 10 Q 0 12 -10 8Z" fill="url(#wlDragon)" stroke="#8e0f1f" stroke-width="1.2" />
+      <path d="M12 4 L24 4" stroke="#fff" stroke-width="1.5" />
+      <circle cx="8" cy="-6" r="3.2" fill="#ffd34d" /><circle cx="9" cy="-6" r="1.4" fill="#111" />
+      <g class="wl-whisker"><path d="M22 -4 C 34 -10, 40 -2, 50 -8" stroke="#ffd34d" stroke-width="1.6" fill="none" /><path d="M22 8 C 34 14, 42 6, 52 12" stroke="#ffd34d" stroke-width="1.6" fill="none" /></g>
+      <path d="M0 -12 L-2 -18 L4 -13 L6 -19 L10 -12" fill="#ffd34d" />
+    </g><animateMotion dur="${DUR}s" begin="-${BASE}s" repeatCount="indefinite" rotate="auto" path="${p}" /></g>`;
+  const pearl = `<g><circle r="12" fill="url(#wlPearl)" class="wl-glow" /><circle r="6" fill="#fff8d0" />
+    <path class="wl-pearlflame" d="M0 -6 Q 8 -16 2 -24 Q 10 -14 6 -4Z M0 -6 Q -8 -16 -2 -24 Q -10 -14 -6 -4Z" fill="#ff9f1c" opacity=".8" />
+    <animateMotion dur="${DUR}s" begin="-${BASE + 0.55}s" repeatCount="indefinite" path="${p}" /></g>`;
+  return `<g class="wl-dragon">${tail}${segs}${head}${pearl}</g>`;
+}
+
 function worldLife() {
   const L = [];
-  const K = 1.6; // Szenen größer, damit es auf dem Handy wuselt
-  // Piraten auf allen Meeren
+  const K = 1.6;
+  // ── Ozeane ──
   L.push(pirateShip(-38, 28, 60, 26));
-  L.push(pirateShip(-135, 8, 70, 32, 4));
-  L.push(pirateShip(72, -22, 60, 28, 9));
-  // Indien: Wichtel zwischen Kühen
-  const [ix, iy] = [WX(78), WY(22)];
-  L.push(big(ix, iy, K, `<g class="wl-walk">${cow(ix - 28, iy + 4, 0.9)}</g><g class="wl-walk rev">${cow(ix + 26, iy + 12, 0.8)}</g>${mini(ix, iy + 10, 30, '#e0a100', 'scarf')}<g class="wl-walk slow">${cow(ix + 6, iy + 30, 0.75)}</g>`));
-  // Marokko: Schlangenbeschwörer
-  const [mx, my] = [WX(-7), WY(31)];
-  L.push(big(mx, my, K, `<g transform="translate(${mx} ${my})">
-    <path d="M-10 14 Q -10 0 0 0 Q 10 0 10 14Z" fill="#b5532f" /><path d="M-10 4 h20" stroke="#e5b33a" stroke-width="2" />
-    <g class="wl-snake"><path d="M0 2 C -8 -8, 8 -14, 0 -22 C -6 -28, 4 -32, 2 -36" stroke="#3a7d57" stroke-width="5" fill="none" stroke-linecap="round" /><circle cx="2" cy="-37" r="4" fill="#3a7d57" /><path d="M5 -37 l4 1" stroke="#c8102e" stroke-width="1.5" /></g>
-    <text class="wl-note" x="-26" y="-20" font-size="12" fill="#fff">♪</text><text class="wl-note n2" x="-34" y="-28" font-size="10" fill="#fff">♫</text>
-  </g>${mini(mx - 22, my + 16, 30, '#7b2d8b', 'scarf')}<rect x="${mx - 16}" y="${my + 2}" width="12" height="3" rx="1.5" fill="#8a5a2b" transform="rotate(-20 ${mx - 16} ${my + 2})" />`));
-  // Ägypten: Pyramiden und Karawane
-  const [ex, ey] = [WX(31), WY(27)];
-  L.push(big(ex, ey, K, `<path d="M${ex - 30} ${ey + 14} l18 -26 l18 26z M${ex - 4} ${ey + 14} l14 -20 l14 20z" fill="#e5c07a" stroke="#b98d3c" />
-    <g class="wl-walk slow"><g transform="translate(${ex - 50} ${ey + 22})"><path d="M-12 0 q4 -12 10 -6 q4 -10 10 -2 q6 -4 8 4 l-2 0 l0 8 m-6 -8 l0 8 m-12 -8 l0 8 m-6 -8 l0 8" stroke="#a0673a" stroke-width="3" fill="#c9965a" />${mini(-2, -8, 20, '#1f7a4d')}</g></g>`));
+  L.push(pirateShip(-135, 8, 70, 32, 12));
+  L.push(pirateShip(72, -22, 60, 28, 7));
+  // Delfine im Südatlantik
+  { const x = WX(-25), y = WY(-18);
+    L.push(`<g transform="translate(${x} ${y})">${[0, 1].map(i => `<g class="wl-dolphin" style="animation-delay:${i * 1.1}s"><g transform="translate(${i * 34} ${i * 10})"><path d="M-14 0 Q 0 -14 16 -2 Q 8 0 6 4 Q 2 0 -2 2 Q -8 4 -14 0Z" fill="#5b7fa6" /><path d="M2 -8 l2 -6 l3 6" fill="#5b7fa6" /><path d="M-14 0 l-6 -4 l1 6z" fill="#5b7fa6" /><circle cx="10" cy="-4" r="1" fill="#111" /></g></g>`).join('')}<path class="wl-foam" d="M-20 10 q 10 -6 20 0 t 20 0 t 20 0" stroke="#fff" stroke-width="2" fill="none" /></g>`); }
+  // Wal mit Fontäne
+  { const x = WX(-120), y = WY(-30);
+    L.push(big(x, y, K, `<g class="wl-bob"><path d="M${x - 34} ${y} q 22 -24 58 -6 q 12 -12 20 -2 q -8 4 -10 10 q -34 14 -68 -2z" fill="url(#wlWhale)" /><path d="M${x - 28} ${y + 2} q 30 8 56 -2" stroke="#e8f4ff" stroke-width="3" fill="none" opacity=".6" /><circle cx="${x + 12}" cy="${y - 8}" r="2" fill="#fff" /></g><g class="wl-spout"><path d="M${x - 6} ${y - 16} q -6 -16 0 -26 q 6 10 0 26 M${x - 6} ${y - 42} q -12 -6 -16 4 M${x - 6} ${y - 42} q 12 -6 16 4" stroke="#e8f4ff" stroke-width="3" fill="none" /></g>`)); }
+  // Seeungeheuer vor Schottland
+  { const x = WX(-15), y = WY(54);
+    L.push(big(x, y, 1.3, `<g class="wl-nessie"><path d="M${x - 30} ${y} q 6 -14 12 0 M${x - 10} ${y} q 8 -18 16 0" stroke="#3a7d57" stroke-width="7" fill="none" stroke-linecap="round" /><path d="M${x + 10} ${y} q 4 -28 14 -34 q 8 -4 12 2 q -4 2 -6 6" stroke="#3a7d57" stroke-width="7" fill="none" stroke-linecap="round" /><circle cx="${x + 32}" cy="${y - 34}" r="1.5" fill="#111" />${figure(x + 24, y - 36, 18, { hat: '#2b6cb0', coat: '#c8102e', wave: true })}</g><path class="wl-foam" d="M${x - 36} ${y + 2} q 6 -3 12 0 t 12 0 t 12 0 t 12 0 t 12 0" stroke="#fff" stroke-width="2" fill="none" />`)); }
+  // ── Polarregionen ──
+  // Polarlichter über Kanada
+  L.push(`<g class="wl-aurora"><path d="M${WX(-140)} ${WY(78)} C ${WX(-120)} ${WY(70)}, ${WX(-100)} ${WY(80)}, ${WX(-80)} ${WY(73)} S ${WX(-60)} ${WY(78)}, ${WX(-50)} ${WY(72)}" stroke="url(#wlAurora)" stroke-width="22" fill="none" stroke-linecap="round" opacity=".55" />
+    <path d="M${WX(-135)} ${WY(74)} C ${WX(-115)} ${WY(68)}, ${WX(-95)} ${WY(76)}, ${WX(-75)} ${WY(69)}" stroke="url(#wlAurora)" stroke-width="12" fill="none" stroke-linecap="round" opacity=".4" /></g>`);
   // Nordpol-Werkstatt
-  const [nx, ny] = [WX(20), WY(77)];
-  L.push(big(nx, ny, K, `<g transform="translate(${nx} ${ny})">
-    <rect x="-16" y="-12" width="32" height="20" fill="#a0673a" /><path d="M-20 -12 L0 -28 L20 -12Z" fill="#fff" /><rect x="-4" y="-2" width="8" height="10" fill="#ffd34d" />
-    <circle class="smoke" cx="12" cy="-30" r="5" fill="#cfd8e6" /><rect x="24" y="-30" width="4" height="38" fill="#fff" stroke="#c8102e" stroke-dasharray="4 4" stroke-width="4" /><circle cx="26" cy="-32" r="4" fill="#ffd34d" />
-    <text x="0" y="22" text-anchor="middle" class="world-tag">Nordpol</text></g>`));
-  // Heißluftballon über Europa
-  L.push(`<g class="wl-drift"><g transform="translate(${WX(-18)} ${WY(42)}) scale(${K})"><circle r="16" fill="#c8102e" /><path d="M-16 0 Q0 26 16 0" fill="#ffd34d" /><path d="M-8 14 L-5 26 M8 14 L5 26" stroke="#6b4a2a" /><rect x="-7" y="24" width="14" height="9" fill="#8a5a2b" />${mini(0, 26, 16, '#2b6cb0')}</g></g>`);
-  // Sibirien: Troika-Schlitten
-  L.push(`<g class="wl-walk long"><g transform="translate(${WX(95)} ${WY(62)}) scale(${K})">${[0, 1, 2].map(i => `<g transform="translate(${30 + i * 12} ${i % 2 ? -4 : 0})"><ellipse rx="8" ry="5" fill="#6b4423" /><path d="M6 -3 l4 -5" stroke="#6b4423" stroke-width="3" /></g>`).join('')}<path d="M-14 6 h30 q6 0 4 -6" stroke="#c7962a" stroke-width="3" fill="none" /><rect x="-12" y="-6" width="24" height="10" rx="3" fill="#c8102e" />${mini(0, -4, 20, '#1f7a4d', 'earmuffs')}</g></g>`);
-  // China: Drachen steigen lassen
-  const [cx, cy] = [WX(112), WY(32)];
-  L.push(big(cx, cy, K, `${mini(cx, cy + 12, 26, '#c8102e')}<path d="M${cx + 8} ${cy - 6} Q ${cx + 30} ${cy - 40} ${cx + 44} ${cy - 56}" stroke="#666" stroke-width="1" fill="none" /><g class="wl-kite"><g transform="translate(${cx + 44} ${cy - 56})"><path d="M0 -12 L10 0 L0 14 L-10 0Z" fill="#e0a100" stroke="#c8102e" stroke-width="2" /><path d="M0 14 q -6 8 0 14 q 6 6 0 12" stroke="#c8102e" stroke-width="2" fill="none" /></g></g>`));
-  // Nordamerika: Cowboy-Wichtel mit Lasso
-  const [ax, ay] = [WX(-103), WY(38)];
-  L.push(big(ax, ay, K, `${mini(ax, ay + 10, 30, '#8b4513')}<g class="wl-lasso"><ellipse cx="${ax + 6}" cy="${ay - 24}" rx="16" ry="5" stroke="#c9a36a" stroke-width="2" fill="none" /></g><path d="M${ax - 14} ${ay - 22} h28 M${ax - 8} ${ay - 22} q8 -10 16 0" stroke="#6b4423" stroke-width="4" fill="#8a5a2b" />`));
-  // Südamerika: Lama
-  const [sx, sy] = [WX(-68), WY(-15)];
-  L.push(big(sx, sy, K, `<g class="wl-hop slow"><g transform="translate(${sx} ${sy})"><ellipse cx="0" cy="0" rx="14" ry="8" fill="#f4ead4" /><path d="M10 -4 L14 -24" stroke="#f4ead4" stroke-width="7" stroke-linecap="round" /><ellipse cx="17" cy="-25" rx="6" ry="4" fill="#f4ead4" /><path d="M-8 6 v10 M-2 6 v10 M5 6 v10 M10 6 v10" stroke="#e0d2b6" stroke-width="3" /><path d="M-10 -6 h20" stroke="#c8102e" stroke-width="4" /></g></g>${mini(sx - 26, sy + 16, 26, '#1f7a4d', 'scarf')}`));
-  // Australien: Känguru-Reiter
-  L.push(`<g class="wl-hop"><g transform="translate(${WX(134)} ${WY(-25)}) scale(${K})"><ellipse cx="0" cy="0" rx="10" ry="16" fill="#c1663a" /><ellipse cx="6" cy="-18" rx="6" ry="5" fill="#c1663a" /><path d="M4 -22 l-2 -8 M8 -22 l2 -8" stroke="#c1663a" stroke-width="3" /><path d="M-6 14 l-12 6 M-8 10 q -14 4 -22 -4" stroke="#c1663a" stroke-width="4" fill="none" />${mini(-2, -6, 18, '#2b6cb0')}</g></g>`);
-  // Pazifik: Wal mit Fontäne
-  const [wx, wy] = [WX(-120), WY(-28)];
-  L.push(big(wx, wy, K, `<g class="wl-bob"><path d="M${wx - 30} ${wy} q 20 -22 52 -6 q 10 -10 18 -2 q -8 4 -10 10 q -30 12 -60 -2z" fill="#3d5a80" /><circle cx="${wx + 10}" cy="${wy - 8}" r="2" fill="#fff" /></g><g class="wl-spout"><path d="M${wx - 6} ${wy - 16} q -6 -16 0 -24 q 6 8 0 24 M${wx - 6} ${wy - 40} q -10 -4 -14 2 M${wx - 6} ${wy - 40} q 10 -4 14 2" stroke="#e8f4ff" stroke-width="3" fill="none" /></g>`));
-  // Südlicher Ozean: Pinguine
-  L.push(big(WX(23), WY(-55), K, `${[0, 1, 2].map(i => `<g class="wl-waddle" style="animation-delay:${i * 0.3}s"><g transform="translate(${WX(20 + i * 6)} ${WY(-55)})"><ellipse rx="6" ry="9" fill="#111" /><ellipse cx="0" cy="2" rx="4" ry="6" fill="#fff" /><path d="M-2 -6 l4 0 l-2 3z" fill="#e0a100" /></g></g>`).join('')}${mini(WX(17), WY(-54), 22, '#c8102e', 'earmuffs')}`));
-  // Nordsee: Wikingerschiff
-  { const x = WX(4), y = WY(63.5); L.push(`<g class="wl-walk"><g class="wl-bob">${big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-30 0 Q0 16 30 0 L34 -10 Q28 -2 22 -2 L-22 -2 Q-28 -2 -34 -10Z" fill="#8a5a2b" stroke="#3a1f0d" /><rect x="-1.5" y="-36" width="3" height="34" fill="#3a1f0d" /><rect x="-16" y="-32" width="32" height="22" fill="#c8102e" /><path d="M-16 -27 h32 M-16 -21 h32 M-16 -15 h32" stroke="#fff" stroke-width="2.5" />${[-20, -10, 0, 10, 20].map(cx => `<circle cx="${cx}" cy="-2" r="4" fill="#e5b33a" stroke="#8a6a3a" />`).join('')}${mini(-14, -2, 18, '#1f7a4d')}${mini(14, -2, 18, '#2b6cb0')}</g>`)}</g></g>`); }
-  // Arabien: fliegender Teppich
-  { const x = WX(48), y = WY(24); L.push(`<g class="wl-drift fast"><g class="wl-bob">${big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-22 0 Q -11 -6 0 0 T 22 0 L 22 6 Q 11 0 0 6 T -22 6Z" fill="#7b2d8b" stroke="#e5b33a" stroke-width="2" /><path d="M-24 3 l-4 2 M24 3 l4 2" stroke="#e5b33a" stroke-width="2" />${mini(0, 0, 24, '#e0a100', 'lantern')}</g>`)}</g></g>`); }
-  // Savanne: Giraffe mit Wichtel
-  { const x = WX(36), y = WY(-3); L.push(big(x, y, K, `<g class="wl-walk slow"><g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="14" ry="8" fill="#e5b33a" /><path d="M10 -4 L22 -38" stroke="#e5b33a" stroke-width="7" stroke-linecap="round" /><ellipse cx="25" cy="-40" rx="7" ry="4" fill="#e5b33a" /><path d="M23 -44 v-5 M27 -44 v-5" stroke="#8a5a2b" stroke-width="2" /><path d="M-9 6 v16 M-3 6 v16 M5 6 v16 M10 6 v16" stroke="#c9963a" stroke-width="3" />${[[-6, -2], [4, 1], [14, -18], [18, -28], [0, -4]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.5" fill="#a0673a" />`).join('')}${mini(20, -40, 16, '#c8102e')}</g></g>`)); }
-  // Hawaii: Surfer-Wichtel
-  { const x = WX(-157), y = WY(21); L.push(big(Math.max(x, 40), y, K, `<g class="wl-surf"><g transform="translate(${Math.max(x, 40)} ${y})"><path d="M-30 8 q 15 -14 30 0 t 30 0" stroke="#fff" stroke-width="4" fill="none" /><ellipse cx="0" cy="2" rx="18" ry="4" fill="#e0a100" stroke="#c8102e" />${mini(0, 1, 20, '#3a7d57')}</g></g>`)); }
-  // Grönland: Iglu mit Eisbär
-  { const x = WX(-42), y = WY(72); L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-16 6 A16 16 0 0 1 16 6Z" fill="#fff" stroke="#9bb0c8" /><path d="M-4 6 a4 6 0 0 1 8 0" fill="#9bb0c8" /><path d="M-14 0 h28 M-12 -6 h24" stroke="#cfdcef" /></g><g class="wl-walk"><g transform="translate(${x + 30} ${y + 2})"><ellipse rx="12" ry="7" fill="#fff" stroke="#cfdcef" /><circle cx="11" cy="-4" r="5" fill="#fff" stroke="#cfdcef" /><circle cx="14" cy="-4" r="1" fill="#111" /><path d="M-7 6 v5 M-2 6 v5 M4 6 v5 M8 6 v5" stroke="#e8eef6" stroke-width="3" /></g></g>${mini(x - 22, y + 8, 20, '#c8102e', 'earmuffs')}`)); }
+  { const x = WX(20), y = WY(77);
+    L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><rect x="-18" y="-12" width="36" height="22" fill="url(#wlWood)" /><path d="M-22 -12 L0 -30 L22 -12Z" fill="#fff" stroke="#cfdcef" /><rect x="-5" y="-2" width="10" height="12" fill="#ffd34d" class="flicker" /><rect x="8" y="-28" width="6" height="12" fill="#8a3a28" /><circle class="smoke" cx="11" cy="-32" r="5" fill="#cfd8e6" /><rect x="26" y="-30" width="4" height="40" fill="#fff" stroke="#c8102e" stroke-dasharray="4 4" stroke-width="4" /><circle cx="28" cy="-32" r="4" fill="#ffd34d" class="twinkle" /><text x="0" y="24" text-anchor="middle" class="world-tag">Nordpol</text></g>${figure(x - 30, y + 10, 18, { hat: '#1f7a4d', coat: '#c8102e', wave: true })}`)); }
+  // Grönland: Iglu und Eisbär
+  { const x = WX(-42), y = WY(72);
+    L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-18 6 A18 18 0 0 1 18 6Z" fill="#fff" stroke="#9bb0c8" /><path d="M-5 6 a5 7 0 0 1 10 0" fill="#7f97b4" /><path d="M-16 0 h32 M-13 -7 h26 M-6 -12 v6 M6 -12 v6" stroke="#cfdcef" /></g><g class="wl-walk"><g transform="translate(${x + 32} ${y + 2})"><ellipse rx="13" ry="8" fill="#fff" stroke="#cfdcef" /><circle cx="12" cy="-4" r="5.5" fill="#fff" stroke="#cfdcef" /><circle cx="15" cy="-5" r="1" fill="#111" /><circle cx="17.5" cy="-3" r="1" fill="#111" /><path d="M-8 6 v5 M-3 6 v5 M4 6 v5 M9 6 v5" stroke="#e8eef6" stroke-width="3.5" stroke-linecap="round" /></g></g>${figure(x - 24, y + 10, 18, { hat: '#c8102e', coat: '#2b6cb0' })}`)); }
+  // Pinguine
+  { const x = WX(24), y = WY(-55);
+    L.push(big(x, y, K, `${[0, 1, 2].map(i => `<g class="wl-waddle" style="animation-delay:${i * 0.3}s"><g transform="translate(${x - 6 + i * 10} ${y})"><ellipse rx="6" ry="9" fill="#111" /><ellipse cx="0" cy="2" rx="4" ry="6" fill="#fff" /><path d="M-2 -6 l4 0 l-2 3z" fill="#e0a100" /><path d="M-4 9 l-2 2 M4 9 l2 2" stroke="#e0a100" stroke-width="2" /></g></g>`).join('')}<g class="wl-slide"><g transform="translate(${x + 30} ${y + 6}) rotate(-80)"><ellipse rx="5" ry="8" fill="#111" /><ellipse cx="0" cy="2" rx="3.5" ry="5" fill="#fff" /></g></g>${figure(x - 20, y + 10, 18, { hat: '#c8102e', coat: '#1f7a4d', wave: true })}`)); }
+  // ── Amerika ──
+  // New York: Skyline mit blinkenden Fenstern
+  { const x = WX(-74), y = WY(41);
+    const towers = [[-30, 40], [-18, 58], [-6, 34], [6, 70], [18, 46], [30, 30]];
+    L.push(big(x, y, 1.4, `<g transform="translate(${x} ${y})">${towers.map(([dx, h], i) => `<rect x="${dx - 5}" y="${-h}" width="10" height="${h}" fill="${i % 2 ? '#4a5a78' : '#3b4a66'}" />${Array.from({ length: Math.floor(h / 8) }, (_, j) => `<rect class="twinkle" style="--d:${((i * 7 + j * 3) % 10) / 4}s" x="${dx - 3}" y="${-h + 4 + j * 8}" width="2.5" height="3" fill="#ffd34d" /><rect class="twinkle" style="--d:${((i * 5 + j * 7) % 10) / 3}s" x="${dx + 0.5}" y="${-h + 4 + j * 8}" width="2.5" height="3" fill="#ffd34d" />`).join('')}`).join('')}<path d="M6 -70 v-10" stroke="#ccc" stroke-width="1.5" /><circle cx="6" cy="-80" r="1.5" fill="#ff3b3b" class="news-blink" /></g>${figure(x + 6, y - 70, 16, { hat: '#c8102e', coat: '#e0a100', wave: true })}`)); }
   // Kanada: Kanu und Elch
-  { const x = WX(-85), y = WY(52); L.push(big(x, y, K, `<g class="wl-walk"><g transform="translate(${x} ${y})"><path d="M-20 0 Q0 10 20 0 Z" fill="#a0673a" /><path d="M8 -12 l10 16" stroke="#6b4a2a" stroke-width="2.5" />${mini(0, 1, 20, '#c8102e', 'scarf')}</g></g><g transform="translate(${x - 44} ${y - 4})"><ellipse rx="12" ry="7" fill="#6b4423" /><path d="M10 -4 l6 -6" stroke="#6b4423" stroke-width="6" /><ellipse cx="18" cy="-11" rx="5" ry="4" fill="#6b4423" /><path d="M16 -14 l-6 -8 m2 4 l-6 -2 M20 -14 l6 -8 m-2 4 l6 -2" stroke="#c9a36a" stroke-width="2" /><path d="M-7 6 v9 M-2 6 v9 M4 6 v9 M8 6 v9" stroke="#4a2e1a" stroke-width="2.5" /></g>`)); }
-  // Mexiko: Mariachi-Wichtel mit Kaktus
-  { const x = WX(-102), y = WY(22); L.push(big(x, y, K, `<g transform="translate(${x + 20} ${y + 6})"><rect x="-3" y="-24" width="6" height="26" rx="3" fill="#3a7d57" /><path d="M-3 -12 h-6 v-8 M3 -16 h6 v-8" stroke="#3a7d57" stroke-width="5" stroke-linecap="round" fill="none" /></g>${mini(x - 6, y + 8, 26, '#e0a100')}<ellipse class="wl-hat" cx="${x - 6}" cy="${y - 20}" rx="16" ry="4" fill="#c8102e" /><text class="wl-note" x="${x - 30}" y="${y - 20}" font-size="12" fill="#fff">♪</text>`)); }
-  // Amazonas: Tukan
-  { const x = WX(-60), y = WY(-4); L.push(big(x, y, K, `<g class="wl-hop slow"><g transform="translate(${x} ${y})"><ellipse rx="7" ry="10" fill="#111" /><ellipse cx="0" cy="-4" rx="5" ry="4" fill="#fff" /><path d="M4 -7 q 14 -2 16 4 q -8 2 -16 0z" fill="#f28c28" /><circle cx="2" cy="-7" r="1.4" fill="#2b6cb0" /></g></g>${mini(x - 18, y + 10, 20, '#1f7a4d')}`)); }
-  // Japan: Fuji mit Wichtel
-  { const x = WX(138.7), y = WY(35.4); L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-20 10 L-5 -14 L5 -14 L20 10Z" fill="#8793a5" /><path d="M-5 -14 L5 -14 L9 -6 L4 -9 L0 -5 L-4 -9 L-9 -6Z" fill="#fff" /></g><g class="wl-hop">${mini(x, y - 14, 16, '#c8102e')}</g>`)); }
+  { const x = WX(-92), y = WY(54);
+    L.push(big(x, y, K, `<g class="wl-walk"><g transform="translate(${x} ${y})"><path d="M-22 0 Q0 11 22 0 Z" fill="url(#wlWood)" /><g class="wl-paddle"><path d="M6 -16 l10 20" stroke="#6b4a2a" stroke-width="2.5" /><ellipse cx="17" cy="5" rx="2.5" ry="5" fill="#6b4a2a" transform="rotate(-26 17 5)" /></g>${figure(0, 1, 20, { hat: '#c8102e', coat: '#1f7a4d' })}</g></g><g transform="translate(${x - 48} ${y - 4})"><ellipse rx="13" ry="8" fill="#6b4423" /><path d="M10 -4 l7 -7" stroke="#6b4423" stroke-width="7" /><ellipse cx="20" cy="-12" rx="6" ry="4.5" fill="#6b4423" /><path d="M17 -15 l-7 -9 m3 4 l-7 -2 M22 -15 l7 -9 m-3 4 l7 -2" stroke="#c9a36a" stroke-width="2.4" /><path d="M-8 6 v10 M-3 6 v10 M4 6 v10 M9 6 v10" stroke="#4a2e1a" stroke-width="2.8" /></g>`)); }
+  // Cowboy mit Lasso
+  { const x = WX(-106), y = WY(38);
+    L.push(big(x, y, K, `${figure(x, y + 10, 28, { hat: '#8b4513', coat: '#3d5a80', wave: true, extra: '<path d="M-14 -27 h28 M-8 -27 q8 -10 16 0" stroke="#6b4423" stroke-width="4" fill="#8a5a2b" />' })}<g class="wl-lasso"><ellipse cx="${x + 12}" cy="${y - 24}" rx="16" ry="5" stroke="#c9a36a" stroke-width="2" fill="none" /></g>`)); }
+  // Florida: Raketenstart
+  { const x = WX(-80.6), y = WY(28.5);
+    L.push(big(x, y, 1.4, `<path d="M${x - 10} ${y} h20 l-4 -8 h-12z" fill="#8793a5" /><g class="wl-rocket"><g transform="translate(${x} ${y - 8})"><path d="M0 -34 Q 7 -26 7 -12 L7 0 L-7 0 L-7 -12 Q -7 -26 0 -34Z" fill="#f4f7fb" stroke="#8793a5" /><circle cx="0" cy="-18" r="3" fill="#7fd1ff" stroke="#3d5a80" /><path d="M-7 -6 l-6 8 h6z M7 -6 l6 8 h-6z" fill="#c8102e" /><path class="flame" d="M-5 0 Q 0 18 5 0Z" fill="#ff9f1c" /></g></g><g class="wl-smoke"><circle cx="${x - 8}" cy="${y - 4}" r="6" fill="#e8eef6" /><circle cx="${x + 8}" cy="${y - 2}" r="7" fill="#e8eef6" /></g>${figure(x - 24, y + 2, 16, { hat: '#e0a100', coat: '#fff', wave: true })}`)); }
+  // Mexiko: Mariachi
+  { const x = WX(-102), y = WY(21);
+    L.push(big(x, y, K, `<g transform="translate(${x + 22} ${y + 6})"><rect x="-3.5" y="-26" width="7" height="28" rx="3.5" fill="#3a7d57" /><path d="M-3 -13 h-7 v-9 M3 -17 h7 v-9" stroke="#3a7d57" stroke-width="6" stroke-linecap="round" fill="none" /><circle cx="0" cy="-27" r="3" fill="#e53965" /></g>${figure(x - 6, y + 8, 26, { hat: '#e0a100', coat: '#7a1420', extra: '<ellipse class="wl-hat" cx="0" cy="-30" rx="17" ry="4.5" fill="#c8102e" /><path d="M10 -14 q 8 -2 10 6" stroke="#8a5a2b" stroke-width="5" fill="none" />' })}<text class="wl-note" x="${x - 34}" y="${y - 22}" font-size="13" fill="#fff">♪</text><text class="wl-note n2" x="${x + 6}" y="${y - 34}" font-size="11" fill="#fff">♫</text>`)); }
+  // Hawaii: Surfer
+  { const x = Math.max(WX(-157), 44), y = WY(21);
+    L.push(big(x, y, K, `<g class="wl-surf"><g transform="translate(${x} ${y})"><path d="M-34 10 q 10 -22 30 -10 q -10 -2 -14 10z" fill="#7fb0d8" /><path d="M-30 10 q 15 -14 30 0 t 30 0" stroke="#fff" stroke-width="4" fill="none" /><ellipse cx="0" cy="3" rx="20" ry="4" fill="#e0a100" stroke="#c8102e" />${figure(0, 2, 20, { hat: '#3a7d57', coat: '#e53965', wave: true })}</g></g>`)); }
+  // Karibik: Schatzinsel
+  { const x = WX(-75), y = WY(17);
+    L.push(big(x, y, K, `<ellipse cx="${x}" cy="${y + 6}" rx="30" ry="8" fill="#f0d79a" /><g class="wl-palm"><path d="M${x - 8} ${y + 4} q 2 -20 -4 -32" stroke="#8a5a2b" stroke-width="4" fill="none" /><g transform="translate(${x - 12} ${y - 28})">${[-60, -20, 20, 60, 100].map(a => `<path d="M0 0 q ${Math.cos((a * Math.PI) / 180) * 14} ${-8 + Math.sin((a * Math.PI) / 180) * 6} ${Math.cos((a * Math.PI) / 180) * 22} ${Math.sin((a * Math.PI) / 180) * 12}" stroke="#2f7a3e" stroke-width="4" fill="none" stroke-linecap="round" />`).join('')}</g></g><g transform="translate(${x + 12} ${y + 2})"><rect x="-8" y="-6" width="16" height="9" rx="2" fill="url(#wlWood)" /><g class="wl-lid"><path d="M-8 -6 q 8 -8 16 0z" fill="#6b3f1d" /></g><circle class="twinkle" cx="0" cy="-8" r="2.5" fill="#ffd34d" /></g><g class="wl-hop"><g transform="translate(${x - 6} ${y - 30})"><ellipse rx="4" ry="6" fill="#e53935" /><path d="M2 -4 l4 1 l-4 2z" fill="#ffd34d" /><path d="M-3 4 l-4 8" stroke="#2b6cb0" stroke-width="3" /></g></g>${figure(x + 28, y + 8, 18, { hat: '#111', coat: '#7a1420' })}`)); }
+  // Amazonas: Tukan · Anden: Lama
+  { const x = WX(-60), y = WY(-4);
+    L.push(big(x, y, K, `<g class="wl-hop slow"><g transform="translate(${x} ${y})"><ellipse rx="7" ry="10" fill="#111" /><ellipse cx="0" cy="-4" rx="5" ry="4" fill="#fff" /><path d="M4 -7 q 14 -2 16 4 q -8 2 -16 0z" fill="#f28c28" /><path d="M4 -7 q 10 -1 14 2" stroke="#c8102e" stroke-width="1.5" fill="none" /><circle cx="2" cy="-7" r="1.4" fill="#2b6cb0" /></g></g>${figure(x - 20, y + 10, 18, { hat: '#1f7a4d', coat: '#e0a100', wave: true })}`)); }
+  { const x = WX(-60), y = WY(-20);
+    L.push(big(x, y, K, `<g class="wl-hop slow"><g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="14" ry="8" fill="#f4ead4" /><path d="M10 -4 L14 -24" stroke="#f4ead4" stroke-width="7" stroke-linecap="round" /><ellipse cx="17" cy="-25" rx="6" ry="4" fill="#f4ead4" /><path d="M14 -29 l1 -5 M18 -29 l2 -5" stroke="#f4ead4" stroke-width="2" /><path d="M-8 6 v10 M-2 6 v10 M5 6 v10 M10 6 v10" stroke="#e0d2b6" stroke-width="3" /><path d="M-12 -7 h22" stroke="#c8102e" stroke-width="5" /><path d="M-12 -4 h22" stroke="#e0a100" stroke-width="2" /></g></g>${figure(x - 28, y + 16, 24, { hat: '#c8102e', coat: '#7b2d8b', extra: '<path d="M-10 -27 h20" stroke="#e0a100" stroke-width="3" />' })}`)); }
+  // ── Europa / Afrika / Asien ──
+  // Wikingerschiff vor Norwegen
+  { const x = WX(4), y = WY(63.5);
+    L.push(`<g class="wl-walk"><g class="wl-bob">${big(x, y, 1.4, `<g transform="translate(${x} ${y})"><path d="M-34 0 Q0 16 34 0 L38 -12 Q32 -2 24 -2 L-24 -2 Q-32 -2 -38 -12Z" fill="url(#wlWood)" stroke="#3a1f0d" /><path d="M-38 -12 q -4 -8 2 -10 M38 -12 q 4 -8 -2 -10" stroke="#3a1f0d" stroke-width="3" fill="none" /><rect x="-1.5" y="-42" width="3" height="40" fill="#3a1f0d" /><g class="wl-sail"><rect x="-18" y="-38" width="36" height="26" fill="#c8102e" /><path d="M-18 -32 h36 M-18 -25 h36 M-18 -18 h36" stroke="#fff" stroke-width="3" /></g>${[-24, -12, 0, 12, 24].map(cx => `<circle cx="${cx}" cy="-2" r="4.5" fill="#e5b33a" stroke="#8a6a3a" />`).join('')}${figure(-16, -2, 20, { hat: '#8793a5', coat: '#1f7a4d', extra: '<path d="M-8 -30 l-4 -8 M8 -30 l4 -8" stroke="#f4ead4" stroke-width="2.5" />' })}${figure(16, -2, 20, { hat: '#8793a5', coat: '#2b6cb0', wave: true })}</g>`)}</g></g>`); }
+  // Heißluftballon über dem Atlantik
+  { const x = WX(-18), y = WY(42);
+    L.push(`<g class="wl-drift"><g transform="translate(${x} ${y}) scale(${K})"><path d="M-17 0 a17 18 0 1 1 34 0 Q 10 16 4 24 h-8 Q -10 16 -17 0Z" fill="url(#wlBalloon)" /><path d="M0 -18 v42 M-10 -14 Q -12 6 -4 24 M10 -14 Q 12 6 4 24" stroke="#fff" stroke-opacity=".5" fill="none" /><path d="M-5 24 L-6 30 M5 24 L6 30" stroke="#6b4a2a" /><rect x="-7" y="30" width="14" height="9" rx="2" fill="url(#wlWood)" />${figure(0, 33, 14, { hat: '#2b6cb0', coat: '#c8102e', wave: true })}</g></g>`); }
+  // Marokko: Schlangenbeschwörer
+  { const x = WX(-7), y = WY(31);
+    L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-11 14 Q -12 0 0 0 Q 12 0 11 14Z" fill="#b5532f" /><path d="M-11 5 h22 M-11 10 h22" stroke="#e5b33a" stroke-width="1.6" /><g class="wl-snake"><path d="M0 2 C -9 -8, 9 -15, 0 -23 C -7 -29, 5 -33, 2 -38" stroke="#3a7d57" stroke-width="5.5" fill="none" stroke-linecap="round" /><path d="M0 2 C -9 -8, 9 -15, 0 -23" stroke="#a5d66a" stroke-width="1.5" fill="none" stroke-dasharray="2 3" /><ellipse cx="3" cy="-39" rx="5" ry="3.5" fill="#3a7d57" /><circle cx="5" cy="-40" r="1" fill="#ffd34d" /><path class="wl-tongue" d="M8 -39 l5 0 l2 -2 M13 -39 l2 2" stroke="#c8102e" stroke-width="1.2" fill="none" /></g><text class="wl-note" x="-30" y="-20" font-size="12" fill="#fff">♪</text><text class="wl-note n2" x="-38" y="-30" font-size="10" fill="#fff">♫</text></g>${figure(x - 22, y + 16, 26, { hat: '#7b2d8b', coat: '#e0a100', extra: '<rect x="6" y="-20" width="14" height="3" rx="1.5" fill="#8a5a2b" transform="rotate(-18 6 -20)" /><path d="M-10 -28 q 10 -6 20 0" stroke="#fff" stroke-width="3" fill="none" />' })}`)); }
+  // Ägypten: Pyramiden und Karawane
+  { const x = WX(31), y = WY(27);
+    L.push(big(x, y, K, `<path d="M${x - 32} ${y + 14} l20 -28 l20 28z" fill="url(#wlSand)" /><path d="M${x - 12} ${y - 14} l20 28 h-8z" fill="#b98d3c" opacity=".5" /><path d="M${x - 6} ${y + 14} l15 -21 l15 21z" fill="url(#wlSand)" /><g class="wl-walk slow"><g transform="translate(${x - 56} ${y + 22})"><path d="M-14 0 q 4 -13 11 -7 q 4 -10 11 -2 q 7 -4 9 5 l-2 0 l0 9 m-7 -9 l0 9 m-13 -9 l0 9 m-7 -9 l0 9" stroke="#a0673a" stroke-width="3" fill="#c9965a" />${figure(-2, -8, 18, { hat: '#1f7a4d', coat: '#f4ead4' })}</g></g>`)); }
+  // Arabien: fliegender Teppich
+  { const x = WX(48), y = WY(24);
+    L.push(`<g class="wl-drift fast"><g class="wl-carpet">${big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-24 0 Q -12 -6 0 0 T 24 0 L 24 7 Q 12 1 0 7 T -24 7Z" fill="#7b2d8b" stroke="#e5b33a" stroke-width="2" /><path d="M-20 3 h40" stroke="#e5b33a" stroke-dasharray="3 3" /><path d="M-26 3 l-5 3 M26 3 l5 3" stroke="#e5b33a" stroke-width="2" />${figure(0, 1, 22, { hat: '#e0a100', coat: '#2b6cb0', wave: true })}</g>`)}</g></g>`); }
+  // Kappadokien: Ballonfahrt
+  { const x = WX(35), y = WY(39);
+    L.push(big(x, y, 1.3, [['#e53935', -16, 0], ['#e0a100', 6, -14], ['#2b6cb0', 20, 4]].map(([c, dx, dy], i) => `<g class="wl-float" style="animation-delay:${i * 0.8}s"><g transform="translate(${x + dx} ${y + dy})"><path d="M-8 0 a8 9 0 1 1 16 0 Q 4 8 2 12 h-4 Q -4 8 -8 0Z" fill="${c}" /><path d="M-2 12 v4 M2 12 v4" stroke="#6b4a2a" /><rect x="-3" y="16" width="6" height="4" fill="#8a5a2b" /></g></g>`).join(''))); }
+  // Savanne: Giraffe und Elefant mit Fontäne
+  { const x = WX(36), y = WY(-3);
+    L.push(big(x, y, K, `<g class="wl-walk slow"><g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="14" ry="8" fill="url(#wlSand)" /><path d="M10 -4 L22 -38" stroke="#e5b33a" stroke-width="7" stroke-linecap="round" /><ellipse cx="25" cy="-40" rx="7" ry="4" fill="#e5b33a" /><path d="M23 -44 v-5 M27 -44 v-5" stroke="#8a5a2b" stroke-width="2" /><path d="M-9 6 v16 M-3 6 v16 M5 6 v16 M10 6 v16" stroke="#c9963a" stroke-width="3" />${[[-6, -2], [4, 1], [14, -18], [18, -28], [0, -4], [-10, 2], [16, -10]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.4" fill="#a0673a" />`).join('')}${figure(20, -42, 16, { hat: '#c8102e', coat: '#1f7a4d', wave: true })}</g></g>`)); }
+  { const x = WX(22), y = WY(-20);
+    L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="12" rx="22" ry="3" fill="#000" opacity=".15" /><ellipse cx="0" cy="0" rx="18" ry="12" fill="#8793a5" /><path d="M-12 8 v6 M-4 8 v6 M6 8 v6 M13 8 v6" stroke="#6b7a90" stroke-width="5" stroke-linecap="round" /><circle cx="18" cy="-4" r="9" fill="#8793a5" /><ellipse cx="14" cy="-4" rx="5" ry="8" fill="#6b7a90" /><g class="wl-trunk"><path d="M25 -2 q 8 -6 6 -18" stroke="#8793a5" stroke-width="5" fill="none" stroke-linecap="round" /></g><circle cx="20" cy="-7" r="1.2" fill="#111" /><g class="wl-spout"><path d="M31 -22 q -4 -10 2 -16 M31 -22 q 6 -8 12 -6" stroke="#7fd1ff" stroke-width="2.5" fill="none" /></g>${figure(-2, -10, 18, { hat: '#e0a100', coat: '#c8102e', wave: true })}</g>`)); }
+  // Madagaskar: Lemur
+  { const x = WX(47), y = WY(-19);
+    L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><ellipse rx="6" ry="8" fill="#8793a5" /><circle cx="0" cy="-10" r="5" fill="#8793a5" /><ellipse cx="0" cy="-9" rx="3" ry="2.5" fill="#fff" /><circle cx="-2" cy="-11" r="1.4" fill="#ff9f1c" /><circle cx="2" cy="-11" r="1.4" fill="#ff9f1c" /><g class="wl-lemurtail"><path d="M4 6 C 18 6, 20 -10, 12 -22" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round" /><path d="M4 6 C 18 6, 20 -10, 12 -22" stroke="#fff" stroke-width="5" fill="none" stroke-dasharray="3 3" stroke-linecap="butt" /></g></g>`)); }
+  // Indien: Kühe und Wichtel
+  { const x = WX(76), y = WY(18);
+    L.push(big(x, y, K, `<g class="wl-walk">${cow(x - 30, y + 4, 0.95)}</g><g class="wl-walk rev">${cow(x + 28, y + 12, 0.85)}</g>${figure(x, y + 14, 28, { hat: '#e0a100', coat: '#e53965', wave: true, extra: '<path d="M-9 -12 q 9 6 18 0" stroke="#ffd34d" stroke-width="3" fill="none" />' })}<g class="wl-walk slow">${cow(x + 4, y + 32, 0.8)}</g>`)); }
+  // Himalaya: Gipfelfahne und Yeti
+  { const x = WX(88), y = WY(32);
+    L.push(big(x, y, 1.5, `<g transform="translate(${x} ${y})"><path d="M-36 14 L-8 -30 L0 -22 L10 -36 L40 14Z" fill="#8793a5" /><path d="M-8 -30 L0 -22 L10 -36 L18 -24 L12 -20 L6 -26 L0 -16 L-6 -22 L-14 -20Z" fill="#fff" /><path d="M-14 -20 L-20 -10 L-14 -12 L-10 -6" fill="#fff" opacity=".7" /><g class="wl-flag"><path d="M10 -36 v-16" stroke="#6b4a2a" stroke-width="1.5" /><path d="M10 -52 h12 l-3 4 l3 4 h-12z" fill="#c8102e" /></g><g class="wl-peek"><g transform="translate(28 8)"><ellipse rx="8" ry="10" fill="#fff" stroke="#cfdcef" /><circle cx="-3" cy="-3" r="1.2" fill="#111" /><circle cx="3" cy="-3" r="1.2" fill="#111" /><path d="M-2 2 q 2 2 4 0" stroke="#111" fill="none" /></g></g></g>${figure(x + 6, y - 34, 14, { hat: '#2b6cb0', coat: '#c8102e', wave: true })}<g class="wl-snowdrift">${[0, 1, 2, 3, 4].map(i => `<circle cx="${x + 10 + i * 8}" cy="${y - 36 + i * 3}" r="1.3" fill="#fff" />`).join('')}</g>`)); }
+  // Sibirien: Troika
+  { const x = WX(95), y = WY(62);
+    L.push(`<g class="wl-walk long"><g transform="translate(${x} ${y}) scale(${K})">${[0, 1, 2].map(i => `<g transform="translate(${32 + i * 13} ${i % 2 ? -5 : 0})"><g class="wl-gallop" style="animation-delay:${i * 0.15}s"><ellipse rx="9" ry="5.5" fill="#6b4423" /><path d="M7 -3 l5 -6" stroke="#6b4423" stroke-width="3.5" /><ellipse cx="13" cy="-10" rx="3.5" ry="2.5" fill="#6b4423" /><path d="M-6 4 l-3 6 M6 4 l3 6" stroke="#4a2e1a" stroke-width="2" /></g></g>`).join('')}<path d="M30 -2 L 12 0" stroke="#c7962a" stroke-width="1" /><path d="M-16 7 h32 q7 0 5 -7" stroke="#c7962a" stroke-width="3" fill="none" /><rect x="-14" y="-7" width="26" height="11" rx="3" fill="#c8102e" /><path d="M-14 -2 h26" stroke="#ffd34d" stroke-width="1.5" />${figure(0, -4, 20, { hat: '#1f7a4d', coat: '#7a1420', extra: '<ellipse cx="-7" cy="-23" rx="2.5" ry="3" fill="#fff" /><ellipse cx="7" cy="-23" rx="2.5" ry="3" fill="#fff" />' })}</g></g>`); }
+  // China: echter Drache + staunender Wichtel
+  L.push(dragon());
+  { const x = WX(116), y = WY(30); L.push(big(x, y, K, figure(x, y, 26, { hat: '#c8102e', coat: '#e0a100', wave: true }))); }
+  // Japan: Fuji und Schneeaffen im heißen Bad
+  { const x = WX(138.7), y = WY(38);
+    L.push(big(x, y, K, `<g transform="translate(${x} ${y})"><path d="M-22 10 L-6 -16 L6 -16 L22 10Z" fill="#8793a5" /><path d="M-6 -16 L6 -16 L10 -7 L4 -10 L0 -6 L-4 -10 L-10 -7Z" fill="#fff" /><ellipse cx="22" cy="14" rx="16" ry="5" fill="#7fd1ff" stroke="#8793a5" /><g class="wl-bob"><circle cx="16" cy="11" r="4" fill="#a0673a" /><circle cx="16" cy="11" r="2.5" fill="#f2b8a0" /></g><g class="wl-steam"><path d="M20 6 q -3 -6 0 -12 q 3 -6 0 -12 M28 6 q -3 -6 0 -12" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7" /></g></g>${figure(x + 30, y + 16, 14, { hat: '#2b6cb0', coat: '#f4ead4' })}`)); }
+  // Australien: Känguru-Reiter
+  { const x = WX(134), y = WY(-25);
+    L.push(`<g class="wl-hop"><g transform="translate(${x} ${y}) scale(${K})"><ellipse cx="0" cy="0" rx="10" ry="16" fill="#c1663a" /><ellipse cx="0" cy="4" rx="6" ry="9" fill="#e0a070" /><ellipse cx="6" cy="-18" rx="6" ry="5" fill="#c1663a" /><path d="M4 -22 l-2 -8 M8 -22 l2 -8" stroke="#c1663a" stroke-width="3" /><circle cx="9" cy="-19" r="1" fill="#111" /><path d="M-6 14 l-12 6 M-8 10 q -14 4 -22 -4" stroke="#c1663a" stroke-width="4" fill="none" />${figure(-2, -6, 18, { hat: '#2b6cb0', coat: '#1f7a4d', wave: true })}</g></g>`); }
+  // Weihnachtsschlitten quer über die Welt
+  L.push(`<g class="wl-sleigh"><g transform="scale(1.3)">${[0, 1, 2, 3].map(i => `<g transform="translate(${28 + i * 16} ${i % 2 ? -4 : 0})"><g class="wl-gallop" style="animation-delay:${i * 0.12}s"><ellipse rx="7" ry="4" fill="#8a5a2b" /><path d="M5 -2 l4 -5" stroke="#8a5a2b" stroke-width="3" /><path d="M9 -8 l2 -5 m-2 5 l-3 -4" stroke="#c9a36a" stroke-width="1.4" /><path d="M-5 3 l-3 4 M5 3 l3 4" stroke="#6b4423" stroke-width="1.6" /></g></g>`).join('')}<path d="M-18 6 h30 q6 0 4 -6" stroke="#e5b33a" stroke-width="2.5" fill="none" /><path d="M-16 -8 h24 l-4 12 h-16z" fill="#c8102e" /><path d="M-12 -12 h8 v4 h-8z" fill="#2b6cb0" /><path d="M-4 -14 h6 v6 h-6z" fill="#1f7a4d" />${figure(-8, -6, 16, { hat: '#c8102e', coat: '#c8102e', beard: '#fff', wave: true })}</g>
+    <animateMotion dur="40s" repeatCount="indefinite" path="M-120 120 C 300 40, 700 160, 1000 60 S 1500 120, 1720 70" /></g>`);
   return `<g class="world-life">${L.join('')}</g>`;
 }
+
+const WORLD_DEFS = `
+  <radialGradient id="seaGrad" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#9cc6e6" /><stop offset="1" stop-color="#4f84b8" /></radialGradient>
+  <linearGradient id="wlLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" /><stop offset="1" stop-color="#e6edf6" /></linearGradient>
+  <linearGradient id="wlWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a0673a" /><stop offset="1" stop-color="#5b3216" /></linearGradient>
+  <linearGradient id="wlSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d48b" /><stop offset="1" stop-color="#c99a45" /></linearGradient>
+  <linearGradient id="wlWhale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f6f96" /><stop offset="1" stop-color="#2c4466" /></linearGradient>
+  <radialGradient id="wlDragon" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ff6b5a" /><stop offset=".7" stop-color="#d81f2a" /><stop offset="1" stop-color="#8e0f1f" /></radialGradient>
+  <radialGradient id="wlPearl"><stop offset="0" stop-color="#fff6c2" /><stop offset=".6" stop-color="#ffd34d" stop-opacity=".7" /><stop offset="1" stop-color="#ffd34d" stop-opacity="0" /></radialGradient>
+  <linearGradient id="wlBalloon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c8102e" /><stop offset=".5" stop-color="#ffd34d" /><stop offset="1" stop-color="#c8102e" /></linearGradient>
+  <linearGradient id="wlAurora" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3dffb0" /><stop offset=".5" stop-color="#5ad1ff" /><stop offset="1" stop-color="#b26bff" /></linearGradient>
+  <filter id="wlShadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#1b3555" flood-opacity=".35" /></filter>`;
 
 export function buildWorld({ today, pinState, gustav: withGustav = false }) {
   const far = Object.values(STATIONS).filter(isFar).sort((a, b) => a.day - b.day);
@@ -444,10 +550,10 @@ export function buildWorld({ today, pinState, gustav: withGustav = false }) {
   }).join('');
   return `
 <svg class="map-svg world-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
-  <defs><radialGradient id="seaGrad" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#9cc6e6" /><stop offset="1" stop-color="#4f84b8" /></radialGradient></defs>
+  <defs>${WORLD_DEFS}</defs>
   <rect width="1600" height="900" fill="url(#seaGrad)" />
   ${Array.from({ length: 12 }, (_, i) => `<path d="M${i * 140 + 20} ${120 + (i % 3) * 230} q 10 -6 20 0 q 10 6 20 0" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" class="wl-wave" style="animation-delay:${i * 0.4}s" />`).join('')}
-  ${Object.values(LAND).map(pts => `<path d="${wsmooth(pts)}" class="world-land" />`).join('')}
+  <g filter="url(#wlShadow)">${Object.values(LAND).map(pts => `<path d="${wsmooth(pts)}" class="world-land" />`).join('')}</g>
   <path d="M0 ${WY(-60)} H1600 V900 H0Z" fill="#f4f8fd" /><path d="M0 ${WY(-60)} q 100 -14 200 0 t 200 0 t 200 0 t 200 0 t 200 0 t 200 0 t 200 0 t 200 0" fill="#f4f8fd" />
   <text x="${WX(-40)}" y="${WY(12)}" class="world-sea">Atlantik</text>
   <text x="${WX(-125)}" y="${WY(28)}" class="world-sea">Pazifik</text>

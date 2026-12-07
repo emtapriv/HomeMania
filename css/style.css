@@ -741,3 +741,58 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .world-svg .wl-surf { transform-box: fill-box; animation: wlSurf 2.6s ease-in-out infinite alternate; }
 @keyframes wlSurf { from { transform: translate(-12px, 2px) rotate(-6deg); } to { transform: translate(12px, -4px) rotate(6deg); } }
 .world-svg .wl-hat { transform-box: fill-box; transform-origin: center; animation: wlBob 1.2s ease-in-out infinite; }
+
+/* Weltansicht 2: hochwertigere Animationen */
+.world-svg .f-wave { transform-box: fill-box; transform-origin: 0% 100%; animation: fWave .7s ease-in-out infinite alternate; }
+.world-svg .f-wave.f-left { transform-origin: 100% 100%; animation-name: fWaveL; }
+@keyframes fWave { from { transform: rotate(-25deg); } to { transform: rotate(20deg); } }
+@keyframes fWaveL { from { transform: rotate(25deg); } to { transform: rotate(-20deg); } }
+.world-svg .wl-sail { transform-box: fill-box; transform-origin: 0% 50%; animation: wlSail 2.2s ease-in-out infinite alternate; }
+@keyframes wlSail { from { transform: scaleX(.92); } to { transform: scaleX(1.06); } }
+.world-svg .wl-foam { animation: wlFoam 1.4s linear infinite; }
+@keyframes wlFoam { 50% { opacity: .35; transform: translateX(4px); } }
+.world-svg .wl-tail { transform-box: fill-box; transform-origin: 100% 0%; animation: wlSnake 1.1s ease-in-out infinite alternate; }
+.world-svg .wl-nod { transform-box: fill-box; transform-origin: 0% 100%; animation: wlNod 2.6s ease-in-out infinite; }
+@keyframes wlNod { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(12deg); } 90% { transform: rotate(-4deg); } }
+.world-svg .wl-dolphin { transform-box: fill-box; animation: wlDolphin 2.6s ease-in-out infinite; }
+@keyframes wlDolphin { 0% { transform: translate(-30px, 20px) rotate(-40deg); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(0, -28px) rotate(0); } 85% { opacity: 1; } 100% { transform: translate(30px, 20px) rotate(40deg); opacity: 0; } }
+.world-svg .wl-nessie { transform-box: fill-box; animation: wlNessie 5s ease-in-out infinite; }
+@keyframes wlNessie { 0%, 100% { transform: translateY(6px); } 50% { transform: translateY(-3px); } }
+.world-svg .wl-aurora { animation: wlAurora 7s ease-in-out infinite alternate; }
+@keyframes wlAurora { from { opacity: .5; transform: translateX(-20px) skewX(-6deg); } to { opacity: 1; transform: translateX(20px) skewX(6deg); } }
+.world-svg .wl-slide { transform-box: fill-box; animation: wlSlide 4s ease-in infinite; }
+@keyframes wlSlide { 0% { transform: translateX(-30px); opacity: 0; } 15% { opacity: 1; } 80% { transform: translateX(40px); opacity: 1; } 100% { transform: translateX(46px); opacity: 0; } }
+.world-svg .wl-paddle { transform-box: fill-box; transform-origin: 0% 0%; animation: wlSnake .9s ease-in-out infinite alternate; }
+.world-svg .wl-rocket { transform-box: fill-box; animation: wlRocket 8s ease-in infinite; }
+@keyframes wlRocket { 0%, 30% { transform: translateY(0); opacity: 1; } 31% { transform: translateY(0) translateX(-1px); } 32% { transform: translateY(0) translateX(1px); } 70% { transform: translateY(-160px); opacity: 1; } 78% { transform: translateY(-200px); opacity: 0; } 79%, 100% { transform: translateY(0); opacity: 0; } }
+.world-svg .wl-rocket .flame { animation: wlRocketFlame 8s steps(1) infinite, flicker .12s ease-in-out infinite alternate; }
+@keyframes wlRocketFlame { 0%, 29% { opacity: 0; } 30%, 78% { opacity: 1; } 79%, 100% { opacity: 0; } }
+.world-svg .wl-smoke { transform-box: fill-box; transform-origin: 50% 100%; animation: wlSmoke 8s ease-out infinite; }
+@keyframes wlSmoke { 0%, 29% { transform: scale(0); opacity: 0; } 35% { transform: scale(1.6); opacity: .9; } 70% { transform: scale(2.6); opacity: 0; } 100% { opacity: 0; } }
+.world-svg .wl-palm { transform-box: fill-box; transform-origin: 50% 100%; animation: wlPalm 3s ease-in-out infinite alternate; }
+@keyframes wlPalm { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+.world-svg .wl-lid { transform-box: fill-box; transform-origin: 0% 100%; animation: wlLid 4s ease-in-out infinite; }
+@keyframes wlLid { 0%, 60%, 100% { transform: rotate(0); } 70%, 90% { transform: rotate(-40deg); } }
+.world-svg .wl-whisker { transform-box: fill-box; transform-origin: 0% 50%; animation: wlSnake 1s ease-in-out infinite alternate; }
+.world-svg .wl-glow { animation: glowp 1.4s ease-in-out infinite; }
+.world-svg .wl-pearlflame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .25s ease-in-out infinite alternate; }
+.world-svg .wl-tongue { animation: wlTongue 1.2s steps(2) infinite; }
+@keyframes wlTongue { 50% { opacity: 0; } }
+.world-svg .wl-carpet { transform-box: fill-box; animation: wlCarpet 2s ease-in-out infinite; }
+@keyframes wlCarpet { 0%, 100% { transform: translateY(0) skewX(0); } 50% { transform: translateY(-5px) skewX(-4deg); } }
+.world-svg .wl-float { transform-box: fill-box; animation: wlFloat 6s ease-in-out infinite alternate; }
+@keyframes wlFloat { from { transform: translate(-4px, 8px); } to { transform: translate(6px, -14px); } }
+.world-svg .wl-trunk { transform-box: fill-box; transform-origin: 0% 100%; animation: wlTrunk 3s ease-in-out infinite; }
+@keyframes wlTrunk { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-12deg); } }
+.world-svg .wl-lemurtail { transform-box: fill-box; transform-origin: 0% 100%; animation: wlSnake 1.8s ease-in-out infinite alternate; }
+.world-svg .wl-flag { transform-box: fill-box; transform-origin: 0% 100%; animation: wlFlag .5s ease-in-out infinite alternate; }
+@keyframes wlFlag { from { transform: skewY(-6deg); } to { transform: skewY(6deg); } }
+.world-svg .wl-peek { transform-box: fill-box; animation: wlPeek 6s ease-in-out infinite; }
+@keyframes wlPeek { 0%, 55%, 100% { transform: translate(10px, 10px); opacity: 0; } 65%, 85% { transform: translate(0, 0); opacity: 1; } }
+.world-svg .wl-snowdrift { animation: wlDriftSnow 2s linear infinite; }
+@keyframes wlDriftSnow { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(30px, 6px); opacity: 0; } }
+.world-svg .wl-gallop { transform-box: fill-box; animation: wlGallop .35s ease-in-out infinite alternate; }
+@keyframes wlGallop { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-3px) rotate(4deg); } }
+.world-svg .wl-steam { animation: steam 2.5s ease-in-out infinite; }
+.world-svg .wl-sleigh { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .world-svg .world-life * { animation: none !important; } }
