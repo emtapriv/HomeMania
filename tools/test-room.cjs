@@ -71,6 +71,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
     await page.waitForTimeout(1000);
     for (let i = 0; i < 4 && await page.$('#sheet:not([hidden])'); i++) { await page.click('#sheet .close'); await page.waitForTimeout(300); }
     await page.click(`[data-day="${day}"]`, { force: true });
+    if (await page.$('.map.show-world')) { await page.waitForTimeout(1000); await page.click(`.world-svg .pin[data-day="${day}"]`, { force: true }); } // Fernziel: über die Europa-Ansicht
     await page.waitForTimeout(1000);
     if (info.hasPrologue) {
       if (!(await page.$('.prologue'))) problems.push('Prolog startet nicht automatisch');
@@ -116,6 +117,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
     await mobile.waitForTimeout(800);
     for (let i = 0; i < 4 && await mobile.$('#sheet:not([hidden])'); i++) { await mobile.click('#sheet .close'); await mobile.waitForTimeout(300); }
     await mobile.click(`[data-day="${day}"]`, { force: true });
+    if (await mobile.$('.map.show-world')) { await mobile.waitForTimeout(1000); await mobile.click(`.world-svg .pin[data-day="${day}"]`, { force: true }); } // Fernziel: über die Europa-Ansicht
     await mobile.waitForTimeout(800);
     if (await mobile.$('.prologue-skip')) { await mobile.click('.prologue-skip'); await mobile.waitForTimeout(900); }
     await mobile.screenshot({ path: shot.replace(/\.png$/, '-mobil.png') });
