@@ -71,8 +71,10 @@ export const DAY05 = { day: 5, title: '…', intro: '…', buildSvg, spots: [ �
 ```
 
 **Station auf der Karte:** in `js/config.js` → `STATIONS` ergänzen: `{ name, lat, lon }` mit echten Koordinaten.
-Karte: etwa lon 8.85–10.95, lat 47.22–47.98. Liegt der Ort außerhalb, die Station an den nächsten Kartenrand legen
-und den echten Ort im Raumtitel nennen. Liegt ein Häuschen näher als ca. 120 px an einem anderen, `offset: [dx, dy]` setzen.
+Regionalkarte: etwa lon 8.8–11.05, lat 47.15–48.05. Liegt der Ort **außerhalb** (z. B. Island, Paris), trotzdem die
+**echten** Koordinaten eintragen: Die Karte zeigt dann automatisch ein ✈-Flugzeug am Rand, das in eine Europa-Ansicht
+zoomt (Europa reicht etwa von lon −45 bis 50, lat 30 bis 70). Liegt ein Häuschen in der Region näher als ca. 120 px an
+einem anderen, `offset: [dx, dy]` setzen.
 
 **Registrieren:** in `js/rooms/index.js` importieren und eintragen.
 

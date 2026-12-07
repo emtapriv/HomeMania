@@ -1,7 +1,7 @@
 import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, FEATURES, designerFor, revealFor } from './config.js';
 import { NEWS } from './news.js';
 import { candidatesFor, hintFor } from './guess.js';
-import { buildMap, stationCenter } from './map.js';
+import { buildMap, buildWorld, stationCenter, isFar, WORLD_HOME } from './map.js';
 import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
 // Raumliste wird beim Start frisch geladen (ohne Browser-Zwischenspeicher), damit neue Türchen sofort erscheinen.
 let ROOMS = {};
@@ -219,6 +219,8 @@ function onClick(e) {
   else if (a === 'door') openDoor(Number(act.dataset.day));
   else if (a === 'hint') showHint();
   else if (a === 'guessOpen') startGuess(app.roomDay);
+  else if (a === 'world') { app.mapMode = 'world'; $('.map')?.classList.add('show-world'); }
+  else if (a === 'region') { app.mapMode = 'region'; $('.map')?.classList.remove('show-world'); }
   else if (a === 'riddleGo') { closeSheet(); openDoor(Number(act.dataset.day)); }
   else if (a === 'guessClose') { $('#guessStage').innerHTML = ''; }
   else if (a === 'guessPick') pickGuess(Number(act.dataset.day), act.dataset.pick);
@@ -271,6 +273,7 @@ function pinState(day) {
 
 function renderCalendar() {
   const today = app.calendarDay;
+  const worldOn = feature('worldMap') && Object.values(STATIONS).some(isFar);
   let countdown = '';
   if (today === 0) {
     countdown = `<div class="welcome"><h2>Willkommen, kleiner Wichtel!</h2>
@@ -285,13 +288,16 @@ function renderCalendar() {
     ${countdown}
     <section class="calendar">
       <h1 class="title small">${GAME.title} ${GAME.year}</h1>
-      <div class="map-wrap"><div class="map">${buildMap({ today, pinState, gustav: feature('mapGustav'), still: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, meGnome: gnomeSvg(INCOGNITO, 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div></div>
+      <div class="map-wrap"><div class="map ${worldOn && app.mapMode === 'world' ? 'show-world' : ''}" style="--wx:${(WORLD_HOME[0] / 16).toFixed(1)}%;--wy:${(WORLD_HOME[1] / 9).toFixed(1)}%">
+        <div class="map-layer region">${buildMap({ today, pinState, world: worldOn, gustav: feature('mapGustav'), still: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, meGnome: gnomeSvg(INCOGNITO, 56).replace('<svg ', '<svg x="-28" y="-60" ') })}</div>
+        ${worldOn ? `<div class="map-layer world">${buildWorld({ today, pinState })}</div><button class="map-back btn" data-act="region">↩ Zurück zur Bodensee-Region</button>` : ''}
+      </div></div>
       <p class="swipe-hint">↔ Karte seitlich verschieben · Tippe auf ein Häuschen, um das Türchen zu öffnen</p>
       ${secret.length ? `<h3 class="secret-title">Geheime Stationen</h3>
       <div class="secret-days">${secret.map(d => `<button class="secret ${d <= today ? 'open' : ''}" data-act="door" data-day="${d}"><b>${d}</b><span>${d <= today ? '🔨' : '❔'}</span></button>`).join('')}</div>` : ''}
     </section>`;
   const wrap = $('.map-wrap');
-  const center = stationCenter(today) || stationCenter(1);
+  const center = stationCenter(today, worldOn) || stationCenter(1, worldOn);
   if (center && wrap.scrollWidth > wrap.clientWidth) {
     wrap.scrollLeft = (center[0] / 1600) * wrap.scrollWidth - wrap.clientWidth / 2;
   }

@@ -684,3 +684,25 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d07flap { transform: scaleY(-.5) translateY(-20px); }
 .spot.open .mover-d07roll { transform: translate(40px, 20px) rotate(30deg); }
 .spot.open .mover-d07towel { transform: translate(-30px, -34px) rotate(-18deg); }
+
+/* Fernziele: Flugzeug-Sprung in die Europa-Ansicht */
+.map { position: relative; overflow: hidden; }
+.map-layer { position: absolute; inset: 0; transition: transform .9s cubic-bezier(.6, 0, .3, 1), opacity .9s; transform-origin: var(--wx) var(--wy); }
+.map-layer.region { position: relative; width: 100%; height: 100%; }
+.map-layer.world { opacity: 0; transform: scale(9); pointer-events: none; }
+.map.show-world .map-layer.region { opacity: 0; transform: scale(.11); pointer-events: none; }
+.map.show-world .map-layer.world { opacity: 1; transform: scale(1); pointer-events: auto; }
+.map-back { position: absolute; top: 12px; left: 12px; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .4s .6s; }
+.map.show-world .map-back { opacity: 1; pointer-events: auto; }
+.map-svg .jump { cursor: pointer; }
+.map-svg .jump-ring { transform-box: fill-box; transform-origin: center; animation: jumpRing 1.6s ease-out infinite; }
+@keyframes jumpRing { from { transform: scale(.7); opacity: .5; } to { transform: scale(1.5); opacity: 0; } }
+.world-svg .world-land { fill: #f4f7fb; stroke: #9bb0c8; stroke-width: 2; }
+.world-svg .world-sea { font-family: 'Mountains of Christmas', serif; font-size: 34px; fill: #fff; opacity: .55; text-anchor: middle; }
+.world-svg .world-route { fill: none; stroke: #c8102e; stroke-width: 4; stroke-dasharray: 2 12; stroke-linecap: round; opacity: .6; }
+.world-svg .world-route.reached { opacity: 1; animation: march 1.2s linear infinite; }
+.world-svg .world-home { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .map-layer { transition: none; } }
+.map-svg .route.flight { stroke: #2b6cb0; stroke-dasharray: 14 10; opacity: .55; }
+.map-svg .route.flight.reached { opacity: .95; }
+.map-back { top: auto; bottom: 12px; }

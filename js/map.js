@@ -83,9 +83,53 @@ function houseIcon(x, y) {
   return `<g transform="translate(${x} ${y})" opacity=".85"><rect x="-6" y="-8" width="12" height="9" fill="#a0673a" /><path d="M-8 -8 L0 -15 L8 -8Z" fill="#fff" /></g>`;
 }
 
-function pin(st, state) {
-  const [tx, ty] = P(st.lon, st.lat);
-  const [dx, dy] = st.offset || [0, 0];
+// ── Fernziele (außerhalb der Region) ──
+const REGION = { lonMin: 8.8, lonMax: 11.05, latMin: 47.15, latMax: 48.05 };
+export const isFar = st => st.lon < REGION.lonMin || st.lon > REGION.lonMax || st.lat < REGION.latMin || st.lat > REGION.latMax;
+const HOME = [9.6, 47.6];
+
+// Punkt am Kartenrand in Richtung des Fernziels (für das Flugzeug-Symbol)
+function edgePoint(st) {
+  const [cx, cy] = P(...HOME);
+  const dxw = (st.lon - HOME[0]) * Math.cos((47.6 * Math.PI) / 180), dyw = -(st.lat - HOME[1]);
+  const len = Math.hypot(dxw, dyw) || 1, ux = dxw / len, uy = dyw / len;
+  const box = [230, 190, 1420, 760];
+  const ts = [];
+  if (ux) ts.push(((ux > 0 ? box[2] : box[0]) - cx) / ux);
+  if (uy) ts.push(((uy > 0 ? box[3] : box[1]) - cy) / uy);
+  const t = Math.min(...ts.filter(v => v > 0));
+  return { x: Math.round(cx + ux * t), y: Math.round(cy + uy * t), angle: (Math.atan2(uy, ux) * 180) / Math.PI };
+}
+
+// Position eines Häuschens auf der Regionalkarte
+function regionXY(st, world) {
+  if (isFar(st)) {
+    if (world) { const e = edgePoint(st); return [e.x, e.y]; }
+    const [x, y] = P(st.lon, st.lat); // ohne Weltkarte: an den Rand klemmen (altes Verhalten)
+    return [Math.min(1540, Math.max(60, x)), Math.min(840, Math.max(90, y))];
+  }
+  return P(st.lon, st.lat).map((v, i) => v + (st.offset?.[i] || 0));
+}
+
+function jumpMarker(st, state) {
+  const e = edgePoint(st);
+  const cls = ['pin', 'jump', state.open ? 'open' : 'locked', state.today ? 'today' : '', state.riddle ? 'riddle' : ''].join(' ');
+  const lx = e.x > 1200 ? -20 : e.x < 400 ? 20 : 0, anchor = e.x > 1200 ? 'end' : e.x < 400 ? 'start' : 'middle';
+  return `
+  <g class="${cls}" data-act="world" data-day="${st.day}" transform="translate(${e.x} ${e.y})" role="button" aria-label="Abflug zu Türchen ${st.day}: ${st.name}">
+    <circle class="jump-ring" r="44" fill="#2b6cb0" opacity=".18" />
+    <circle r="34" fill="#fbf6ec" stroke="#2b6cb0" stroke-width="4" />
+    <g transform="rotate(${e.angle})"><path d="M-20 -3 L6 -3 L14 -16 L20 -16 L14 -3 L22 -3 Q 28 0 22 3 L14 3 L20 16 L14 16 L6 3 L-20 3 L-26 10 L-30 10 L-26 0 L-30 -10 L-26 -10Z" fill="#2b6cb0" /></g>
+    ${state.riddle ? '<g class="pin-riddle"><circle cx="26" cy="-28" r="15" fill="#ffd34d" stroke="#7a1420" stroke-width="3" /><text x="26" y="-22" text-anchor="middle" font-size="16">🕵️</text></g>' : ''}
+    ${!state.open ? '<text x="18" y="-26" font-size="18">🔒</text>' : ''}
+    <text x="${lx}" y="58" text-anchor="${anchor}" class="pin-label">✈ ${st.name} · ${st.day}</text>
+    ${state.info ? `<text x="${lx}" y="78" text-anchor="${anchor}" class="pin-info">${state.info}</text>` : ''}
+  </g>`;
+}
+
+function pin(st, state, at = null) {
+  const [tx, ty] = at || P(st.lon, st.lat);
+  const [dx, dy] = at ? [0, 0] : (st.offset || [0, 0]);
   const x = tx + dx, y = ty + dy;
   const leader = dx || dy ? `<line x1="${tx}" y1="${ty}" x2="${x}" y2="${y}" stroke="#7a1420" stroke-width="2.5" stroke-dasharray="4 4" /><circle cx="${tx}" cy="${ty}" r="6" fill="#7a1420" stroke="#fff" stroke-width="2" />` : '';
   const cls = ['pin', state.open ? 'open' : 'locked', state.today ? 'today' : '', state.done ? 'done' : '', state.riddle ? 'riddle' : ''].join(' ');
@@ -172,23 +216,24 @@ function parcelDrops(stations) {
   }).join('');
 }
 
-export function buildMap({ today, pinState, meGnome, gustav: withGustav = false, still = false }) {
+export function buildMap({ today, pinState, meGnome, gustav: withGustav = false, still = false, world = false }) {
   const stations = Object.values(STATIONS).sort((a, b) => a.day - b.day);
-  const pts = stations.map(s => P(s.lon, s.lat));
+  const pts = stations.map(s => regionXY(s, world));
   // Route zwischen den Stationen
   let route = '';
   for (let i = 1; i < pts.length; i++) {
     const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
     const cx = (x0 + x1) / 2 + (y1 - y0) * 0.25, cy = (y0 + y1) / 2 - Math.abs(x1 - x0) * 0.2;
     const reached = stations[i].day <= today;
-    route += `<path d="M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}" class="route ${reached ? 'reached' : ''}" />`;
+    const flight = world && (isFar(stations[i]) || isFar(stations[i - 1]));
+    route += `<path d="M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}" class="route ${flight ? 'flight' : ''} ${reached ? 'reached' : ''}" />`;
   }
   const last = pts[pts.length - 1];
   route += `<path d="M${last[0]} ${last[1]} Q${last[0] - 160} ${last[1] + 40} ${last[0] - 260} ${last[1] + 170}" class="route unknown" />
     <text x="${last[0] - 290}" y="${last[1] + 210}" class="mystery">? ? ?</text>`;
 
   const current = stations.filter(s => s.day <= today).pop();
-  const curPt = current ? P(current.lon, current.lat).map((v, i) => v + (current.offset?.[i] || 0)) : null;
+  const curPt = current ? regionXY(current, world) : null;
 
   const [lx, ly] = P(9.4, 47.6);
   return `
@@ -229,7 +274,7 @@ export function buildMap({ today, pinState, meGnome, gustav: withGustav = false,
   <!-- Säntis -->
   <text x="${P(9.343, 47.249)[0]}" y="${P(9.343, 47.249)[1] + 18}" text-anchor="middle" class="town peak">▲ Säntis</text>
   ${route}
-  ${stations.map(st => pin(st, pinState(st.day))).join('')}
+  ${stations.map(st => world && isFar(st) ? jumpMarker(st, pinState(st.day)) : pin(st, pinState(st.day), world ? null : (isFar(st) ? regionXY(st, false) : null))).join('')}
   ${curPt && meGnome ? `<g transform="translate(${curPt[0] + 42} ${curPt[1] - 70})"><g class="me-marker">${meGnome}</g></g>` : ''}
   <!-- Kartusche -->
   <g transform="translate(1180 760)" filter="url(#mapShadow)">
@@ -239,17 +284,73 @@ export function buildMap({ today, pinState, meGnome, gustav: withGustav = false,
     <text x="195" y="82" text-anchor="middle" class="cartouche-sub">24 Stationen · Advent ${GAME.year}</text>
   </g>
   <!-- Kompass -->
-  <g transform="translate(90 110)" opacity=".8">
+  <g transform="translate(1520 110)" opacity=".8">
     <circle r="44" fill="#fbf6ec" stroke="#7a1420" stroke-width="3" />
     <path d="M0 -38 L8 0 L0 38 L-8 0Z" fill="#7a1420" /><path d="M-38 0 L0 -8 L38 0 L0 8Z" fill="#c7962a" />
     <text y="-48" text-anchor="middle" class="compass">N</text>
   </g>
-  ${withGustav ? (still ? `<g transform="translate(260 150)">${gustav().replace(/<animateMotion[^>]*\/>/, '')}</g>` : parcelDrops(stations.filter(s => s.day <= Math.max(today, 1))) + gustav()) : ''}
+  ${withGustav ? (still ? `<g transform="translate(260 150)">${gustav().replace(/<animateMotion[^>]*\/>/, '')}</g>` : parcelDrops(stations.filter(s => s.day <= Math.max(today, 1) && !isFar(s))) + gustav()) : ''}
   ${snowflakes()}
 </svg>`;
 }
 
-export function stationCenter(day) {
+export function stationCenter(day, world = false) {
   const st = STATIONS[day];
-  return st ? P(st.lon, st.lat).map((v, i) => v + (st.offset?.[i] || 0)) : null;
+  return st ? regionXY(st, world) : null;
+}
+
+// ───────────── Europa-Ansicht (für Fernziele) ─────────────
+const WX = lon => Math.round((lon + 45) * 15.24), WY = lat => Math.round((70 - lat) * 23.7);
+const wpath = pts => pts.map(([lon, lat], i) => (i ? 'L' : 'M') + WX(lon) + ' ' + WY(lat)).join(' ') + 'Z';
+const LAND = {
+  europe: [[-9.5, 43.6], [-9.3, 39], [-8.9, 37], [-6, 36.4], [-2, 36.7], [0, 38.8], [3.2, 42], [3.2, 43.3], [6, 43.1], [7.6, 43.8], [8.8, 44.4], [10.3, 43.8], [12, 41.9], [15.6, 40], [16, 38], [16.9, 38.9], [17.2, 40.4], [18.5, 40.1], [16, 41.5], [13.6, 43.5], [12.3, 45.4], [13.7, 45.7], [15, 44.6], [19.4, 41.9], [20, 39.5], [21.7, 36.8], [23, 36.5], [23.5, 38], [24, 40.5], [26, 40.8], [29, 41.2], [28, 43], [29.6, 45.2], [33.5, 44.6], [35.5, 45.3], [38, 47], [40, 47.2], [41.5, 42], [42, 41.4], [62, 41], [62, 70], [44, 68.5], [40, 67], [41, 66.3], [36, 64.5], [33, 66.5], [41, 68.5], [33, 69.4], [28, 71], [24, 71], [19, 70], [15, 68.5], [12.5, 66], [10.5, 64], [8, 63], [5, 62], [5, 59], [6.5, 58], [8.5, 58.2], [10.5, 59.3], [11.3, 58.6], [12.5, 56.5], [12.8, 55.4], [14.3, 55.5], [16, 56.2], [16.5, 57.6], [18.5, 59.4], [17.3, 61], [17.5, 62.5], [21, 64], [22.3, 65.8], [25, 65], [24.5, 64.2], [21.5, 62.4], [21.5, 60.8], [22.8, 59.9], [26, 60.4], [29.8, 60.2], [28, 59.5], [24, 59.4], [23.5, 58.3], [21.5, 57.4], [21, 55.6], [19.8, 54.4], [18, 54.8], [14.2, 53.9], [11, 54.2], [10.8, 55.2], [10.5, 57.7], [8.2, 56.9], [8.6, 55.3], [8.6, 53.6], [6.8, 53.4], [4.8, 52.9], [3.5, 51.4], [1.6, 50.9], [0.2, 49.6], [-1.3, 49.7], [-1.9, 48.7], [-4.7, 48.4], [-2.3, 47.2], [-1.2, 46.1], [-1.8, 43.4]],
+  britain: [[-5.7, 50], [1.4, 51.2], [1.7, 52.7], [0.3, 53.4], [-0.5, 54.5], [-1.6, 55.6], [-2, 57], [-1.8, 57.6], [-3.4, 58.6], [-5, 58.6], [-6.2, 56.5], [-5, 55.2], [-3, 54.9], [-3.3, 54.2], [-4.6, 53.3], [-4.2, 52.3], [-5.2, 51.7], [-3, 51.4]],
+  ireland: [[-6, 52.2], [-6.1, 54], [-7.5, 55.3], [-10, 54.2], [-10.3, 52], [-9.5, 51.5]],
+  iceland: [[-22, 63.9], [-24.2, 65.5], [-22.5, 66.4], [-18.5, 66.2], [-16, 66.5], [-13.5, 65.2], [-14.5, 64.3], [-18.5, 63.4]],
+  greenland: [[-45, 70.5], [-45, 61], [-43.5, 59.8], [-41, 61.5], [-38, 65.5], [-32, 68.2], [-25, 69.5], [-22, 70.5]],
+  africa: [[-17, 30], [-9.8, 30], [-9.8, 32.5], [-6, 35.8], [0, 35.8], [6, 37], [10.2, 37.2], [11, 35.2], [10.2, 33.6], [15.5, 31.8], [20, 30.3], [20, 30]],
+  asia: [[26.2, 40.2], [26.5, 38.4], [27.8, 36.6], [30.5, 36.3], [36, 36.5], [36, 30], [62, 30], [62, 41], [42, 41.4], [41.5, 41.1], [36, 41.7], [31, 41.1], [29, 41.1]],
+  corsica: [[8.6, 43], [9.5, 42.8], [9.5, 41.4], [8.8, 41.6]],
+  sardinia: [[8.4, 41], [9.8, 41], [9.6, 39.1], [8.5, 39]],
+  sicily: [[12.4, 38.1], [15.6, 38.3], [15.1, 36.7], [12.6, 37.6]],
+  crete: [[23.5, 35.6], [26.3, 35.3], [26, 35], [23.6, 35.2]],
+};
+const WATER_INLAND = [[27.5, 41.5], [28, 43.5], [29.6, 45.2], [33.5, 44.6], [35.5, 45.3], [38, 47], [39.5, 47], [41.5, 42], [41.5, 41.2], [36, 41.7], [31, 41.1], [29, 41.1]];
+
+export const WORLD_HOME = [WX(HOME[0]), WY(HOME[1])];
+
+export function buildWorld({ today, pinState }) {
+  const far = Object.values(STATIONS).filter(isFar).sort((a, b) => a.day - b.day);
+  const [hx, hy] = WORLD_HOME;
+  const routes = far.map(st => {
+    const x = WX(st.lon), y = WY(st.lat);
+    const cx = (hx + x) / 2, cy = Math.min(hy, y) - 160;
+    const d = `M${hx} ${hy} Q${cx} ${cy} ${x} ${y}`;
+    return `<path d="${d}" class="world-route ${st.day <= today ? 'reached' : ''}" />
+      <g class="world-plane"><path d="M-20 -3 L6 -3 L14 -16 L20 -16 L14 -3 L22 -3 Q 28 0 22 3 L14 3 L20 16 L14 16 L6 3 L-20 3 L-26 10 L-30 10 L-26 0 L-30 -10 L-26 -10Z" fill="#c8102e" />
+        <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="${d}" /></g>`;
+  }).join('');
+  return `
+<svg class="map-svg world-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+  <defs><radialGradient id="seaGrad" cx=".55" cy=".5" r=".8"><stop offset="0" stop-color="#9cc6e6" /><stop offset="1" stop-color="#5b8fc0" /></radialGradient></defs>
+  <rect width="1600" height="900" fill="url(#seaGrad)" />
+  ${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${i * 100 + 50}" x2="1600" y2="${i * 100 + 50}" stroke="#fff" stroke-opacity=".08" /><line x1="${i * 200}" y1="0" x2="${i * 200}" y2="900" stroke="#fff" stroke-opacity=".08" />`).join('')}
+  ${Object.values(LAND).map(pts => `<path d="${wpath(pts)}" class="world-land" />`).join('')}
+  <path d="${wpath(WATER_INLAND)}" fill="#7fb0d8" />
+  <text x="${WX(-30)}" y="${WY(55)}" class="world-sea">Atlantik</text>
+  <text x="${WX(3)}" y="${WY(56)}" class="world-sea">Nordsee</text>
+  <text x="${WX(15)}" y="${WY(36)}" class="world-sea">Mittelmeer</text>
+  <g class="world-home" data-act="region" role="button" aria-label="Zurück zur Bodensee-Region">
+    <circle cx="${hx}" cy="${hy}" r="38" fill="#ffd34d" opacity=".35" class="glow-pulse" />
+    <rect x="${hx - 18}" y="${hy - 12}" width="36" height="24" rx="4" fill="#c8102e" stroke="#fff" stroke-width="3" />
+    <text x="${hx}" y="${hy + 46}" text-anchor="middle" class="pin-label">🏠 Wichtel-Heimat</text>
+  </g>
+  ${routes}
+  ${far.map(st => pin(st, pinState(st.day), [WX(st.lon), WY(st.lat)])).join('')}
+  <g transform="translate(1180 760)">
+    <rect x="0" y="0" width="390" height="110" rx="14" fill="#fbf6ec" stroke="#2b6cb0" stroke-width="4" />
+    <text x="195" y="52" text-anchor="middle" class="cartouche-title">Die große Reise</text>
+    <text x="195" y="82" text-anchor="middle" class="cartouche-sub">Fernziele der Wichtel</text>
+  </g>
+</svg>`;
 }

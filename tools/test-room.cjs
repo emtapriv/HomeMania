@@ -30,13 +30,13 @@ const port = 8200 + Math.floor(Math.random() * 500);
       const { ROOMS } = await import('./js/rooms/index.js');
       const { GIFT_BY_ID } = await import('./js/catalog.js');
       const { STATIONS } = await import('./js/config.js');
-      const { P } = await import('./js/map.js');
+      const { P, isFar } = await import('./js/map.js');
       const room = ROOMS[d];
       if (!room) return { missing: true };
       const svg = room.buildSvg();
       const spots = room.spots.map(s => ({ ...s, inSvg: svg.includes(`data-spot="${s.id}"`), known: s.kind !== 'gift' || !!GIFT_BY_ID[s.giftId] }));
       const st = STATIONS[d];
-      return { day: room.day, title: room.title, intro: room.intro, spots, station: st || null, stationXY: st ? P(st.lon, st.lat) : null, svgLen: svg.length, hasPrologue: !!room.prologue };
+      return { day: room.day, title: room.title, intro: room.intro, spots, station: st || null, stationXY: st && !isFar(st) ? P(st.lon, st.lat) : null, far: st ? isFar(st) : false, svgLen: svg.length, hasPrologue: !!room.prologue };
     }, day);
     if (info.missing) throw new Error(`Kein Raum für Tag ${day} in js/rooms/index.js registriert.`);
     const gifts = info.spots.filter(s => s.kind === 'gift');
@@ -56,7 +56,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
     }
     if (new Set(gifts.map(g => g.giftId)).size !== gifts.length) problems.push('Ein Geschenk kommt doppelt vor');
     if (!info.station) problems.push(`Keine Station für Tag ${day} in js/config.js → STATIONS`);
-    else {
+    else if (!info.far) {
       const [x, y] = info.stationXY;
       if (x < 40 || x > 1560 || y < 60 || y > 860) problems.push(`Station ${info.station.name} liegt außerhalb der Karte (${x}, ${y})`);
     }
