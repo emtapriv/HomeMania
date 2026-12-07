@@ -796,3 +796,28 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .world-svg .wl-steam { animation: steam 2.5s ease-in-out infinite; }
 .world-svg .wl-sleigh { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .world-svg .world-life * { animation: none !important; } }
+
+/* ── Tag 8 · Hafenweihnacht in Lindau ── */
+.d08-drift { animation: d04wave 14s ease-in-out infinite alternate; }
+.d08-shimmer { animation: d08shimmer 2.4s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes d08shimmer { from { opacity: .15; transform: scaleX(.7); } to { opacity: .65; transform: scaleX(1.15); } }
+.d08-wave { animation: d04wave 6s ease-in-out infinite alternate; }
+.d08-beam { animation: d08beam 7s ease-in-out infinite alternate; }
+@keyframes d08beam { from { transform: rotate(-14deg); opacity: .5; } 50% { opacity: 1; } to { transform: rotate(10deg); opacity: .6; } }
+.d08-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: d08bob 3.4s ease-in-out infinite alternate; }
+@keyframes d08bob { from { transform: rotate(-1.5deg) translateY(0); } to { transform: rotate(1.5deg) translateY(-3px); } }
+.d08-reflect { animation: twinkle 3s ease-in-out infinite; }
+.d08-swim { animation: d08swim 12s ease-in-out infinite alternate; }
+@keyframes d08swim { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+.d08-peck { transform-box: fill-box; transform-origin: 30% 100%; animation: d08peck 4s ease-in-out infinite; }
+@keyframes d08peck { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(12deg); } 86% { transform: rotate(-4deg); } }
+.d08-wave-arm { transform-box: fill-box; transform-origin: 50% 100%; animation: rock 2.8s ease-in-out infinite alternate; }
+.mover-d08door { transform-origin: 0% 50%; }
+.spot.open .mover-d08door { transform: scaleX(-.3); }
+.spot.open .mover-d08tarp { transform: translate(60px, -22px) rotate(14deg); }
+.spot.open .mover-d08bottle { transform: translate(28px, 14px) rotate(20deg); }
+.spot.open .mover-d08pile { transform: translateX(70px) scale(.8, .5); }
+.mover-d08heart { transform-origin: 50% 0%; }
+.spot.open .mover-d08heart { transform: translateX(44px) rotate(-24deg); }
+.spot.open .mover-d08hat { transform: translate(-30px, -52px) rotate(-22deg); }
+.spot.open .mover-d08lid { transform: translate(60px, -10px) rotate(16deg); }

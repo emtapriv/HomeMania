@@ -7,6 +7,7 @@ import { DAY04 } from './day04.js';
 import { DAY05 } from './day05.js';
 import { DAY06 } from './day06.js';
 import { DAY07 } from './day07.js';
+import { DAY08 } from './day08.js';
 
 export const ROOMS = {
   1: DAY01,
@@ -16,4 +17,5 @@ export const ROOMS = {
   5: DAY05,
   6: DAY06,
   7: DAY07,
+  8: DAY08,
 };
