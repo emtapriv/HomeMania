@@ -74,6 +74,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
   6: { name: 'Hochgrat', lat: 47.4925, lon: 10.0731 },
   7: { name: 'Island', lat: 64.1466, lon: -21.9426 }, // Reykjavík – außerhalb der Region → Flugzeug-Sprung
   8: { name: 'Lindau', lat: 47.5459, lon: 9.6844, offset: [60, -30] },
+  9: { name: 'Lindauer Hafen', lat: 47.5432, lon: 9.6847, offset: [40, 110] },
 }).map(([day, s]) => [day, { ...s, day: Number(day) }]));
 
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung

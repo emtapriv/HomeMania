@@ -123,6 +123,12 @@ export const GIFTS = [
   { id: 'gummiboot', icon: '🛶', name: 'Aufblasbares Gummiboot mit Paddeln', tags: ['meer', 'sport'] },
   { id: 'vogelpfeife', icon: '🐦', name: 'Zwitschernde Wasserpfeife aus Ton (Vogelstimmen-Flöte)', tags: ['musik', 'natur'] },
   { id: 'hundespielzeug', icon: '🐕', name: 'Quietsch-Hühnchen fürs Hundeglück', tags: ['natur'] },
+  // Ergänzt für Türchen 9
+  { id: 'lammfellkissen', icon: '🐑', name: 'Lammfell-Sitzkissen für gemütliche Strandkorb-Abende', tags: ['sofa', 'meer'] },
+  { id: 'fernglas', icon: '🔭', name: 'Seemanns-Fernglas mit Kompass', tags: ['meer', 'reisen'] },
+  { id: 'reiseschach', icon: '♟️', name: 'Reise-Schachspiel mit Leuchtturm-Figuren', tags: ['spiele', 'reisen'] },
+  { id: 'currypaste', icon: '🍛', name: 'Thai-Currypasten-Trio mit Kokosmilch', tags: ['scharf', 'kochen'] },
+  { id: 'erstehilfe', icon: '🛟', name: 'Erste-Hilfe-Set im Rettungsring-Design', tags: ['gesundheit', 'meer'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));

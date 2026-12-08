@@ -821,3 +821,27 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d08heart { transform: translateX(44px) rotate(-24deg); }
 .spot.open .mover-d08hat { transform: translate(-30px, -52px) rotate(-22deg); }
 .spot.open .mover-d08lid { transform: translate(60px, -10px) rotate(16deg); }
+
+/* ── Tag 9 · Leuchtturmnacht am Schwäbischen Meer ── */
+.d09-snow { animation: d09fall var(--t, 12s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d09fall { from { transform: translate(0, 0); } to { transform: translate(var(--x, 0), 940px); } }
+.d09-shimmer { transform-box: fill-box; transform-origin: 50% 50%; animation: d09shimmer 2.6s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d09shimmer { from { opacity: .15; transform: scaleX(.65); } to { opacity: .7; transform: scaleX(1.2); } }
+.d09-wave { animation: d04wave 7s ease-in-out infinite alternate; }
+.d09-cloud { animation: d09cloud 40s ease-in-out infinite alternate; }
+@keyframes d09cloud { from { transform: translateX(-40px); } to { transform: translateX(60px); } }
+.d09-beam { animation: d09beam 7s ease-in-out infinite alternate; }
+@keyframes d09beam { from { transform: rotate(-9deg); opacity: .45; } 50% { opacity: 1; } to { transform: rotate(7deg); opacity: .55; } }
+.d09-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: d09bob 3.6s ease-in-out infinite alternate; }
+@keyframes d09bob { from { transform: rotate(-1.6deg) translateY(0); } to { transform: rotate(1.6deg) translateY(-4px); } }
+.d09-peck { transform-box: fill-box; transform-origin: 30% 100%; animation: d09peck 4.5s ease-in-out infinite; }
+@keyframes d09peck { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-10deg); } 86% { transform: rotate(4deg); } }
+.spot.poke .d09-peck { animation: wobble .35s ease-in-out 3; }
+.spot.open .mover-d09blanket { transform: translate(-46px, -34px) rotate(-14deg); }
+.spot.open .mover-d09lantern { transform: rotate(24deg); }
+.spot.open .mover-d09net { transform: translate(-40px, 26px) rotate(-10deg); }
+.spot.open .mover-d09lid { transform: translate(30px, -26px) rotate(18deg); }
+.spot.open .mover-d09pot { transform: translateX(56px); }
+.spot.open .mover-d09buoy { transform: rotate(-38deg); }
+.mover-d09hat { transform-origin: 0% 100%; }
+.spot.open .mover-d09hat { transform: translate(-20px, -30px) rotate(-18deg); }
