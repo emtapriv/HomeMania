@@ -845,3 +845,30 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d09buoy { transform: rotate(-38deg); }
 .mover-d09hat { transform-origin: 0% 100%; }
 .spot.open .mover-d09hat { transform: translate(-20px, -30px) rotate(-18deg); }
+
+/* ── Tag 10 · Eislaufnacht am Alpsee ── */
+.d10-snow { animation: d09fall var(--t, 12s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+.d10-cloud { animation: d09cloud 46s ease-in-out infinite alternate; }
+.d10-window { animation: d10window 3.4s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d10window { from { opacity: 1; } to { opacity: .55; } }
+.d10-flag { transform-box: fill-box; transform-origin: 0% 50%; animation: d10flag 1.4s ease-in-out infinite alternate; }
+@keyframes d10flag { from { transform: scaleX(1) skewY(-4deg); } to { transform: scaleX(.8) skewY(5deg); } }
+.d10-shoot { animation: d10shoot 9s ease-out infinite; }
+@keyframes d10shoot { 0%, 88% { opacity: 0; transform: translate(0, 0); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(160px, 60px); } }
+.d10-glide { animation: d10glide 14s ease-in-out infinite alternate; }
+.d10-glide2 { animation-duration: 11s; animation-direction: alternate-reverse; }
+.d10-glide3 { animation-duration: 18s; }
+@keyframes d10glide { from { transform: translate(-120px, 6px); } 50% { transform: translate(40px, -14px); } to { transform: translate(160px, 8px); } }
+.d10-twirl { transform-box: fill-box; transform-origin: 50% 100%; animation: d10twirl 5s ease-in-out infinite; }
+@keyframes d10twirl { 0%, 60%, 100% { transform: rotate(0) scaleX(1); } 70% { transform: rotate(-6deg) scaleX(-1); } 80% { transform: rotate(5deg) scaleX(1); } 90% { transform: rotate(-3deg) scaleX(-1); } }
+.spot.poke .d10-twirl { animation: wobble .35s ease-in-out 3; }
+.d10-ripple { transform-box: fill-box; transform-origin: 50% 50%; animation: d10ripple 3s ease-out infinite; }
+@keyframes d10ripple { from { transform: scale(.4); opacity: .9; } to { transform: scale(2); opacity: 0; } }
+.spot.open .mover-d10ladle { transform: translate(18px, -10px) rotate(20deg); }
+.mover-d10heart { transform-origin: 50% 0%; }
+.spot.open .mover-d10heart { transform: translateX(-30px) rotate(18deg); }
+.spot.open .mover-d10skates { transform: translate(40px, -30px) rotate(12deg); }
+.spot.open .mover-d10bottle { transform: translate(-24px, -6px) rotate(-20deg); }
+.spot.open .mover-d10snowpile { transform: translate(-40px, 10px) scale(.8); }
+.mover-d10cloth { transform-origin: 0% 0%; }
+.spot.open .mover-d10cloth { transform: translate(-30px, 40px) rotate(-30deg); }

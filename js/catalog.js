@@ -128,6 +128,8 @@ export const GIFTS = [
   { id: 'fernglas', icon: '🔭', name: 'Seemanns-Fernglas mit Kompass', tags: ['meer', 'reisen'] },
   { id: 'reiseschach', icon: '♟️', name: 'Reise-Schachspiel mit Leuchtturm-Figuren', tags: ['spiele', 'reisen'] },
   { id: 'currypaste', icon: '🍛', name: 'Thai-Currypasten-Trio mit Kokosmilch', tags: ['scharf', 'kochen'] },
+  // Ergänzt für Türchen 10
+  { id: 'schlittschuhe', icon: '⛸️', name: 'Schlittschuhe mit Zimtstern-Kufenschonern', tags: ['sport', 'schnee'] },
   { id: 'erstehilfe', icon: '🛟', name: 'Erste-Hilfe-Set im Rettungsring-Design', tags: ['gesundheit', 'meer'] },
 ];
 
