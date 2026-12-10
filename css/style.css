@@ -872,3 +872,28 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d10snowpile { transform: translate(-40px, 10px) scale(.8); }
 .mover-d10cloth { transform-origin: 0% 0%; }
 .spot.open .mover-d10cloth { transform: translate(-30px, 40px) rotate(-30deg); }
+
+/* Türchen 11 · Christkindlesmarkt in Kempten */
+.d11-snow { animation: d09fall var(--t, 12s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+.d11-cloud { animation: d09cloud 46s ease-in-out infinite alternate; }
+.d11-window { animation: d10window 3.4s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+.d11-flag { transform-box: fill-box; transform-origin: 0% 50%; animation: d10flag 1.2s ease-in-out infinite alternate; }
+.d11-bob { animation: d11bob 1.6s ease-in-out infinite alternate; }
+@keyframes d11bob { from { transform: translateY(-8px); } to { transform: translateY(8px); } }
+.d11-wag { transform-box: fill-box; transform-origin: 100% 100%; animation: d11wag .35s ease-in-out infinite alternate; }
+@keyframes d11wag { from { transform: rotate(-18deg); } to { transform: rotate(14deg); } }
+.d11-peck { transform-box: fill-box; transform-origin: 50% 100%; animation: d11peck 4s ease-in-out infinite; }
+@keyframes d11peck { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(14deg); } 82% { transform: rotate(0); } 88% { transform: rotate(14deg); } }
+.d11-stroll { animation: d11stroll 22s ease-in-out infinite alternate; }
+.d11-stroll2 { animation-duration: 17s; animation-direction: alternate-reverse; }
+@keyframes d11stroll { from { transform: translateX(-90px); } to { transform: translateX(110px); } }
+.spot.poke .d11-bob { animation-duration: .3s; }
+.mover-d11cloth { transform-origin: 0% 100%; }
+.spot.open .mover-d11cloth { transform: translate(-46px, 22px) rotate(-24deg); }
+.spot.open .mover-d11bucket { transform: translate(36px, -8px) rotate(14deg); }
+.spot.open .mover-d11globe { transform: translate(30px, 26px) scale(.7); }
+.mover-d11lid { transform-origin: 100% 50%; }
+.spot.open .mover-d11lid { transform: translate(40px, -24px) rotate(40deg); }
+.spot.open .mover-d11papers { transform: translate(-40px, 18px) rotate(-10deg); }
+.spot.open .mover-d11hay { transform: translate(-16px, 10px) scale(.85, .6); }
+.spot.open .mover-d11snow { transform: translate(-44px, 14px) scale(.8, .6); }
