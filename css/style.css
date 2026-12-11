@@ -897,3 +897,33 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d11papers { transform: translate(-40px, 18px) rotate(-10deg); }
 .spot.open .mover-d11hay { transform: translate(-16px, 10px) scale(.85, .6); }
 .spot.open .mover-d11snow { transform: translate(-44px, 14px) scale(.8, .6); }
+
+/* Türchen 12 · Raureif-Morgen auf der Alpe am Hohen Ifen */
+.d12-rays { transform-box: fill-box; transform-origin: 50% 50%; animation: d12spin 90s linear infinite; }
+@keyframes d12spin { to { transform: rotate(360deg); } }
+.d12-drift { animation: d12drift 40s ease-in-out infinite alternate; }
+.d12-drift2 { animation-duration: 55s; animation-direction: alternate-reverse; }
+.d12-drift3 { animation-duration: 30s; }
+@keyframes d12drift { from { transform: translateX(-60px); } to { transform: translateX(70px); } }
+.d12-dust { animation: d12dust var(--t, 10s) ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d12dust { from { transform: translate(-14px, -10px); } to { transform: translate(18px, 22px); } }
+.d12-stiff { transform-box: fill-box; transform-origin: 50% 0%; animation: d12stiff 4s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d12stiff { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.d12-peek { transform-box: fill-box; transform-origin: 50% 100%; animation: d12peek 6s ease-in-out infinite; }
+@keyframes d12peek { 0%, 100% { transform: translateY(26px) scaleY(.7); } 20%, 75% { transform: translateY(0) scaleY(1); } 45% { transform: translateY(0) rotate(-4deg); } }
+.spot.poke .d12-peek { animation: wobble .35s ease-in-out 3; }
+.d12-peck { transform-box: fill-box; transform-origin: 50% 100%; animation: d12peck 5s ease-in-out infinite; }
+@keyframes d12peck { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(10deg) translateX(4px); } 72% { transform: rotate(0); } 78% { transform: translateY(-10px); } 84% { transform: translateY(0); } }
+.spot.poke .d12-peck { animation: wobble .3s ease-in-out 3; }
+.spot.open .mover-d12pan { transform: translate(34px, -8px); }
+.mover-d12sock { transform-origin: 50% 0%; }
+.spot.open .mover-d12sock { animation: wobble .6s ease-in-out 2; }
+.spot.open .mover-d12log { transform: translate(-40px, 70px) rotate(-200deg); }
+.spot.open .mover-d12lid { transform: translate(24px, -26px) rotate(24deg); }
+.mover-d12kettlelid { transform-origin: 100% 50%; }
+.spot.open .mover-d12kettlelid { transform: translate(30px, -30px) rotate(28deg); }
+.mover-d12flap { transform-origin: 50% 0%; }
+.spot.open .mover-d12flap { transform: translateY(-14px) scaleY(-.5); }
+.mover-d12bagflap { transform-origin: 50% 0%; }
+.spot.open .mover-d12bagflap { transform: scaleY(-.6); }
+.spot.open .mover-d12film { transform: translate(30px, -6px) rotate(18deg); }

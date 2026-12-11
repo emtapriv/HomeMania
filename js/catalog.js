@@ -131,6 +131,13 @@ export const GIFTS = [
   // Ergänzt für Türchen 10
   { id: 'schlittschuhe', icon: '⛸️', name: 'Schlittschuhe mit Zimtstern-Kufenschonern', tags: ['sport', 'schnee'] },
   { id: 'erstehilfe', icon: '🛟', name: 'Erste-Hilfe-Set im Rettungsring-Design', tags: ['gesundheit', 'meer'] },
+  // Ergänzt für Türchen 12
+  { id: 'raclette', icon: '🧀', name: 'Raclette-Öfchen für zwei mit Bergkäse', tags: ['kaese', 'berge'] },
+  { id: 'fotorucksack', icon: '🎒', name: 'Wetterfester Fotorucksack mit Objektivfächern', tags: ['foto', 'reisen'] },
+  { id: 'wollsocken', icon: '🧦', name: 'Handgestrickte Wollsocken mit Edelweiß-Muster', tags: ['basteln', 'schnee'] },
+  { id: 'spaltaxt', icon: '🪓', name: 'Spaltaxt mit Eschenholzstiel', tags: ['handwerk', 'wald'] },
+  { id: 'gipfelsturm', icon: '🎲', name: 'Brettspiel „Gipfelsturm“ mit extradickem Regelheft', tags: ['spiele', 'lesen'] },
+  { id: 'alpkakao', icon: '🥛', name: 'Emaille-Milchkanne voller Alpenmilch-Kakao', tags: ['schoko', 'natur'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));

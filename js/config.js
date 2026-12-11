@@ -77,6 +77,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
   9: { name: 'Lindauer Hafen', lat: 47.5432, lon: 9.6847, offset: [40, 110] },
   10: { name: 'Alpsee (Schwangau)', lat: 47.5562, lon: 10.7343 },
   11: { name: 'Kempten', lat: 47.7267, lon: 10.3139 },
+  12: { name: 'Hoher Ifen (Kleinwalsertal)', lat: 47.3542, lon: 10.1056 },
 }).map(([day, s]) => [day, { ...s, day: Number(day) }]));
 
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung
