@@ -138,6 +138,13 @@ export const GIFTS = [
   { id: 'spaltaxt', icon: '🪓', name: 'Spaltaxt mit Eschenholzstiel', tags: ['handwerk', 'wald'] },
   { id: 'gipfelsturm', icon: '🎲', name: 'Brettspiel „Gipfelsturm“ mit extradickem Regelheft', tags: ['spiele', 'lesen'] },
   { id: 'alpkakao', icon: '🥛', name: 'Emaille-Milchkanne voller Alpenmilch-Kakao', tags: ['schoko', 'natur'] },
+  // Ergänzt für Türchen 13
+  { id: 'geohammer', icon: '🪨', name: 'Geologenhammer mit Gesteins-Bestimmungsbuch', tags: ['forschung', 'berge'] },
+  { id: 'kirschkernkissen', icon: '🍒', name: 'Kirschkern-Wärmekissen gegen kalte Nacken', tags: ['gesundheit', 'sofa'] },
+  { id: 'stirnlampe', icon: '🔦', name: 'Stirnlampe für Abendläufe durch den Wald', tags: ['sport', 'wald'] },
+  { id: 'mundharmonika', icon: '🎵', name: 'Mundharmonika im Lederetui für unterwegs', tags: ['musik', 'reisen'] },
+  { id: 'ingwerchai', icon: '🍵', name: 'Thermoskanne mit feurigem Ingwer-Chai', tags: ['kaffee', 'scharf'] },
+  { id: 'bratapfelform', icon: '🍏', name: 'Bratapfel-Backform aus Steingut mit Äpfeln vom Hof', tags: ['frisch', 'kochen'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));

@@ -927,3 +927,37 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .mover-d12bagflap { transform-origin: 50% 0%; }
 .spot.open .mover-d12bagflap { transform: scaleY(-.6); }
 .spot.open .mover-d12film { transform: translate(30px, -6px) rotate(18deg); }
+
+/* Türchen 13 · Laternenzauber in der Breitachklamm */
+.d13-sway { transform-box: fill-box; transform-origin: 50% 0%; animation: d13sway 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d13sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.d13-flow { animation: d13flow 2.4s linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d13flow { to { stroke-dashoffset: -88; } }
+.d13-mist { animation: d13mist 8s ease-in-out infinite alternate; }
+@keyframes d13mist { from { transform: translateX(-30px); opacity: .6; } to { transform: translateX(30px); opacity: 1; } }
+.d13-shoot { animation: d13shoot 9s ease-in infinite; opacity: 0; }
+@keyframes d13shoot { 0%, 86% { opacity: 0; transform: translate(0, 0); } 88% { opacity: 1; } 96% { opacity: 0; transform: translate(220px, 70px); } 100% { opacity: 0; } }
+.d13-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: d13bob 1.6s ease-in-out infinite; }
+@keyframes d13bob { 0%, 60%, 100% { transform: translateY(0); } 70% { transform: translateY(6px) scaleY(.9); } 80% { transform: translateY(0); } 88% { transform: translateY(5px) scaleY(.92); } }
+.spot.poke .d13-bob { animation: wobble .3s ease-in-out 3; }
+.d13-look { transform-box: fill-box; transform-origin: 0% 100%; animation: d13look 6s ease-in-out infinite; }
+@keyframes d13look { 0%, 40%, 100% { transform: rotate(0); } 50%, 80% { transform: rotate(14deg); } }
+.spot.poke .d13-look { animation: wobble .35s ease-in-out 3; }
+.d13-notes { opacity: 0; }
+.spot.poke .d13-notes { animation: d13notes 1.4s ease-out; }
+@keyframes d13notes { 0% { opacity: 0; transform: translateY(10px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+.d13-drip { animation: d13drip 2.8s ease-in infinite; }
+@keyframes d13drip { 0%, 50% { transform: translateY(-6px); opacity: 0; } 55% { opacity: 1; } 100% { transform: translateY(60px); opacity: 0; } }
+.d13-nod { transform-box: fill-box; transform-origin: 50% 100%; animation: d13nod 5s ease-in-out infinite; }
+@keyframes d13nod { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-8deg); } 90% { transform: rotate(6deg); } }
+.spot.poke .d13-nod { animation: wobble .35s ease-in-out 3; }
+.mover-d13door { transform-origin: 0% 50%; }
+.spot.open .mover-d13door { transform: scaleX(-.3); }
+.spot.open .mover-d13plank { transform: translate(-30px, -40px) rotate(-24deg); }
+.spot.open .mover-d13snow { transform: translate(-60px, 30px) scale(.7, .5); }
+.spot.open .mover-d13ice { transform: translateY(-70px) scaleY(.3); }
+.spot.open .mover-d13rock { transform: translate(-50px, 70px) rotate(-30deg); }
+.mover-d13flap { transform-origin: 50% 0%; }
+.spot.open .mover-d13flap { transform: translateY(-14px) scaleY(-.5); }
+.mover-d13lid { transform-origin: 100% 50%; }
+.spot.open .mover-d13lid { transform: translate(34px, -30px) rotate(26deg); }
