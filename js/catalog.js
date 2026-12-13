@@ -145,6 +145,11 @@ export const GIFTS = [
   { id: 'mundharmonika', icon: '🎵', name: 'Mundharmonika im Lederetui für unterwegs', tags: ['musik', 'reisen'] },
   { id: 'ingwerchai', icon: '🍵', name: 'Thermoskanne mit feurigem Ingwer-Chai', tags: ['kaffee', 'scharf'] },
   { id: 'bratapfelform', icon: '🍏', name: 'Bratapfel-Backform aus Steingut mit Äpfeln vom Hof', tags: ['frisch', 'kochen'] },
+  // Ergänzt für Türchen 14
+  { id: 'chililebkuchen', icon: '🌶️', name: 'Feuriges Chili-Lebkuchengewürz zum Selbermischen', tags: ['scharf', 'kochen'] },
+  { id: 'backwaage', icon: '⚖️', name: 'Laborgenaue Feinwaage für Backrezepte aufs Zehntelgramm', tags: ['forschung', 'kochen'] },
+  { id: 'zimtsterne', icon: '⭐', name: 'Blechdose voller Zimtsterne nach Klosterrezept', tags: ['schoko'] },
+  { id: 'baeckerschuerze', icon: '🧑‍🍳', name: 'Bäckermeister-Schürze für Profiküche und Backstube', tags: ['gastro'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));
