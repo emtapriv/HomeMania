@@ -987,3 +987,38 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d14pocket { transform: translateY(26px) scaleY(.5); }
 .mover-d14cuckoo { transform-origin: 0% 50%; }
 .spot.open .mover-d14cuckoo { transform: scaleX(-.3); }
+
+/* Tag 15 · Lichterhafen in Romanshorn */
+.d15-fog { animation: d15fog 26s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+@keyframes d15fog { from { transform: translateX(-80px); } to { transform: translateX(80px); } }
+.d15-fog2 { animation: d15fog 34s ease-in-out infinite alternate-reverse; }
+.d15-wave { animation: d15wave 7s ease-in-out infinite alternate; }
+@keyframes d15wave { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+.d15-shimmer { animation: d15shimmer 2.4s ease-in-out infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d15shimmer { 0%, 100% { opacity: .15; } 50% { opacity: .6; } }
+.d15-beam { transform-box: fill-box; transform-origin: 50% 50%; animation: d15beam 7s ease-in-out infinite; }
+@keyframes d15beam { 0%, 100% { transform: scaleX(1); opacity: .9; } 25% { transform: scaleX(.08); opacity: .25; } 50% { transform: scaleX(-1); opacity: .7; } 75% { transform: scaleX(-.08); opacity: .25; } }
+.d15-snow { animation: d15fall var(--t, 12s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d15fall { from { transform: translate(0, 0); } to { transform: translate(var(--x, 0), 940px); } }
+.d15-swing { transform-box: fill-box; transform-origin: 50% 0%; animation: d15swing 3.2s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d15swing { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.d15-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: d15bob 3s ease-in-out infinite; }
+@keyframes d15bob { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(4px) rotate(5deg); } }
+.d15-ding { animation: d15ding 3s ease-in-out infinite; }
+@keyframes d15ding { 0%, 60%, 100% { opacity: 0; } 70%, 85% { opacity: .9; } }
+.spot.poke .d15-bob { animation: wobble .35s ease-in-out 3; }
+.d15-gull { transform-box: fill-box; transform-origin: 50% 100%; animation: d15gull 2.6s ease-in-out infinite; }
+@keyframes d15gull { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-6deg); } 90% { transform: rotate(3deg); } }
+.spot.poke .d15-gull { animation: wobble .3s ease-in-out 3; }
+.d15-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: d15sway 5s ease-in-out infinite alternate; }
+@keyframes d15sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.spot.poke .d15-sway { animation: wobble .4s ease-in-out 2; }
+.mover-d15shutter { transform-origin: 0% 50%; }
+.spot.open .mover-d15shutter { transform: scaleX(-.3); }
+.spot.open .mover-d15ring { transform: translate(34px, 26px) rotate(40deg); }
+.spot.open .mover-d15lid { transform: translate(30px, -28px) rotate(24deg); }
+.spot.open .mover-d15cratelid { transform: translate(-24px, -36px) rotate(-18deg); }
+.mover-d15drift { transform-origin: 50% 100%; }
+.spot.open .mover-d15drift { transform: translateX(-46px) scale(.8, .45); }
+.spot.open .mover-d15blanket { transform: translate(46px, 34px) rotate(14deg); }
+.spot.open .mover-d15net { transform: translate(40px, 10px) rotate(8deg); }

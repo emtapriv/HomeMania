@@ -150,6 +150,13 @@ export const GIFTS = [
   { id: 'backwaage', icon: '⚖️', name: 'Laborgenaue Feinwaage für Backrezepte aufs Zehntelgramm', tags: ['forschung', 'kochen'] },
   { id: 'zimtsterne', icon: '⭐', name: 'Blechdose voller Zimtsterne nach Klosterrezept', tags: ['schoko'] },
   { id: 'baeckerschuerze', icon: '🧑‍🍳', name: 'Bäckermeister-Schürze für Profiküche und Backstube', tags: ['gastro'] },
+  // Ergänzt für Türchen 15
+  { id: 'treibholzbrett', icon: '🧀', name: 'Selbst geschreinertes Treibholz-Käsebrett mit würzigem Appenzeller', tags: ['kaese', 'handwerk'] },
+  { id: 'mostaepfel', icon: '🍎', name: 'Holzkiste knackiger Thurgauer Äpfel vom Bauernhof mit frischem Süßmost', tags: ['frisch', 'natur'] },
+  { id: 'segelkurs', icon: '⛵', name: 'Gutschein für einen Segelkurs auf dem See mit Knotenfibel', tags: ['sport', 'meer'] },
+  { id: 'suppenkelle', icon: '🥣', name: 'Profi-Suppenkelle aus der Restaurantküche mit feurigen Chili-Flocken', tags: ['gastro', 'scharf'] },
+  { id: 'leuchtturmbausatz', icon: '💡', name: 'Leuchtturm-Bausatz mit LED-Platine und Lötset zum Selbstbasteln', tags: ['it', 'basteln'] },
+  { id: 'kleinbildkamera', icon: '📷', name: 'Analoge Kleinbildkamera mit Nachtfilm für Fotokunst', tags: ['foto', 'kreativ'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));
