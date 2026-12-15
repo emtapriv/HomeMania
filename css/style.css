@@ -1022,3 +1022,34 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d15drift { transform: translateX(-46px) scale(.8, .45); }
 .spot.open .mover-d15blanket { transform: translate(46px, 34px) rotate(14deg); }
 .spot.open .mover-d15net { transform: translate(40px, 10px) rotate(8deg); }
+
+/* Tag 16 · Waldweihnacht am Forsthaus bei Isny */
+.d16-snow { animation: d16fall var(--t, 12s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d16fall { from { transform: translate(0, 0); } to { transform: translate(var(--x, 0), 940px); } }
+.d16-fireglow { animation: d16glow 1.8s ease-in-out infinite alternate; }
+@keyframes d16glow { from { opacity: .75; } to { opacity: 1; } }
+.d16-nibble { transform-box: fill-box; transform-origin: 0% 100%; animation: d16nibble 2.4s ease-in-out infinite; }
+@keyframes d16nibble { 0%, 55%, 100% { transform: rotate(0); } 65% { transform: rotate(6deg); } 75% { transform: rotate(2deg); } 85% { transform: rotate(6deg); } }
+.spot.poke .d16-nibble { animation: d16look .9s ease-in-out; }
+@keyframes d16look { 50% { transform: rotate(-16deg); } }
+.d16-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: d16blink 4s ease-in-out infinite; }
+@keyframes d16blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.1); } }
+.d16-owl { transform-box: fill-box; transform-origin: 50% 100%; }
+.spot.poke .d16-owl { animation: wobble .35s ease-in-out 3; }
+.d16-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: d16tail 2.2s ease-in-out infinite; }
+@keyframes d16tail { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-10deg); } 86% { transform: rotate(6deg); } }
+.spot.poke .d16-tail { animation: wobble .25s ease-in-out 4; }
+.d16-peek { animation: d16peek 6s ease-in-out infinite; }
+@keyframes d16peek { 0%, 100% { transform: translateY(10px); } 30%, 70% { transform: translateY(0); } }
+.spot.poke .d16-peek { animation: wobble .3s ease-in-out 3; transform-box: fill-box; }
+.d16-led { animation: d16led 2s steps(2) infinite; }
+@keyframes d16led { 50% { opacity: .15; } }
+.d16-shoot { opacity: 0; animation: d16shoot 11s ease-out infinite; }
+@keyframes d16shoot { 0%, 88% { opacity: 0; transform: translate(0, 0); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(220px, 64px); } }
+.spot.open .mover-d16scarf { transform: translate(-30px, 26px) rotate(-14deg); }
+.spot.open .mover-d16log { transform: translate(40px, 56px) rotate(120deg); }
+.spot.open .mover-d16hay { transform: translate(-34px, 18px) rotate(-18deg); }
+.mover-d16twig { transform-origin: 100% 30%; }
+.spot.open .mover-d16twig { transform: rotate(-38deg); }
+.spot.open .mover-d16roll { transform: translateY(30px) scaleX(.6); }
+.spot.open .mover-d16lid { transform: translate(-40px, -18px) rotate(-22deg); }

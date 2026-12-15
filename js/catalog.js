@@ -157,6 +157,11 @@ export const GIFTS = [
   { id: 'suppenkelle', icon: '🥣', name: 'Profi-Suppenkelle aus der Restaurantküche mit feurigen Chili-Flocken', tags: ['gastro', 'scharf'] },
   { id: 'leuchtturmbausatz', icon: '💡', name: 'Leuchtturm-Bausatz mit LED-Platine und Lötset zum Selbstbasteln', tags: ['it', 'basteln'] },
   { id: 'kleinbildkamera', icon: '📷', name: 'Analoge Kleinbildkamera mit Nachtfilm für Fotokunst', tags: ['foto', 'kreativ'] },
+  // Ergänzt für Türchen 16
+  { id: 'wildkamera', icon: '🦌', name: 'Wildtierkamera mit Nachtsicht für heimliche Waldbewohner', tags: ['natur', 'foto'] },
+  { id: 'schnitzmesser', icon: '🪵', name: 'Schnitzmesser-Set mit Lindenholz für eigene Kochlöffel', tags: ['handwerk', 'basteln'] },
+  { id: 'stockbrot', icon: '🥖', name: 'Stockbrot-Set mit Kräuterbutter fürs Lagerfeuer', tags: ['herzhaft', 'kochen'] },
+  { id: 'waldtee', icon: '🍵', name: 'Wintertee mit Tannenspitzen und Waldhonig', tags: ['kaffee', 'wald'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));
