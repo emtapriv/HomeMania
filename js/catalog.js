@@ -162,6 +162,11 @@ export const GIFTS = [
   { id: 'schnitzmesser', icon: '🪵', name: 'Schnitzmesser-Set mit Lindenholz für eigene Kochlöffel', tags: ['handwerk', 'basteln'] },
   { id: 'stockbrot', icon: '🥖', name: 'Stockbrot-Set mit Kräuterbutter fürs Lagerfeuer', tags: ['herzhaft', 'kochen'] },
   { id: 'waldtee', icon: '🍵', name: 'Wintertee mit Tannenspitzen und Waldhonig', tags: ['kaffee', 'wald'] },
+  // Ergänzt für Türchen 17
+  { id: 'bergkaese', icon: '🧀', name: 'Ganzer Laib würziger Allgäuer Bergkäse', tags: ['kaese', 'berge'] },
+  { id: 'gluehweingewuerz', icon: '🍷', name: 'Feurige Glühwein-Gewürzmischung mit Sternanis, Ingwer und Chili', tags: ['scharf', 'kochen'] },
+  { id: 'schneeroboter', icon: '🤖', name: 'Programmierbarer Schneeflocken-Roboter zum Spielen', tags: ['it', 'spiele'] },
+  { id: 'glockenspiel', icon: '🔔', name: 'Buntes Glockenspiel für Musik im Klassenzimmer', tags: ['musik', 'bildung'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));

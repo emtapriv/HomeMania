@@ -1053,3 +1053,28 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d16twig { transform: rotate(-38deg); }
 .spot.open .mover-d16roll { transform: translateY(30px) scaleX(.6); }
 .spot.open .mover-d16lid { transform: translate(-40px, -18px) rotate(-22deg); }
+
+/* Tag 17 · Weihnachtsmarkt in Wangen im Allgäu */
+.d17-snow { animation: d16fall var(--t, 12s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+.d17-shoot { opacity: 0; animation: d17shoot 13s ease-out infinite; }
+@keyframes d17shoot { 0%, 90% { opacity: 0; transform: translate(0, 0); } 92% { opacity: 1; } 100% { opacity: 0; transform: translate(-200px, 60px); } }
+.d17-tail { transform-box: fill-box; transform-origin: 0% 0%; animation: d17tail 2.6s ease-in-out infinite; }
+@keyframes d17tail { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(14deg); } 82% { transform: rotate(-6deg); } }
+.d17-cat { transform-box: fill-box; transform-origin: 50% 100%; }
+.spot.poke .d17-cat { animation: wobble .3s ease-in-out 3; }
+.d17-hand { transform-box: view-box; transform-origin: 760px 254px; animation: d17hand 60s linear infinite; }
+@keyframes d17hand { to { transform: rotate(360deg); } }
+.spot.poke .d17-hand { animation-duration: 1.5s; }
+.d17-jaw { transform-box: fill-box; }
+.spot.poke .d17-jaw { animation: d17jaw .25s ease-in-out 4; }
+@keyframes d17jaw { 50% { transform: translateY(7px); } }
+.d17-snowhead { transform-box: fill-box; transform-origin: 50% 100%; }
+.spot.poke .d17-snowhead { animation: wobble .35s ease-in-out 3; }
+.spot.open .mover-d17curtain { transform: translateX(46px) scaleX(.4); }
+.spot.open .mover-d17wheel { transform: translate(-40px, 22px) rotate(-30deg); }
+.spot.open .mover-d17lid { transform: translate(40px, -30px) rotate(24deg); }
+.spot.open .mover-d17nut { transform: translateX(-38px); }
+.mover-d17branch { transform-origin: 0% 50%; }
+.spot.open .mover-d17branch { transform: rotate(-24deg) translateY(-10px); }
+.spot.open .mover-d17snowcap { transform: translate(30px, 24px) scale(.85); }
+.spot.open .mover-d17pile { transform: translateY(26px) scaleY(.6); }
