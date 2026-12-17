@@ -83,6 +83,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
   15: { name: 'Romanshorn', lat: 47.5656, lon: 9.3794, offset: [-140, -100] },
   16: { name: 'Forsthaus bei Isny', lat: 47.6930, lon: 10.0396 },
   17: { name: 'Wangen im Allgäu', lat: 47.6858, lon: 9.8339 },
+  18: { name: 'Säntis (Appenzellerland)', lat: 47.2494, lon: 9.3433 },
 }).map(([day, s]) => [day, { ...s, day: Number(day) }]));
 
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung

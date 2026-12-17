@@ -167,6 +167,13 @@ export const GIFTS = [
   { id: 'gluehweingewuerz', icon: '🍷', name: 'Feurige Glühwein-Gewürzmischung mit Sternanis, Ingwer und Chili', tags: ['scharf', 'kochen'] },
   { id: 'schneeroboter', icon: '🤖', name: 'Programmierbarer Schneeflocken-Roboter zum Spielen', tags: ['it', 'spiele'] },
   { id: 'glockenspiel', icon: '🔔', name: 'Buntes Glockenspiel für Musik im Klassenzimmer', tags: ['musik', 'bildung'] },
+  // Ergänzt für Türchen 18
+  { id: 'verlaufsfilter', icon: '🌄', name: 'Grauverlaufsfilter-Set für Landschaftsfotografen im Morgenrot', tags: ['foto', 'kreativ'] },
+  { id: 'racletteset', icon: '🫕', name: 'Hüttenwirts-Raclette-Set mit Käseschaber und acht Pfännchen', tags: ['kaese', 'gastro'] },
+  { id: 'schneeschuhe', icon: '🥾', name: 'Schneeschuhe für Touren durch den Tiefschnee', tags: ['schnee', 'sport'] },
+  { id: 'nachtschichtbecher', icon: '☕', name: 'Nachtschicht-Thermobecher mit Bergkaffee – für Pflegekräfte im Spätdienst', tags: ['kaffee', 'gesundheit'] },
+  { id: 'strandkorbflasche', icon: '🐚', name: 'Wärmflasche im Strandkorb-Bezug mit Muschelmuster', tags: ['sofa', 'meer'] },
+  { id: 'leselaterne', icon: '🏮', name: 'Hütten-Leselaterne mit Bergsteiger-Abenteuerroman', tags: ['lesen', 'berge'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));

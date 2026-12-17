@@ -1078,3 +1078,33 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d17branch { transform: rotate(-24deg) translateY(-10px); }
 .spot.open .mover-d17snowcap { transform: translate(30px, 24px) scale(.85); }
 .spot.open .mover-d17pile { transform: translateY(26px) scaleY(.6); }
+
+/* Tag 18 · Morgenrot an der Säntis-Hütte */
+.d18-ice { animation: d16fall var(--t, 14s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+.d18-sunglow { animation: d18sun 9s ease-in-out infinite; }
+@keyframes d18sun { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+.d18-alpenglow { animation: d18glow 7s ease-in-out infinite; }
+@keyframes d18glow { 0%, 100% { opacity: .15; } 50% { opacity: .55; } }
+.d18-clouds { animation: d18drift 40s ease-in-out infinite alternate; }
+@keyframes d18drift { to { transform: translateX(60px); } }
+.d18-blink { animation: d18blink 1.6s steps(1) infinite; }
+@keyframes d18blink { 50% { opacity: .15; } }
+.d18-bird { animation: d18fly 22s linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d18fly { from { transform: translateX(-700px); } to { transform: translateX(1300px); } }
+.d18-bubble { transform-box: fill-box; animation: d18bub 1.4s ease-in-out infinite; }
+@keyframes d18bub { 0%, 100% { transform: scale(.4); opacity: 0; } 50% { transform: scale(1.2) translateY(-3px); opacity: 1; } }
+.d18-marmot { transform-box: fill-box; transform-origin: 50% 100%; animation: d18marmot 5s ease-in-out infinite; }
+@keyframes d18marmot { 0%, 100% { transform: translateY(14px); } 30%, 70% { transform: translateY(0); } }
+.spot.poke .d18-marmot { animation: wobble .3s ease-in-out 3; }
+.d18-ibex { transform-box: fill-box; transform-origin: 50% 100%; }
+.spot.poke .d18-ibex { animation: d18pose .6s ease-in-out 2; }
+@keyframes d18pose { 50% { transform: scaleX(-1); } }
+.spot.open .mover-d18wheel { transform: translate(-46px, 10px) rotate(-12deg); }
+.spot.open .mover-d18pans { transform: translateY(14px) scaleX(1.35); }
+.mover-d18flap { transform-origin: 50% 0%; }
+.spot.open .mover-d18flap { transform: rotateX(180deg) translateY(16px); }
+.mover-d18lanterndoor { transform-origin: 0% 50%; }
+.spot.open .mover-d18lanterndoor { transform: scaleX(.15); }
+.spot.open .mover-d18cap { transform: translate(-26px, -22px) rotate(-40deg); }
+.spot.open .mover-d18sledsnow { transform: translate(40px, 20px) scaleY(.4); }
+.spot.open .mover-d18blanket { transform: translate(-30px, -60px) rotate(-14deg); }
