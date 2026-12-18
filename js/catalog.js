@@ -174,6 +174,13 @@ export const GIFTS = [
   { id: 'nachtschichtbecher', icon: '☕', name: 'Nachtschicht-Thermobecher mit Bergkaffee – für Pflegekräfte im Spätdienst', tags: ['kaffee', 'gesundheit'] },
   { id: 'strandkorbflasche', icon: '🐚', name: 'Wärmflasche im Strandkorb-Bezug mit Muschelmuster', tags: ['sofa', 'meer'] },
   { id: 'leselaterne', icon: '🏮', name: 'Hütten-Leselaterne mit Bergsteiger-Abenteuerroman', tags: ['lesen', 'berge'] },
+  // Ergänzt für Türchen 19
+  { id: 'irishtea', icon: '🫖', name: 'Irischer Frühstückstee in der Blechdose mit Butter-Shortbread', tags: ['kaffee', 'schoko'] },
+  { id: 'sodabrot', icon: '🍞', name: 'Irisches Sodabrot-Backset mit gesalzener Kräuterbutter', tags: ['kochen', 'herzhaft'] },
+  { id: 'tinwhistle', icon: '🎶', name: 'Irische Tin Whistle mit Liederheft für Pub-Abende auf Reisen', tags: ['musik', 'reisen'] },
+  { id: 'trollsagen', icon: '📚', name: 'Vorlesebuch irischer Troll- und Feensagen fürs Klassenzimmer', tags: ['lesen', 'bildung'] },
+  { id: 'ponystriegel', icon: '🐴', name: 'Pferdepflege-Set mit Striegel und Hufkratzer für den Reitstall', tags: ['natur', 'sport'] },
+  { id: 'aranpulli', icon: '🧶', name: 'Handgestrickter Aran-Pullover mit Zopfmuster für eisige Wintertage', tags: ['basteln', 'schnee'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));

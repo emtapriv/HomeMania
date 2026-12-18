@@ -84,6 +84,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
   16: { name: 'Forsthaus bei Isny', lat: 47.6930, lon: 10.0396 },
   17: { name: 'Wangen im Allgäu', lat: 47.6858, lon: 9.8339 },
   18: { name: 'Säntis (Appenzellerland)', lat: 47.2494, lon: 9.3433 },
+  19: { name: 'Connemara (Irland)', lat: 53.4888, lon: -10.0197 }, // Clifden – außerhalb der Region → Flugzeug-Sprung
 }).map(([day, s]) => [day, { ...s, day: Number(day) }]));
 
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung

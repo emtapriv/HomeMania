@@ -1108,3 +1108,42 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d18cap { transform: translate(-26px, -22px) rotate(-40deg); }
 .spot.open .mover-d18sledsnow { transform: translate(40px, 20px) scaleY(.4); }
 .spot.open .mover-d18blanket { transform: translate(-30px, -60px) rotate(-14deg); }
+
+/* Tag 19 · Ausflug nach Irland */
+.d19-snow { animation: d16fall var(--t, 14s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+.d19-clouds { animation: d19drift 50s ease-in-out infinite alternate; }
+@keyframes d19drift { to { transform: translateX(70px); } }
+.d19-rainbow { animation: d19rainbow 8s ease-in-out infinite; }
+@keyframes d19rainbow { 0%, 100% { opacity: .22; } 50% { opacity: .45; } }
+.d19-bird { animation: d19fly 26s linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+@keyframes d19fly { from { transform: translateX(-900px); } to { transform: translateX(1100px); } }
+.d19-blink { animation: d19blink 3s ease-in-out infinite; }
+@keyframes d19blink { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+.d19-beam { animation: d19beam 3s ease-in-out infinite; }
+@keyframes d19beam { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+.d19-eyes { animation: d19eyes 5s steps(1) infinite; }
+@keyframes d19eyes { 0%, 92% { opacity: 1; } 94%, 98% { opacity: 0; } }
+.d19-flicker { animation: twinkle 3s ease-in-out infinite; }
+.d19-flow { animation: d19flow 1.8s linear infinite; }
+@keyframes d19flow { to { stroke-dashoffset: -36; } }
+.d19-hop { transform-box: fill-box; transform-origin: 50% 100%; animation: d19hop 4s ease-in-out infinite; }
+@keyframes d19hop { 0%, 70%, 100% { transform: translateY(0); } 75% { transform: translateY(-6px); } 80% { transform: translateY(0); } 85% { transform: translateY(-4px); } 90% { transform: translateY(0); } }
+.d19-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: d19sway 2.6s ease-in-out infinite alternate; }
+@keyframes d19sway { from { transform: rotate(-5deg); } to { transform: rotate(4deg); } }
+.spot.poke .d19-sway { animation: wobble .3s ease-in-out 3; }
+.d19-hic { transform-box: fill-box; animation: d19hic 2.2s ease-out infinite; }
+@keyframes d19hic { from { transform: translate(0, 0) scale(.5); opacity: .9; } to { transform: translate(14px, -40px) scale(1.4); opacity: 0; } }
+.d19-hictext { animation: d19hictext 3.4s ease-in-out infinite; }
+@keyframes d19hictext { 0%, 60%, 100% { opacity: 0; } 70%, 85% { opacity: 1; } }
+.d19-tail { transform-box: fill-box; transform-origin: 100% 0%; animation: d19tail 1.8s ease-in-out infinite alternate; }
+@keyframes d19tail { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
+.d19-ponyhead { transform-box: fill-box; transform-origin: 0% 100%; animation: d19graze 7s ease-in-out infinite; }
+@keyframes d19graze { 0%, 40%, 100% { transform: rotate(0); } 55%, 85% { transform: rotate(28deg); } }
+.spot.poke .d19-ponyhead { animation: wobble .3s ease-in-out 3; }
+.mover-d19curtain { transform-origin: 0% 0%; }
+.spot.open .mover-d19curtain { transform: scaleY(.25); }
+.spot.open .mover-d19sods { transform: translate(-34px, -14px) rotate(-22deg); }
+.spot.open .mover-d19blanket { transform: translate(-30px, -26px) rotate(-16deg); }
+.spot.open .mover-d19hay { transform: translate(30px, -22px) rotate(18deg); }
+.spot.open .mover-d19stone { transform: translate(-36px, 16px) rotate(-18deg); }
+.spot.open .mover-d19sheep { transform: translateX(-60px); }
