@@ -1147,3 +1147,34 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d19hay { transform: translate(30px, -22px) rotate(18deg); }
 .spot.open .mover-d19stone { transform: translate(-36px, 16px) rotate(-18deg); }
 .spot.open .mover-d19sheep { transform: translateX(-60px); }
+
+/* ── Tag 20 · Christkindlesmarkt in Ravensburg ── */
+.d20-snow { animation: d16fall var(--t, 14s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+.d20-flicker { animation: twinkle 3s ease-in-out infinite; }
+.d20-cloud { animation: d20drift 40s ease-in-out infinite alternate; }
+@keyframes d20drift { from { transform: translateX(-60px); } to { transform: translateX(80px); } }
+.d20-note { opacity: 0; animation: d20note 3.9s ease-out infinite; animation-delay: var(--d, 0s); }
+@keyframes d20note { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-26px, -60px); } }
+.d20-bob { animation: d20bob 3s ease-in-out infinite; }
+@keyframes d20bob { 0%, 100% { transform: translateY(-14px); } 50% { transform: translateY(10px); } }
+.d20-sway { transform-box: fill-box; transform-origin: 50% 0%; animation: d20sway 3.2s ease-in-out infinite alternate; }
+@keyframes d20sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.d20-puff { transform-box: fill-box; transform-origin: 50% 50%; animation: d20puff 2.4s ease-in-out infinite; }
+@keyframes d20puff { 0%, 100% { transform: scale(.6); } 50% { transform: scale(1.5); } }
+.d20-peek { animation: d20peek 5s ease-in-out infinite; }
+@keyframes d20peek { 0%, 55%, 100% { transform: translateY(12px); opacity: 0; } 65%, 90% { transform: translateY(0); opacity: 1; } }
+.d20-coo { transform-box: fill-box; transform-origin: 50% 100%; animation: d20coo 1.6s ease-in-out infinite; }
+@keyframes d20coo { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg) translateY(-2px); } }
+.spot.poke .d20-coo { animation: wobble .3s ease-in-out 3; }
+.mover-d20shutter { transform-origin: 0% 50%; }
+.spot.open .mover-d20shutter { transform: scaleX(.12); }
+.mover-d20ovendoor { transform-origin: 0% 50%; }
+.spot.open .mover-d20ovendoor { transform: scaleX(.15); }
+.mover-d20flap { transform-origin: 50% 0%; }
+.spot.open .mover-d20flap { transform: translateY(-14px) scaleY(.35); }
+.spot.open .mover-d20heart { transform: translate(-64px, -6px) rotate(-28deg); }
+.spot.open .mover-d20lid { transform: translate(38px, -34px) rotate(26deg); }
+.mover-d20drift { transform-origin: 50% 100%; }
+.spot.open .mover-d20drift { transform: translate(44px, 14px) scaleY(.45); }
+.mover-d20chestlid { transform-origin: 0% 100%; }
+.spot.open .mover-d20chestlid { transform: rotate(-62deg); }

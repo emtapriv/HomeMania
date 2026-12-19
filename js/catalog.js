@@ -181,6 +181,12 @@ export const GIFTS = [
   { id: 'trollsagen', icon: '📚', name: 'Vorlesebuch irischer Troll- und Feensagen fürs Klassenzimmer', tags: ['lesen', 'bildung'] },
   { id: 'ponystriegel', icon: '🐴', name: 'Pferdepflege-Set mit Striegel und Hufkratzer für den Reitstall', tags: ['natur', 'sport'] },
   { id: 'aranpulli', icon: '🧶', name: 'Handgestrickter Aran-Pullover mit Zopfmuster für eisige Wintertage', tags: ['basteln', 'schnee'] },
+  // Ergänzt für Türchen 20
+  { id: 'maronenpfanne', icon: '🌰', name: 'Maronen-Röstpfanne mit Lochboden und Spitztüten', tags: ['herzhaft', 'kochen'] },
+  { id: 'sternkarte', icon: '🔭', name: 'Drehbare Sternkarte mit Taschenfernrohr für Forscherreisen', tags: ['forschung', 'reisen'] },
+  { id: 'scherenschnitt', icon: '✂️', name: 'Scherenschnitt-Set für Sternfenster – reicht für die ganze Schulklasse', tags: ['basteln', 'bildung'] },
+  { id: 'punschset', icon: '🍊', name: 'Früchtetee-Punsch mit frischen Orangen und Zimtstangen', tags: ['frisch', 'kaffee'] },
+  { id: 'turmpuzzle', icon: '🧩', name: 'Altstadttürme-Puzzle mit 1000 Teilen für Spieleabende', tags: ['spiele', 'stadt'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));
