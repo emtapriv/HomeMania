@@ -1178,3 +1178,39 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d20drift { transform: translate(44px, 14px) scaleY(.45); }
 .mover-d20chestlid { transform-origin: 0% 100%; }
 .spot.open .mover-d20chestlid { transform: rotate(-62deg); }
+
+/* ── Tag 21 · Wintersonnwende im Strandbad Rorschach ── */
+.d21-snow { animation: d16fall var(--t, 14s) linear infinite; animation-delay: calc(var(--d, 0s) * -1); }
+.d21-aurora { animation: d21aurora 14s ease-in-out infinite alternate; }
+@keyframes d21aurora { from { transform: translateX(-40px); opacity: .6; } to { transform: translateX(50px); opacity: 1; } }
+.d21-shoot { opacity: 0; animation: d21shoot 9s ease-out infinite 3s; }
+@keyframes d21shoot { 0%, 88% { opacity: 0; transform: translate(0, 0); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(220px, 80px); } }
+.d21-ripple { animation: d21ripple 6s ease-in-out infinite alternate; }
+@keyframes d21ripple { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+.d21-shimmer { transform-box: fill-box; transform-origin: 50% 0%; animation: d21shimmer 2.2s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+@keyframes d21shimmer { from { transform: scaleX(.7) skewX(-6deg); } to { transform: scaleX(1.2) skewX(6deg); } }
+.d21-flag { transform-box: fill-box; transform-origin: 0% 50%; animation: d21flag 1.4s ease-in-out infinite alternate; }
+@keyframes d21flag { from { transform: skewY(-6deg) scaleX(.9); } to { transform: skewY(6deg) scaleX(1.05); } }
+.d21-wave { transform-box: fill-box; transform-origin: 0% 100%; animation: d21wave .8s ease-in-out infinite alternate; }
+@keyframes d21wave { from { transform: rotate(-30deg); } to { transform: rotate(25deg); } }
+.d21-swim { animation: d21swim 4s ease-in-out infinite alternate; }
+@keyframes d21swim { from { transform: translate(-16px, 0); } to { transform: translate(16px, -3px); } }
+.spot.poke .d21-swim { animation: wobble .3s ease-in-out 3; }
+.d21-bubble { transform-box: fill-box; transform-origin: 50% 100%; animation: d21bubble 1.3s ease-in-out infinite; }
+.d21-bubble.b2 { animation-delay: .6s; }
+@keyframes d21bubble { 0%, 100% { transform: scale(.3); opacity: 0; } 50% { transform: scale(1.2); opacity: 1; } }
+.mover-d21door { transform-origin: 0% 50%; }
+.spot.open .mover-d21door { transform: scaleX(.15); }
+.mover-d21fell { transform-origin: 0% 100%; }
+.spot.open .mover-d21fell { transform: translate(-30px, -50px) rotate(-14deg); }
+.mover-d21ring { transform-origin: 50% 0%; }
+.spot.open .mover-d21ring { transform: translateX(-46px) rotate(-20deg); }
+.spot.open .mover-d21cups { transform: translateY(-8px); }
+.spot.open .mover-d21lid { transform: translate(40px, -30px) rotate(24deg); }
+.mover-d21board { transform-origin: 0% 50%; }
+.spot.open .mover-d21board { animation: d21boing .5s ease-in-out 3; }
+@keyframes d21boing { 25% { transform: rotate(-5deg); } 75% { transform: rotate(4deg); } }
+.mover-d21flap { transform-origin: 50% 0%; }
+.spot.open .mover-d21flap { transform: translateY(-14px) scaleY(-.6); }
+.d21-buoy { transform-box: fill-box; transform-origin: 50% 100%; animation: d21buoy 3s ease-in-out infinite alternate; }
+@keyframes d21buoy { from { transform: rotate(-8deg) translateY(2px); } to { transform: rotate(8deg) translateY(-3px); } }

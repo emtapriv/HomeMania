@@ -187,6 +187,13 @@ export const GIFTS = [
   { id: 'scherenschnitt', icon: '✂️', name: 'Scherenschnitt-Set für Sternfenster – reicht für die ganze Schulklasse', tags: ['basteln', 'bildung'] },
   { id: 'punschset', icon: '🍊', name: 'Früchtetee-Punsch mit frischen Orangen und Zimtstangen', tags: ['frisch', 'kaffee'] },
   { id: 'turmpuzzle', icon: '🧩', name: 'Altstadttürme-Puzzle mit 1000 Teilen für Spieleabende', tags: ['spiele', 'stadt'] },
+  // Ergänzt für Türchen 21
+  { id: 'ofenkaese', icon: '🧀', name: 'Ofenkäse im Holzschächtelchen mit Teelicht-Rechaud für gemütliche Sofaabende', tags: ['kaese', 'sofa'] },
+  { id: 'oelzeug', icon: '🧥', name: 'Gelbes Friesen-Ölzeug mit Südwester für Sturmspaziergänge am Meer und die Arbeit draußen auf dem Hof', tags: ['meer', 'natur'] },
+  { id: 'actioncam', icon: '📹', name: 'Wasserdichte Action-Kamera für Sportfotos beim Eisbaden', tags: ['foto', 'sport'] },
+  { id: 'kokoscurry', icon: '🍛', name: 'Feuriges Kokos-Curry-Kit aus der Strandbad-Kiosk-Küche', tags: ['scharf', 'gastro'] },
+  { id: 'nachtkrimi', icon: '🕵️', name: 'Krimi-Rätselspiel „Die längste Nacht“ mit Detektiv-Notizbuch', tags: ['spiele', 'lesen'] },
+  { id: 'gipfelkarte', icon: '🏔️', name: 'Alpen-Gipfelkarte zum Freirubbeln aller bereisten Berge', tags: ['berge', 'reisen'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));
