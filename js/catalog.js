@@ -194,6 +194,13 @@ export const GIFTS = [
   { id: 'kokoscurry', icon: '🍛', name: 'Feuriges Kokos-Curry-Kit aus der Strandbad-Kiosk-Küche', tags: ['scharf', 'gastro'] },
   { id: 'nachtkrimi', icon: '🕵️', name: 'Krimi-Rätselspiel „Die längste Nacht“ mit Detektiv-Notizbuch', tags: ['spiele', 'lesen'] },
   { id: 'gipfelkarte', icon: '🏔️', name: 'Alpen-Gipfelkarte zum Freirubbeln aller bereisten Berge', tags: ['berge', 'reisen'] },
+  // Ergänzt für Türchen 22
+  { id: 'nachtzugroman', icon: '📖', name: 'Dicker Nachtzug-Reiseroman für lange Fahrten quer durch Europa', tags: ['lesen', 'reisen'] },
+  { id: 'stempelkarussell', icon: '🗂️', name: 'Nostalgisches Büro-Stempelkarussell mit kleiner Ladenkasse', tags: ['buero', 'handel'] },
+  { id: 'speisewagengulasch', icon: '🍲', name: 'Deftiges Speisewagen-Gulasch nach Rezept des Bordküchenchefs', tags: ['herzhaft', 'gastro'] },
+  { id: 'modellbahn', icon: '🚂', name: 'Modelleisenbahn-Bausatz mit programmierbarer Steuerung', tags: ['it', 'basteln'] },
+  { id: 'zugfilme', icon: '🎬', name: 'Filmklassiker-Box „Mord im Orient-Express“ mit Kuscheldecke fürs Sofa', tags: ['film', 'sofa'] },
+  { id: 'christrosen', icon: '🌼', name: 'Christrosen im Topf, die mitten im Schnee im Garten blühen', tags: ['garten', 'schnee'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));

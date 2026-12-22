@@ -1214,3 +1214,30 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .spot.open .mover-d21flap { transform: translateY(-14px) scaleY(-.6); }
 .d21-buoy { transform-box: fill-box; transform-origin: 50% 100%; animation: d21buoy 3s ease-in-out infinite alternate; }
 @keyframes d21buoy { from { transform: rotate(-8deg) translateY(2px); } to { transform: rotate(8deg) translateY(-3px); } }
+
+/* ── Tag 22 · Der verspätete Nordpol-Express ── */
+.d22-sleigh { animation: d22sleigh 38s linear infinite; }
+@keyframes d22sleigh { from { transform: translate(-60px, 190px); } to { transform: translate(1800px, 40px); } }
+.d22-zzz { animation: d22zzz 2.8s ease-in-out infinite; }
+@keyframes d22zzz { 0%, 100% { transform: translateY(3px); opacity: .35; } 50% { transform: translateY(-6px); opacity: 1; } }
+.d22-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: d22breathe 2.8s ease-in-out infinite alternate; }
+@keyframes d22breathe { from { transform: scaleY(.98); } to { transform: scaleY(1.03); } }
+.d22-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: d22tail 1.8s ease-in-out infinite alternate; }
+@keyframes d22tail { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
+.d22-shovel { transform-box: fill-box; transform-origin: 100% 20%; animation: d22shovel 1.2s ease-in-out infinite alternate; }
+@keyframes d22shovel { from { transform: rotate(-10deg); } to { transform: rotate(22deg); } }
+.d22-tick { transform-box: fill-box; transform-origin: 50% 50%; animation: d22tick 6s steps(12) infinite reverse; }
+@keyframes d22tick { to { transform: rotate(360deg); } }
+.mover-d22curtain { transform-origin: 0% 0%; }
+.spot.open .mover-d22curtain { transform: scaleX(.18); }
+.spot.open .mover-d22coal { transform: translateX(-34px) rotate(-8deg); }
+.mover-d22clock { transform-origin: 0% 50%; }
+.spot.open .mover-d22clock { transform: scaleX(.12); }
+.mover-d22blind { transform-origin: 50% 0%; }
+.spot.open .mover-d22blind { transform: scaleY(.1); }
+.mover-d22lid { transform-origin: 0% 100%; }
+.spot.open .mover-d22lid { transform: rotate(-62deg); }
+.mover-d22cap { transform-origin: 0% 100%; }
+.spot.open .mover-d22cap { transform: translate(-26px, -22px) rotate(-34deg); }
+.mover-d22pile { transform-origin: 50% 100%; }
+.spot.open .mover-d22pile { transform: translateX(30px) scale(1.05, .4); }
