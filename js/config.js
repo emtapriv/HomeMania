@@ -88,6 +88,7 @@ export const STATIONS = Object.fromEntries(Object.entries({
   20: { name: 'Ravensburg', lat: 47.7816, lon: 9.6114 },
   21: { name: 'Strandbad Rorschach', lat: 47.4783, lon: 9.4919, offset: [0, 90] },
   22: { name: 'Bahnhof Immenstadt', lat: 47.5594, lon: 10.2186 },
+  23: { name: 'Pfronten', lat: 47.5826, lon: 10.5537 },
 }).map(([day, s]) => [day, { ...s, day: Number(day) }]));
 
 // Neue Funktionen werden zuerst in der Demo (?demo) gezeigt und erst nach dem „Go“ der Spielleitung
