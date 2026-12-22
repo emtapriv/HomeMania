@@ -201,13 +201,20 @@ export const GIFTS = [
   { id: 'modellbahn', icon: '🚂', name: 'Modelleisenbahn-Bausatz mit programmierbarer Steuerung', tags: ['it', 'basteln'] },
   { id: 'zugfilme', icon: '🎬', name: 'Filmklassiker-Box „Mord im Orient-Express“ mit Kuscheldecke fürs Sofa', tags: ['film', 'sofa'] },
   { id: 'christrosen', icon: '🌼', name: 'Christrosen im Topf, die mitten im Schnee im Garten blühen', tags: ['garten', 'schnee'] },
-  // Ergänzt für Türchen 23
+  // Ergänzt am 22. Dezember (Wichtel-Postamt)
   { id: 'tischkicker', icon: '⚽', name: 'Tischkicker im Koffer für sportliche Spieleabende', tags: ['spiele', 'sport'] },
   { id: 'kurbelspieluhr', icon: '🎼', name: 'Kurbel-Spieluhr für eigene Melodien, zum Selbstbemalen', tags: ['musik', 'kreativ'] },
   { id: 'mangochili', icon: '🥭', name: 'Fruchtige Mangostreifen mit scharfem Chili und Limette', tags: ['frisch', 'scharf'] },
   { id: 'kaesereifer', icon: '🧀', name: 'Käse-Labor für zu Hause mit Thermometer und Reifeglocke', tags: ['kaese', 'forschung'] },
   { id: 'stadtkaffee', icon: '☕', name: 'Kaffee-Probierpaket aus fünf Großstadt-Röstereien', tags: ['kaffee', 'stadt'] },
   { id: 'fichtenbad', icon: '🛁', name: 'Waldduft-Fichtennadelbad gegen müde Beine nach der Pflegeschicht', tags: ['gesundheit', 'wald'] },
+  // Ergänzt für Türchen 23 (Prag)
+  { id: 'striezelwalze', icon: '🍩', name: 'Baumstriezel-Backwalze mit Zimtzucker für süße Backabende', tags: ['schoko', 'kochen'] },
+  { id: 'uhrbausatz', icon: '🕰️', name: 'Holzbausatz der astronomischen Uhr für Tüftler mit Werkbank und Forschergeist', tags: ['handwerk', 'forschung'] },
+  { id: 'marionette', icon: '🎭', name: 'Handbemalte Prager Marionette für das Schultheater', tags: ['kreativ', 'bildung'] },
+  { id: 'metroled', icon: '🚇', name: 'Programmierbarer LED-Netzplan der Großstadt-U-Bahn', tags: ['it', 'stadt'] },
+  { id: 'pragerschinken', icon: '🍖', name: 'Deftiger Prager Schinken mit höllisch scharfem Meerrettich', tags: ['herzhaft', 'scharf'] },
+  { id: 'moldauspieldose', icon: '🎶', name: 'Reise-Spieldose mit Smetanas „Moldau“', tags: ['musik', 'reisen'] },
 ];
 
 export const GIFT_BY_ID = Object.fromEntries(GIFTS.map(g => [g.id, g]));

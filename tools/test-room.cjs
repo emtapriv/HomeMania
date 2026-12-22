@@ -85,6 +85,7 @@ const port = 8200 + Math.floor(Math.random() * 500);
     else {
       for (const s of [...gifts, ...msgs]) {
         const sel = `.spot[data-spot="${s.id}"]`;
+        await page.$eval('.scene-svg', (e, id) => e.dispatchEvent(new CustomEvent('zeige-spot', { detail: id })), s.id); // Räume mit mehreren Szenen
         await page.$eval(sel, e => e.scrollIntoView({ block: 'center', inline: 'center' }));
         await page.waitForTimeout(150);
         const hit = await page.$eval(sel, e => {

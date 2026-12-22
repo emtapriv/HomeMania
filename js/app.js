@@ -361,6 +361,7 @@ function renderRoom() {
     const g = e.target.closest('.spot');
     if (g) onSpot(g);
   });
+  room.mount?.($('.scene-box'), { toast }); // Räume mit mehreren Szenen oder kleinen Spielen (z. B. Türchen 23)
   const seenKey = `prolog-${app.me}-${app.roomDay}`;
   let seen = false;
   try { seen = !!localStorage.getItem(seenKey); localStorage.setItem(seenKey, '1'); } catch { /* egal */ }
@@ -532,7 +533,9 @@ function showHint() {
   const room = ROOMS[app.roomDay];
   const open = room.spots.filter(s => s.kind !== 'decoy' && !$(`.spot[data-spot="${s.id}"]`)?.classList.contains('taken'));
   if (!open.length) return toast('Du hast in diesem Raum schon alles entdeckt! 🌟');
-  const s = open[Math.floor(Math.random() * open.length)];
+  const near = open.filter(s => $(`.spot[data-spot="${s.id}"]`)?.getClientRects().length); // nur Verstecke der sichtbaren Szene
+  if (!near.length) return toast(room.farHint || 'Hier hast du schon alles entdeckt! 🌟');
+  const s = near[Math.floor(Math.random() * near.length)];
   const el = $(`.spot[data-spot="${s.id}"]`);
   el.classList.add('hint');
   const box = el.getBoundingClientRect(), wrap = $('.scene-wrap');
