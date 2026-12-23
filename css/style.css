@@ -1347,3 +1347,38 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .pm-card { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; background: #0b1530d8; }
 .pm-card p { margin: 0; max-width: 420px; }
 .pm-red { color: #ff7a7a; }
+
+/* ── Tag 24 · Heiligabend in der großen Wichtelstube ── */
+.d24-peek { animation: d24peek 4s ease-in-out infinite; }
+@keyframes d24peek { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(9px); } }
+.d24-sleigh { animation: d24sleigh 16s linear infinite; }
+@keyframes d24sleigh { from { transform: translate(450px, 330px); } to { transform: translate(1020px, 110px); } }
+.d24-sock, .d24-flagge { transform-box: fill-box; transform-origin: 50% 0%; animation: d24sock 2.6s ease-in-out infinite alternate; }
+@keyframes d24sock { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.d24-sway { animation: d24sway 1.6s ease-in-out infinite alternate; }
+@keyframes d24sway { from { transform: translate(-3px, 0); } to { transform: translate(3px, -5px); } }
+.d24-snore { transform-box: fill-box; transform-origin: 50% 100%; animation: d24snore 3s ease-in-out infinite alternate; }
+@keyframes d24snore { from { transform: scaleY(.98); } to { transform: scaleY(1.03); } }
+.d24-kranz { cursor: pointer; }
+.d24-kranz:hover { filter: brightness(1.15); }
+.d24-licht { opacity: 0; transition: opacity .5s; }
+.d24-licht.an { opacity: 1; }
+.d24-aura { opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+.d24-svg .d24-baum { filter: brightness(.72); transition: filter 1.5s; }
+.d24-svg .d24-burst, .d24-svg .d24-strahlen, .d24-svg .d24-konfetti { display: none; }
+.d24-svg.glanz .d24-baum { filter: brightness(1.18); }
+.d24-svg.glanz .d24-aura { opacity: 1; }
+.d24-svg.glanz .d24-burst, .d24-svg.glanz .d24-strahlen, .d24-svg.glanz .d24-konfetti { display: inline; }
+.d24-svg.glanz .d24-sway { animation: d24jump .5s ease-in-out infinite alternate; }
+@keyframes d24jump { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+.d24-burst { transform-box: fill-box; transform-origin: 50% 50%; animation: d24burst 2.4s ease-out infinite; animation-delay: var(--d, 0s); }
+@keyframes d24burst { 0% { opacity: 0; transform: scale(.1); } 25% { opacity: 1; } 70%, 100% { opacity: 0; transform: scale(1.35); } }
+.d24-strahlen { transform-box: fill-box; transform-origin: 50% 50%; animation: d24rays 14s linear infinite; opacity: .55; }
+@keyframes d24rays { to { transform: rotate(360deg); } }
+.d24-m-door { transform-origin: 0% 50%; } .spot.open .d24-m-door { transform: scaleX(.14); }
+.d24-m-swing { transform-origin: 50% 0%; } .spot.open .d24-m-swing { transform: rotate(26deg); }
+.d24-m-tilt { transform-origin: 0% 0%; } .spot.open .d24-m-tilt { transform: scaleX(.16) rotate(4deg); }
+.d24-m-lid { transform-origin: 0% 100%; } .spot.open .d24-m-lid { transform: rotate(-38deg); }
+.d24-m-up { transform-origin: 0% 100%; } .spot.open .d24-m-up { transform: translate(-30px, -34px) rotate(-30deg); }
+.d24-m-squash { transform-origin: 50% 100%; } .spot.open .d24-m-squash { transform: scale(1.06, .84); }
+@media (prefers-reduced-motion: reduce) { .d24-burst, .d24-strahlen, .d24-svg.glanz .d24-sway { animation: none; } }
