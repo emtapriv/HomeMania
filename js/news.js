@@ -98,6 +98,18 @@ const lineupSvg = `
   <g transform="translate(560 220) rotate(-25)"><circle r="30" fill="#bfe3ff55" stroke="#c7962a" stroke-width="8" /><rect x="26" y="-6" width="56" height="14" rx="6" fill="#6b4a2a" /></g>
 </svg>`;
 
+const sprintSvg = `
+<svg viewBox="0 0 640 260" class="news-art" role="img" aria-label="Ein roter Schlitten saust durch den Schnee auf das Ziel zu">
+  <defs><linearGradient id="nwDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18215c" /><stop offset="1" stop-color="#e59a8e" /></linearGradient></defs>
+  <rect width="640" height="260" rx="18" fill="url(#nwDusk)" />
+  <g fill="#fff"><circle cx="60" cy="40" r="2" /><circle cx="180" cy="70" r="2" /><circle cx="330" cy="30" r="2" /><circle cx="590" cy="60" r="2" /></g>
+  <path d="M0 200 Q 160 150 320 190 T 640 170 V 242 Q 640 260 622 260 H 18 Q 0 260 0 242Z" fill="#f4f8ff" />
+  ${[40, 110, 380].map((x, i) => `<path d="M${x} ${186 - i * 4} l24 -62 l24 62z M${x + 5} ${150 - i * 4} l19 -46 l19 46z" fill="#1c6644" />`).join('')}
+  <g><rect x="470" y="70" width="10" height="130" fill="#c8102e" /><rect x="600" y="70" width="10" height="120" fill="#c8102e" /><rect x="462" y="58" width="156" height="36" rx="6" fill="#c8102e" /><text x="540" y="84" text-anchor="middle" font-size="24" font-weight="900" fill="#fff" font-family="Nunito, sans-serif">ZIEL</text></g>
+  <g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M90 206 h70 M70 222 h84 M110 190 h44" /></g>
+  <g transform="translate(240 200)"><path d="M-62 18 H 60 q 22 0 20 -22" fill="none" stroke="#6b4a2a" stroke-width="7" stroke-linecap="round" /><path d="M-56 -20 H 54 L 44 8 H -48Z" fill="#d3182c" /><path d="M-22 -20 L -12 -62 H 14 L 24 -20Z" fill="#1f8a4c" /><circle cx="1" cy="-68" r="14" fill="#f3bd98" /><path d="M-16 -74 L -26 -122 L 18 -74Z" fill="#e01b2e" /><rect x="-18" y="-80" width="38" height="9" rx="4" fill="#fff" /><circle cx="-26" cy="-122" r="6" fill="#fff" /></g>
+</svg>`;
+
 export const NEWS = [
   {
     id: 'rentier',
@@ -123,5 +135,18 @@ export const NEWS = [
       <p><b>So geht's:</b> Hast du in einem Türchen <b>alle Geschenke und den Brief</b> gefunden, treten <b>drei Verdächtige</b> auf. Sie posieren unschuldig und lassen eine kleine Bemerkung über ihre Einrichtungs-Vorlieben fallen. Einer von ihnen hat das Türchen gebaut.</p>
       <p>Tippe auf den Schuldigen – <b>ein Versuch pro Türchen</b>. Richtig geraten gibt <b>+5 Weihnachtsgeister-Punkte 👻</b>. Die Auflösung bleibt bis Weihnachten unter Verschluss. Und Türchen, die die Zauber-Zimmerei selbst gebaut hat, sind natürlich unverdächtig.</p>
       <p class="muted">PS: Dein eigenes Türchen musst du nicht erraten. Wir gehen davon aus, dass du weißt, was du getan hast.</p>`,
+  },
+  {
+    id: 'schlusssprint',
+    feature: 'finale', // erscheint erst, wenn der Schlusssprint offen ist (GAME.finaleFrom)
+    fromDay: 24,
+    button: 'Ab auf die Piste! 🛷',
+    goTo: 'dash',
+    title: '🏁 Schlusssprint am Nordpol!',
+    html: `
+      ${sprintSvg}
+      <p>Auf den letzten Metern sind dem Weihnachtsmann Geschenke vom Schlitten gefallen. Schnapp dir das Kart und sammle sie bei <b>Wichtel-Dash</b> ein!</p>
+      <p>Je nach Punktzahl landen <b>bis zu drei Extra-Geschenke</b> in deinem Sack, jedes mit einer <b>Extra-Briefmarke</b> zum Verschicken.</p>
+      <p>Danach geht es in den <b>Zielraum</b>: Dort werden die Sieger geehrt, und du kannst raten, <b>welcher Mensch hinter welchem Wichtel steckt</b>.</p>`,
   },
 ];

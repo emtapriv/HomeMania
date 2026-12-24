@@ -1,0 +1,1099 @@
+// Wichtel-Dash: North Pole Arcade – das 3D-Rennen für den Schlusssprint.
+//
+// Eigenständiges Modul mit eingebettetem CSS. Alle Modelle entstehen aus Three.js-Geometrien, alle Töne aus der
+// Web Audio API. Nur Three.js selbst kommt von einem CDN (mit Ausweich-Adresse).
+//
+//   openDash({ best, milestones, onResult, onClose, onGoal })
+//     milestones  [{ score, done }]  Punktestufen, für die es ein Extra-Geschenk gibt
+//     onResult    async score => [{ icon, name }]  meldet das Ergebnis und liefert neu gewonnene Geschenke
+//
+// Der Schlitten fährt in Streckenkoordinaten: s = Meter entlang der Strecke (läuft über Runden weiter),
+// d = seitlicher Abstand von der Mitte (rechts positiv), a = Blickwinkel gegenüber der Strecke.
+
+const THREE_URLS = [
+  'https://unpkg.com/three@0.160.0/build/three.module.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js',
+];
+
+const HALF = 7.5;            // halbe Fahrbahnbreite in Metern
+const WALL = HALF + 2.6;     // Schneewall
+const V_MAX = 30, V_BOOST = 44, V_SNOW = 13;
+const START_TIME = 60, GIFT_TIME = 2, LIVES = 3;
+const BOOST_TIME = 1.5, BOOST_REFILL = 7, SAFE_TIME = 2.2;
+const VIEW = 170;            // so weit voraus wird die Strecke bestückt
+const STEP = 1 / 60;
+
+let threePromise = null;
+function loadThree() {
+  threePromise ||= (async () => {
+    let last;
+    for (const url of THREE_URLS) {
+      try { return await import(url); } catch (e) { last = e; }
+    }
+    throw last;
+  })().catch(e => { threePromise = null; throw e; });
+  return threePromise;
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => Math.round(n).toLocaleString('de-DE');
+
+// Reproduzierbarer Zufall, damit das Dorf bei jedem Rennen gleich aussieht
+function seeded(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ───────────────────────── Strecke ─────────────────────────
+function buildTrack(T) {
+  const pts = [];
+  for (let i = 0; i < 40; i++) {
+    const w = (i / 40) * Math.PI * 2;
+    const r = 135 * (1 + 0.2 * Math.sin(3 * w + 0.6) + 0.075 * Math.sin(5 * w + 2));
+    pts.push(new T.Vector3(Math.cos(w) * r * 1.15, 0, Math.sin(w) * r));
+  }
+  const curve = new T.CatmullRomCurve3(pts, true, 'centripetal');
+  curve.arcLengthDivisions = 2000;
+  const length = curve.getLength();
+  const n = Math.round(length / 2);
+  const step = length / n;
+  const X = [], Z = [], H = [], K = [];
+  for (let i = 0; i < n; i++) {
+    const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n);
+    X.push(p.x); Z.push(p.z); H.push(Math.atan2(t.x, t.z));
+  }
+  const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  for (let i = 0; i < n; i++) K.push(-turn(H[(i + n - 1) % n], H[(i + 1) % n]) / (2 * step)); // rechts positiv
+  const at = (s, d = 0) => {
+    const f = (((s % length) + length) % length) / step;
+    const i = Math.floor(f) % n, j = (i + 1) % n, t = f - Math.floor(f);
+    const h = H[i] + turn(H[i], H[j]) * t;
+    // Fahrtrichtung (sin h, cos h), rechts davon (-cos h, sin h)
+    return { x: lerp(X[i], X[j], t) - Math.cos(h) * d, z: lerp(Z[i], Z[j], t) + Math.sin(h) * d, h, k: lerp(K[i], K[j], t) };
+  };
+  const distance = (x, z) => {
+    let m = Infinity;
+    for (let i = 0; i < n; i += 2) m = Math.min(m, (X[i] - x) ** 2 + (Z[i] - z) ** 2);
+    return Math.sqrt(m);
+  };
+  return { length, n, step, at, distance };
+}
+
+// ───────────────────────── Modelle ─────────────────────────
+// Fügt eingefärbte Teile zu einer Geometrie zusammen (ein Zeichenaufruf pro Modell).
+function modelKit(T) {
+  const mat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const glow = new T.MeshBasicMaterial({ vertexColors: true });
+  const part = (g, c, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) => ({ g, c, p, r, s });
+  function merge(parts) {
+    const pos = [], nor = [], col = [];
+    const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), c = new T.Color();
+    for (const it of parts) {
+      const g = it.g.index ? it.g.toNonIndexed() : it.g.clone();
+      m.compose(new T.Vector3(...it.p), q.setFromEuler(e.set(...it.r)), new T.Vector3(...it.s));
+      g.applyMatrix4(m);
+      c.set(it.c);
+      const P = g.attributes.position.array, N = g.attributes.normal.array;
+      for (let i = 0; i < P.length; i++) { pos.push(P[i]); nor.push(N[i]); }
+      for (let i = 0; i < P.length / 3; i++) col.push(c.r, c.g, c.b);
+      g.dispose();
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    out.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    return out;
+  }
+  const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+  const cyl = (a, b, h, n = 8) => new T.CylinderGeometry(a, b, h, n);
+  const cone = (r, h, n = 8) => new T.ConeGeometry(r, h, n);
+  const ball = (r, w = 8, h = 6) => new T.SphereGeometry(r, w, h);
+  return { mat, glow, part, merge, box, cyl, cone, ball };
+}
+
+function buildModels(T, kit) {
+  const { part, merge, box, cyl, cone, ball } = kit;
+  const G = {};
+
+  // Schlitten-Kart (Blickrichtung +z)
+  const wood = '#8a5a2b', red = '#d3182c', dark = '#9c0f20', gold = '#f2b632';
+  G.sled = merge([
+    part(box(1.5, .22, 2.5), red, [0, .55, 0]),
+    part(box(1.56, .5, .16), dark, [0, .85, -1.2], [-.2, 0, 0]),
+    part(box(.14, .42, 2.3), red, [-.72, .8, -.05]), part(box(.14, .42, 2.3), red, [.72, .8, -.05]),
+    part(box(.17, .07, 2.34), gold, [-.72, 1.03, -.05]), part(box(.17, .07, 2.34), gold, [.72, 1.03, -.05]),
+    part(box(1.3, .5, .3), red, [0, .82, 1.15], [.35, 0, 0]), part(ball(.13), '#fff3b0', [-.42, .92, 1.36]), part(ball(.13), '#fff3b0', [.42, .92, 1.36]),
+    ...[-.6, .6].flatMap(x => [
+      part(box(.13, .12, 2.9), wood, [x, .1, 0]), part(box(.13, .12, .6), wood, [x, .29, 1.63], [-.8, 0, 0]),
+      part(box(.1, .4, .1), wood, [x, .3, .75]), part(box(.1, .4, .1), wood, [x, .3, -.75]),
+    ]),
+  ]);
+  // Wichtel: roter Spitzhut, grüner Mantel, braune Stiefel
+  G.gnome = merge([
+    part(box(.26, .26, .55), '#5c3317', [-.24, .82, .55]), part(box(.26, .26, .55), '#5c3317', [.24, .82, .55]),
+    part(cyl(.3, .56, .95, 9), '#1f8a4c', [0, 1.2, 0]), part(cyl(.51, .53, .12, 9), '#3b2412', [0, 1.05, 0]), part(box(.18, .16, .06), gold, [0, 1.05, .52]),
+    part(cyl(.11, .13, .62, 6), '#1f8a4c', [-.44, 1.34, .26], [1.05, 0, .25]), part(cyl(.11, .13, .62, 6), '#1f8a4c', [.44, 1.34, .26], [1.05, 0, -.25]),
+    part(ball(.13), '#7a1420', [-.36, 1.17, .56]), part(ball(.13), '#7a1420', [.36, 1.17, .56]),
+    part(ball(.34), '#f3bd98', [0, 1.88, .02]), part(ball(.1), '#ef8f76', [0, 1.85, .36]),
+    part(cone(.3, .62, 7), '#ffffff', [0, 1.55, .2], [Math.PI - .25, 0, 0]),
+    part(ball(.045), '#1b1b1b', [-.13, 1.95, .31]), part(ball(.045), '#1b1b1b', [.13, 1.95, .31]),
+    part(cyl(.4, .4, .13, 10), '#fff7ee', [0, 2.09, 0]), part(cone(.37, 1.05, 9), '#e01b2e', [0, 2.62, -.06], [-.13, 0, 0]), part(ball(.13), '#ffffff', [0, 3.14, -.13]),
+  ]);
+
+  // Rentier (Blickrichtung +z), Beine einzeln für den Galopp
+  const fur = '#8b5a33', horn = '#e3c793';
+  const antler = x => [
+    part(cyl(.05, .07, .8, 5), horn, [x * .3, 2.85, 1.05], [-.35, 0, -x * .45]),
+    part(cyl(.04, .05, .45, 5), horn, [x * .5, 3.02, 1.15], [.7, 0, -x * .3]), part(cyl(.04, .05, .42, 5), horn, [x * .62, 3.12, .85], [-.4, 0, -x * 1.1]),
+  ];
+  G.deer = merge([
+    part(box(.95, .9, 1.9), fur, [0, 1.45, 0]), part(box(.7, .16, 1.6), '#cfa77a', [0, .97, 0]), part(box(1, .3, .3), red, [0, 1.8, .55]), part(box(1.02, .12, .34), gold, [0, 1.66, .55]),
+    part(box(.45, .95, .5), fur, [0, 2.05, 1.05], [.45, 0, 0]), part(box(.52, .5, .85), '#9b683d', [0, 2.45, 1.45]),
+    part(cone(.13, .35, 5), fur, [-.36, 2.72, 1.2], [0, 0, 1]), part(cone(.13, .35, 5), fur, [.36, 2.72, 1.2], [0, 0, -1]),
+    part(ball(.07), '#111111', [-.27, 2.56, 1.62]), part(ball(.07), '#111111', [.27, 2.56, 1.62]), part(ball(.18), '#ffffff', [0, 1.7, -1]),
+    ...antler(-1), ...antler(1),
+  ]);
+  G.nose = merge([part(ball(.19), '#ff2b2b', [0, 2.42, 1.93])]);
+  G.leg = merge([part(box(.2, .85, .22), '#6e4526', [0, -.42, 0]), part(box(.23, .2, .27), '#2a1a10', [0, -.93, .02])]);
+
+  G.snowball = new T.IcosahedronGeometry(1.7, 1);
+  {
+    const p = G.snowball.attributes.position, c = [];
+    const rnd = seeded(5);
+    for (let i = 0; i < p.count; i += 3) { const v = .74 + rnd() * .26; for (let j = 0; j < 3; j++) c.push(v * .93, v * .97, 1); }
+    G.snowball.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+  }
+
+  // Zuckerstangen-Barriere, 5 m breit
+  const stripes = [];
+  for (let i = 0; i < 10; i++) stripes.push(part(cyl(.26, .26, .5, 8), i % 2 ? '#ffffff' : '#e01b2e', [-2.25 + i * .5, 1.25, 0], [0, 0, Math.PI / 2]));
+  for (const x of [-2.2, 2.2]) {
+    for (let i = 0; i < 5; i++) stripes.push(part(cyl(.2, .2, .42, 8), i % 2 ? '#e01b2e' : '#ffffff', [x, .2 + i * .42, 0]));
+    stripes.push(part(ball(.3), gold, [x, 2.3, 0]), part(box(.9, .22, 1), '#e8f1ff', [x, .1, 0]));
+  }
+  G.barrier = merge(stripes);
+
+  const present = (a, b) => merge([
+    part(box(1.25, 1.05, 1.25), a), part(box(1.33, .24, 1.33), a, [0, .5, 0]),
+    part(box(.26, 1.32, 1.36), b, [0, .02, 0]), part(box(1.36, 1.32, .26), b, [0, .02, 0]),
+    part(ball(.24), b, [-.22, .78, 0], [0, 0, .5], [1.3, .75, .7]), part(ball(.24), b, [.22, .78, 0], [0, 0, -.5], [1.3, .75, .7]),
+  ]);
+  G.presents = [present('#e01b2e', '#ffe27a'), present('#2f7fe0', '#ffffff'), present('#22a35a', '#ff5c6c'), present('#a743d8', '#7ff0e0'), present('#ff8a1f', '#fff3c4')];
+
+  const shape = new T.Shape();
+  for (let i = 0; i < 10; i++) {
+    const w = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? .48 : 1.08;
+    shape[i ? 'lineTo' : 'moveTo'](Math.cos(w) * r, Math.sin(w) * r);
+  }
+  const star = new T.ExtrudeGeometry(shape, { depth: .34, bevelEnabled: false });
+  star.translate(0, 0, -.17);
+  G.star = star;
+
+  // Tanne mit Schnee
+  G.tree = merge([
+    part(cyl(.35, .45, 1.4, 6), '#5b3a20', [0, .7, 0]),
+    ...[[2.3, 2.8, 2.4], [1.8, 2.5, 4], [1.25, 2.2, 5.5]].flatMap(([r, h, y], i) => [
+      part(cone(r, h, 7), ['#17553a', '#1c6644', '#23774f'][i], [0, y, 0], [0, i, 0]),
+      part(cone(r * .62, h * .6, 7), '#eef5ff', [0, y + h * .235, 0], [0, i, 0]),
+    ]),
+  ]);
+  // Lebkuchenhäuser (Vorderseite +z)
+  const house = (wall, candyA, candyB) => ({
+    solid: merge([
+      part(box(6, 4, 5), wall, [0, 2, 0]), part(cone(3.62, 2.4, 4), wall, [0, 5.1, 0], [0, Math.PI / 4, 0], [1.1, 1, .95]),
+      part(box(4.5, .4, 6), '#f7fbff', [-1.75, 5.05, 0], [0, 0, .75]), part(box(4.5, .4, 6), '#f7fbff', [1.75, 5.05, 0], [0, 0, -.75]),
+      part(box(1, 2, 1), '#7d4526', [1.7, 6.3, -1]), part(box(1.2, .3, 1.2), '#ffffff', [1.7, 7.4, -1]),
+      part(box(1.4, 2.3, .16), '#6a3517', [0, 1.15, 2.52]), part(ball(.1), gold, [.45, 1.15, 2.64]),
+      ...[-3, 3].flatMap(x => [0, 1, 2, 3, 4, 5].map(i => part(cyl(.24, .24, .66, 7), i % 2 ? '#ffffff' : '#e01b2e', [x, .33 + i * .66, 2.5]))),
+      ...[-2.4, -1.2, 0, 1.2, 2.4].map((x, i) => part(ball(.24), i % 2 ? candyA : candyB, [x, 3.75, 2.55])),
+      part(box(7, .3, 6.2), '#eef5ff', [0, .1, 0]),
+    ]),
+    light: merge([part(box(1.1, 1.1, .12), '#ffd36b', [-1.8, 2.05, 2.52]), part(box(1.1, 1.1, .12), '#ffd36b', [1.8, 2.05, 2.52]), part(box(.12, 1.2, 1.4), '#ffd36b', [-3.02, 2.1, 0]), part(box(.12, 1.2, 1.4), '#ffd36b', [3.02, 2.1, 0])]),
+  });
+  G.houses = [house('#a8622f', '#ff5c8a', '#5ad1ff'), house('#8f4f27', '#8be35c', '#ffd34d'), house('#bb7440', '#c18bff', '#ff7a4d')];
+  G.snowman = merge([
+    part(ball(1.1), '#f6faff', [0, .95, 0]), part(ball(.8), '#f6faff', [0, 2.35, 0]), part(ball(.55), '#f6faff', [0, 3.4, 0]),
+    part(cone(.12, .6, 6), '#ff8a1f', [0, 3.4, .75], [Math.PI / 2, 0, 0]), part(ball(.08), '#111111', [-.2, 3.58, .48]), part(ball(.08), '#111111', [.2, 3.58, .48]),
+    part(cyl(.6, .6, .1, 9), '#1f2a44', [0, 3.85, 0]), part(cyl(.4, .4, .6, 9), '#1f2a44', [0, 4.15, 0]), part(cyl(.6, .6, .22, 9), '#e01b2e', [0, 2.98, 0]),
+  ]);
+  const cane = [];
+  for (let i = 0; i < 8; i++) cane.push(part(cyl(.28, .28, .7, 8), i % 2 ? '#ffffff' : '#e01b2e', [0, .35 + i * .7, 0]));
+  for (let i = 0; i < 6; i++) { const w = (i + .5) / 6 * Math.PI; cane.push(part(cyl(.28, .28, .66, 8), i % 2 ? '#ffffff' : '#e01b2e', [1 - Math.cos(w), 5.6 + Math.sin(w), 0], [0, 0, -w])); }
+  G.cane = merge(cane);
+  G.pole = merge([part(cyl(.1, .14, 5, 6), '#5b3a20', [0, 2.5, 0]), part(ball(.2), '#ffffff', [0, 5.05, 0])]);
+  G.mountain = merge([part(cone(60, 62, 6), '#5d78ad', [0, 25, 0]), part(cone(30.5, 31.5, 6), '#e6efff', [0, 40.6, 0])]);
+  return G;
+}
+
+function canvasTexture(T, w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+
+// ───────────────────────── Nordpol-Dorf ─────────────────────────
+function buildWorldScene(T, scene, track, kit, G) {
+  const rnd = seeded(24);
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler();
+  const place = (x, y, z, h = 0, s = 1) => M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set(0, h, 0)), new T.Vector3(s, s, s)).clone();
+  const instances = (geo, mat, list) => {
+    const m = new T.InstancedMesh(geo, mat, list.length);
+    list.forEach((x, i) => m.setMatrixAt(i, x));
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  };
+
+  // Himmel, Mond, Sterne, Nordlicht
+  const sky = new T.Mesh(new T.SphereGeometry(600, 24, 16), new T.MeshBasicMaterial({
+    side: T.BackSide, fog: false, depthWrite: false,
+    map: canvasTexture(T, 1024, 512, (g, w, h) => {
+      const l = g.createLinearGradient(0, 0, 0, h);
+      l.addColorStop(0, '#0d1440'); l.addColorStop(.28, '#24307a'); l.addColorStop(.42, '#6c5aa8'); l.addColorStop(.5, '#f0a08c'); l.addColorStop(.53, '#a9b7e2'); l.addColorStop(1, '#a9b7e2');
+      g.fillStyle = l; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${.3 + rnd() * .7})`; const r = rnd() * 1.5 + .4; g.beginPath(); g.arc(rnd() * w, rnd() * h * .36, r, 0, 7); g.fill(); }
+      for (let b = 0; b < 3; b++) for (let x = 0; x < w; x += 4) {
+        const y = 80 + b * 26 + Math.sin(x / w * Math.PI * 4 + b * 2) * 20;
+        const v = g.createLinearGradient(0, y - 46, 0, y + 14);
+        v.addColorStop(0, 'rgba(90,255,190,0)'); v.addColorStop(.8, `rgba(90,255,190,${.13 + .1 * Math.sin(x / w * Math.PI * 6 + b)})`); v.addColorStop(1, 'rgba(120,200,255,0)');
+        g.fillStyle = v; g.fillRect(x, y - 46, 4, 60);
+      }
+      g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(300, 120, 15, 0, 7); g.fill();
+    }),
+  }));
+  sky.renderOrder = -1;
+  scene.add(sky);
+  scene.fog = new T.Fog('#a3a6da', 70, 330);
+  scene.add(new T.HemisphereLight('#dfe6ff', '#a79fce', 2.6));
+  const sun = new T.DirectionalLight('#ffd9b8', 1.9);
+  sun.position.set(-60, 70, 40);
+  scene.add(sun);
+
+  // Schneelandschaft mit sanften Hügeln abseits der Strecke
+  const ground = new T.PlaneGeometry(900, 900, 90, 90).toNonIndexed();
+  ground.rotateX(-Math.PI / 2);
+  const gp = ground.attributes.position;
+  const hill = (x, z) => {
+    const away = clamp((track.distance(x, z) - 24) / 40, 0, 1);
+    return -.08 + away * (4 + 3.5 * Math.sin(x * .045) + 3.5 * Math.cos(z * .05 + x * .02));
+  };
+  const cache = new Map();
+  for (let i = 0; i < gp.count; i++) {
+    const key = gp.getX(i) + ',' + gp.getZ(i);
+    if (!cache.has(key)) cache.set(key, hill(gp.getX(i), gp.getZ(i)));
+    gp.setY(i, cache.get(key));
+  }
+  ground.computeVertexNormals();
+  scene.add(new T.Mesh(ground, new T.MeshLambertMaterial({ color: '#eaf1ff', flatShading: true })));
+
+  // Fahrbahn, Zuckerstangen-Randsteine und Schneewälle als Bänder
+  const ribbon = (d0, d1, y0, y1, color) => {
+    const pos = [], col = [], c = new T.Color();
+    for (let i = 0; i < track.n; i++) {
+      const s0 = i * track.step, s1 = s0 + track.step;
+      const a = track.at(s0, d0), b = track.at(s0, d1), e = track.at(s1, d0), f = track.at(s1, d1);
+      pos.push(a.x, y0, a.z, b.x, y1, b.z, e.x, y0, e.z, b.x, y1, b.z, f.x, y1, f.z, e.x, y0, e.z);
+      c.set(color(i));
+      for (let j = 0; j < 6; j++) col.push(c.r, c.g, c.b);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    scene.add(new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
+  };
+  ribbon(-HALF, HALF, .02, .02, i => (i % 8 < 4 ? '#8199cf' : '#7b92c8'));
+  ribbon(-.14, .14, .04, .04, i => (i % 6 < 3 ? '#dce8ff' : '#7f96cb'));
+  for (const side of [-1, 1]) {
+    ribbon(side * HALF, side * (HALF + .8), .08, .1, i => (i % 4 < 2 ? '#e01b2e' : '#ffffff'));
+    ribbon(side * (HALF + .8), side * (HALF + 3.4), .06, .75, () => '#f4f8ff');
+    ribbon(side * (HALF + 3.4), side * (HALF + 5.6), .75, -.08, () => '#dfe8fb');
+  }
+
+  // Bäume, Häuser und Figuren – immer mit Abstand zur Strecke
+  const used = [];
+  const free = (x, z, r) => track.distance(x, z) > HALF + 5.5 + r && used.every(u => (u[0] - x) ** 2 + (u[1] - z) ** 2 > (u[2] + r) ** 2);
+  const beside = (s, d, r) => { const p = track.at(s, d); if (!free(p.x, p.z, r)) return null; used.push([p.x, p.z, r]); return p; };
+  const houses = [[], [], []], trees = [], men = [], canes = [];
+  let hi = 0;
+  for (let s = 14; s < track.length - 8; s += 24) {
+    const side = hi % 2 ? 1 : -1;
+    const p = beside(s, side * (HALF + 10.5 + rnd() * 3), 4.4);
+    // Vorderseite zur Strecke drehen: Blickrichtung quer zur Fahrtrichtung
+    if (p) houses[hi % 3].push(place(p.x, 0, p.z, p.h + side * Math.PI / 2, .95 + rnd() * .3));
+    hi++;
+  }
+  for (let s = 5; s < track.length; s += 37) { const side = rnd() < .5 ? 1 : -1, p = beside(s, side * (HALF + 7.6), 1.2); if (p) men.push(place(p.x, .1, p.z, p.h + side * Math.PI / 2 + .5, .75 + rnd() * .3)); }
+  for (let s = 20; s < track.length; s += 45) for (const side of [-1, 1]) { const p = beside(s, side * (HALF + 6.6), .7); if (p) canes.push(place(p.x, 0, p.z, p.h + (side < 0 ? Math.PI : 0), .9)); }
+  for (let i = 0; i < 1500 && trees.length < 420; i++) {
+    const p = track.at(rnd() * track.length, (rnd() < .5 ? -1 : 1) * (HALF + 8 + rnd() * rnd() * 75));
+    if (!free(p.x, p.z, 1.9)) continue;
+    used.push([p.x, p.z, 1.9]);
+    trees.push(place(p.x, hill(p.x, p.z) - .1, p.z, rnd() * 6, .7 + rnd() * .8));
+  }
+  houses.forEach((list, i) => { instances(G.houses[i].solid, kit.mat, list); instances(G.houses[i].light, kit.glow, list); });
+  instances(G.tree, kit.mat, trees);
+  instances(G.snowman, kit.mat, men);
+  instances(G.cane, kit.mat, canes);
+  const peaks = [];
+  for (let i = 0; i < 16; i++) { const w = i / 16 * Math.PI * 2 + rnd() * .2, r = 330 + rnd() * 60; peaks.push(place(Math.cos(w) * r, -6, Math.sin(w) * r, rnd() * 6, .7 + rnd() * .7)); }
+  const mountainMat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false });
+  instances(G.mountain, mountainMat, peaks);
+
+  // Riesentanne mit Kugeln im Innenfeld
+  const big = new T.Mesh(G.tree, kit.mat);
+  big.scale.setScalar(6); big.position.y = hill(0, 0) - 1;
+  scene.add(big);
+
+  // Lichterketten: links und rechts von Mast zu Mast, dazu Girlanden quer über die Strecke
+  const colors = ['#ff4d5e', '#ffd34d', '#57e389', '#58b7ff', '#ff8ae2'];
+  const poles = [], bulbs = [], wire = [];
+  const sides = HALF + 3.9, spans = Math.round(track.length / 22), gap = track.length / spans;
+  const chain = (a, b, sag, count) => {
+    let last = a;
+    for (let i = 1; i <= count; i++) {
+      const t = i / count, p = [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag * 4 * t * (1 - t), lerp(a[2], b[2], t)];
+      wire.push(...last, ...p);
+      if (i < count) bulbs.push([p[0], p[1] - .2, p[2]]);
+      last = p;
+    }
+  };
+  for (let i = 0; i < spans; i++) {
+    const top = (s, d) => { const p = track.at(s, d); return [p.x, 5.2, p.z]; };
+    for (const side of [-1, 1]) {
+      const p = track.at(i * gap, side * sides);
+      poles.push(place(p.x, .2, p.z));
+      chain(top(i * gap, side * sides), top((i + 1) * gap, side * sides), 1.1, 9);
+    }
+    if (i % 3 === 1) chain(top(i * gap, -sides), top(i * gap, sides), .7, 12);
+  }
+  for (let i = 0; i < 150; i++) { const t = i / 150, w = t * 50, r = 13.5 * (1 - t) + .4; bulbs.push([Math.cos(w) * r, big.position.y + 9 + t * 29, Math.sin(w) * r]); }
+  instances(G.pole, kit.mat, poles);
+  const wg = new T.BufferGeometry();
+  wg.setAttribute('position', new T.Float32BufferAttribute(wire, 3));
+  scene.add(new T.LineSegments(wg, new T.LineBasicMaterial({ color: '#1d2a4d' })));
+  const bulbMesh = instances(new T.SphereGeometry(.17, 6, 5), new T.MeshBasicMaterial(), bulbs.map(b => place(...b)));
+  const col = new T.Color();
+  bulbs.forEach((_, i) => bulbMesh.setColorAt(i, col.set(colors[i % 5])));
+  const spark = canvasTexture(T, 64, 64, g => {
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  });
+  const halos = [0, 1].map(k => {
+    const pos = [], c = [];
+    bulbs.forEach((b, i) => { if (i % 2 !== k) return; pos.push(...b); col.set(colors[i % 5]); c.push(col.r, col.g, col.b); });
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    const m = new T.PointsMaterial({ size: 2.4, map: spark, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    scene.add(new T.Points(g, m));
+    return m;
+  });
+
+  // Start- und Zielbogen
+  const arch = new T.Group(), a0 = track.at(0);
+  const banner = canvasTexture(T, 1024, 128, (g, w, h) => {
+    g.fillStyle = '#c8102e'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < 6; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 32, y * 32, 32, 32); g.fillRect(w - 192 + x * 32, y * 32, 32, 32); }
+    g.fillStyle = '#fff'; g.font = '900 78px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WICHTEL-DASH', w / 2, h / 2 + 4);
+  });
+  const sign = new T.Mesh(new T.PlaneGeometry(20, 2.5), new T.MeshBasicMaterial({ map: banner, side: T.DoubleSide }));
+  sign.position.y = 7.4; sign.rotation.y = Math.PI;
+  arch.add(sign);
+  for (const x of [-10.2, 10.2]) { const p = new T.Mesh(G.cane, kit.mat); p.position.set(x, 0, .1); p.scale.setScalar(1.35); if (x > 0) p.rotation.y = Math.PI; arch.add(p); }
+  arch.position.set(a0.x, 0, a0.z); arch.rotation.y = a0.h;
+  scene.add(arch);
+
+  return { sky, halos, spark };
+}
+
+// ───────────────────────── Klang ─────────────────────────
+function createAudio() {
+  let ctx = null, master, music, timer = 0, next = 0, pos = 0;
+  let muted = false;
+  try { muted = localStorage.getItem('wichtel-dash-stumm') === '1'; } catch { /* egal */ }
+  // „Jingle Bells“ (1857, gemeinfrei): [Halbton über C5, Länge in Vierteln], null = Pause
+  const E = 4, F = 5, Gn = 7, C = 0, D = 2;
+  const TUNE = [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [Gn, 1], [C, 1.5], [D, .5], [E, 4],
+    [F, 1], [F, 1], [F, 1.5], [F, .5], [F, 1], [E, 1], [E, 1], [E, .5], [E, .5], [E, 1], [D, 1], [D, 1], [E, 1], [D, 2], [Gn, 2],
+    [E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [Gn, 1], [C, 1.5], [D, .5], [E, 4],
+    [F, 1], [F, 1], [F, 1.5], [F, .5], [F, 1], [E, 1], [E, 1], [E, .5], [E, .5], [Gn, 1], [Gn, 1], [F, 1], [D, 1], [C, 4]];
+  const BASS = [0, 0, 0, 0, 5, 0, 2, 7, 0, 0, 0, 0, 5, 0, 7, 0]; // ein Grundton pro Takt
+  const BEAT = .27;
+  const hz = n => 523.25 * 2 ** (n / 12);
+
+  function tone(freq, t, len, { type = 'square', vol = .1, to = freq, out = master } = {}) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to !== freq) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + len);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + len + .03);
+  }
+  function noise(t, len, vol, freq) {
+    const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+    s.connect(f).connect(g).connect(master);
+    s.start(t);
+  }
+  // Noten immer ein Stück im Voraus einplanen, damit die Melodie auch bei Rucklern im Takt bleibt
+  let events = null;
+  function buildLoop() {
+    events = [];
+    let b = 0;
+    for (const [n, l] of TUNE) { events.push([b, () => tone(hz(n), next + b0 * BEAT, l * BEAT * .9, { vol: .055, out: music })]); b += l; }
+    BASS.forEach((n, bar) => [0, 2].forEach(q => events.push([bar * 4 + q, () => tone(hz(n - 24 + (q ? 7 : 0)), next + b0 * BEAT, BEAT * 1.5, { type: 'triangle', vol: .13, out: music })])));
+    for (let q = 0; q < 64; q++) events.push([q, () => tone(3600, next + b0 * BEAT, .05, { type: 'triangle', vol: .02, out: music })]);
+    events.sort((x, y) => x[0] - y[0]);
+  }
+  let b0 = 0;
+  function schedule() {
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (next + 64 * BEAT < now) { next = now + .05; pos = 0; }
+    for (;;) {
+      if (pos >= events.length) { pos = 0; next += 64 * BEAT; }
+      b0 = events[pos][0];
+      const t = next + b0 * BEAT;
+      if (t > now + .35) break;
+      if (t > now - .02) events[pos][1]();
+      pos++;
+    }
+  }
+  const safe = fn => (...a) => { try { if (ctx && ctx.state === 'running') fn(ctx.currentTime, ...a); } catch (e) { console.warn('Ton:', e); } };
+  return {
+    get muted() { return muted; },
+    unlock() {
+      try {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          ctx = new AC();
+          master = ctx.createGain(); master.gain.value = muted ? 0 : .8; master.connect(ctx.destination);
+          music = ctx.createGain(); music.connect(master);
+          buildLoop();
+        }
+        ctx.resume?.().catch?.(() => {});
+      } catch (e) { console.warn('Ton:', e); ctx = null; }
+    },
+    toggle() {
+      muted = !muted;
+      if (ctx) master.gain.value = muted ? 0 : .8;
+      try { localStorage.setItem('wichtel-dash-stumm', muted ? '1' : '0'); } catch { /* egal */ }
+      return muted;
+    },
+    startMusic() { if (!ctx) return; clearInterval(timer); next = ctx.currentTime + .1; pos = 0; music.gain.value = 1; timer = setInterval(schedule, 90); },
+    stopMusic() { clearInterval(timer); if (music) music.gain.value = 0; },
+    pause(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()).catch(() => {}); },
+    close() { clearInterval(timer); ctx?.close?.().catch?.(() => {}); ctx = null; },
+    gift: safe(t => { tone(hz(7), t, .09); tone(hz(12), t + .07, .16); }),
+    star: safe(t => [0, 4, 7, 12, 16].forEach((n, i) => tone(hz(n + 5), t + i * .055, .2, { vol: .11 }))),
+    boost: safe(t => { tone(160, t, .6, { type: 'sawtooth', vol: .12, to: 900 }); noise(t, .6, .18, 2400); }),
+    crash: safe(t => { tone(240, t, .4, { vol: .2, to: 45 }); noise(t, .35, .5, 900); }),
+    slip: safe(t => tone(1100, t, .55, { type: 'sine', vol: .12, to: 320 })),
+    beep: safe((t, high) => tone(hz(high ? 12 : 0), t, high ? .45 : .16, { vol: .12 })),
+    over: safe(t => [7, 4, 0, -5].forEach((n, i) => tone(hz(n), t + i * .17, .26, { vol: .12 }))),
+  };
+}
+
+// ───────────────────────── Oberfläche ─────────────────────────
+const CSS = `
+.wd { position: fixed; inset: 0; z-index: 90; background: #24307a; color: #fff; font-family: 'Nunito', system-ui, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+.wd canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wd [hidden] { display: none !important; }
+.wd-hud { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 0; pointer-events: none; text-shadow: 0 2px 0 #0a1238, 0 0 10px #0a1238aa; }
+.wd-score { font-size: clamp(1.4rem, 5vw, 2.1rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.wd-lives { font-size: 1.15rem; letter-spacing: 1px; margin-top: 2px; }
+.wd-mid { text-align: center; }
+.wd-time { font-size: clamp(1.9rem, 7vw, 2.8rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.wd-time.low { color: #ff8b8b; animation: wd-beat .5s infinite alternate; }
+@keyframes wd-beat { to { transform: scale(1.12); } }
+.wd-boost { width: clamp(96px, 26vw, 180px); height: 12px; margin: 6px auto 0; border-radius: 9px; background: #0a1238aa; border: 2px solid #fff; overflow: hidden; }
+.wd-boost i { display: block; height: 100%; background: #58b7ff; transform-origin: 0 50%; transform: scaleX(1); }
+.wd-boost.full i { background: #ffd34d; }
+.wd-tools { display: flex; justify-content: flex-end; gap: 8px; pointer-events: auto; }
+.wd-tools button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #0a1238aa; color: #fff; font-size: 1.15rem; }
+.wd-pop { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); font-weight: 800; font-size: 1.6rem; pointer-events: none; text-shadow: 0 2px 0 #0a1238; animation: wd-pop .9s ease-out forwards; white-space: nowrap; }
+@keyframes wd-pop { from { opacity: 1; } 60% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -80px); } }
+.wd-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 7rem; font-weight: 800; pointer-events: none; text-shadow: 0 6px 0 #0a1238; }
+.wd-flash { position: absolute; inset: 0; background: #ff2b2b; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.wd-flash.on { opacity: .38; transition: none; }
+.wd-pad { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; padding: 0 14px; pointer-events: none; }
+.wd-pad div { display: flex; gap: 10px; align-items: flex-end; }
+.wd-pad button { width: 76px; height: 76px; border-radius: 22px; border: 2px solid #ffffff88; background: #0a123877; color: #fff; font-size: 1.7rem; font-weight: 800; pointer-events: auto; touch-action: none; padding: 0; }
+.wd-pad button.on { background: #ffffff55; }
+.wd-pad .wd-go { border-radius: 50%; border-color: #ffd34d; }
+.wd-pad .wd-brake { width: 56px; height: 56px; font-size: 1.1rem; }
+.wd-panel { position: absolute; inset: 0; overflow-y: auto; display: flex; background: #0a123866; padding: 60px 14px 20px; touch-action: pan-y; }
+.wd-card { margin: auto; width: min(460px, 100%); background: #fbf6ec; color: #2b1d12; border-radius: 22px; padding: 22px 20px; text-align: center; box-shadow: 0 14px 40px #0008; }
+.wd-card h1 { margin: 0; font-family: 'Mountains of Christmas', serif; font-size: clamp(2.3rem, 11vw, 3.2rem); line-height: 1; color: #c8102e; }
+.wd-card h2 { margin: 0 0 4px; font-size: 1.5rem; }
+.wd-card p { margin: 10px 0; }
+.wd-sub { font-weight: 800; color: #17573a; margin: 4px 0 12px !important; }
+.wd-keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; text-align: left; margin: 14px 0; font-size: .95rem; }
+.wd-keys b { white-space: nowrap; }
+.wd-steps { display: flex; gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+.wd-steps li { flex: 1; border-radius: 12px; background: #efe3cf; padding: 8px 4px; font-weight: 800; font-size: .92rem; }
+.wd-steps li.done { background: #1f7a4d; color: #fff; }
+.wd-steps span { display: block; font-size: 1.4rem; }
+.wd-final { font-size: 3.2rem; font-weight: 800; line-height: 1.1; color: #c8102e; font-variant-numeric: tabular-nums; }
+.wd-won { background: #fff; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-weight: 700; text-align: left; }
+.wd-card button { font: inherit; cursor: pointer; }
+.wd-main { border: 0; border-radius: 999px; padding: 14px 28px; font-weight: 800 !important; font-size: 1.15rem !important; color: #fff; background: linear-gradient(#e01b2e, #a90f25); box-shadow: 0 4px 0 #6d0816; }
+.wd-main:active { transform: translateY(3px); box-shadow: 0 1px 0 #6d0816; }
+.wd-more { display: block; margin: 14px auto 0; min-height: 44px; border: 0; background: none; color: #17573a; font-weight: 800 !important; text-decoration: underline; }
+.wd button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+@media (min-width: 900px) { .wd-menu .wd-panel { background: none; } .wd-menu .wd-card { margin-right: 7vw; } }
+@media (max-height: 460px) { .wd-panel { padding-top: 14px; } .wd-count { font-size: 5rem; } }
+`;
+
+let current = null;
+/** Das gerade offene Rennen (für Tests), sonst null. */
+export const currentRace = () => current;
+
+export async function openDash({ best = 0, milestones = [], onResult = async () => [], onClose = () => {}, onGoal = null } = {}) {
+  if (current) return current;
+  if (!document.getElementById('wd-css')) {
+    const st = document.createElement('style');
+    st.id = 'wd-css'; st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+  const touch = !!window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
+  const calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const root = document.createElement('div');
+  root.className = 'wd';
+  root.innerHTML = `
+    <div class="wd-flash"></div>
+    <div class="wd-hud">
+      <div data-run hidden><div class="wd-score">0</div><div class="wd-lives" aria-label="Leben"></div></div><span data-idle></span>
+      <div class="wd-mid"><div data-run hidden><div class="wd-time">60</div><div class="wd-boost full" title="Turbo"><i></i></div></div></div>
+      <div class="wd-tools"><button data-wd="mute" aria-label="Ton an oder aus"></button><button data-wd="close" aria-label="Rennen verlassen">✕</button></div>
+    </div>
+    <div class="wd-count" hidden></div>
+    <div class="wd-pad" hidden>
+      <div><button data-key="left" aria-label="Nach links">◀</button><button data-key="right" aria-label="Nach rechts">▶</button></div>
+      <div><button data-key="down" class="wd-brake" aria-label="Bremsen">▼</button><button data-key="boost" class="wd-go" aria-label="Turbo">🚀</button></div>
+    </div>
+    <div class="wd-panel"><div class="wd-card"><p>🛷 Der Schlitten wird aus der Garage geholt …</p></div></div>`;
+  document.body.appendChild(root);
+  const overflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
+  const $ = s => root.querySelector(s);
+  const audio = createAudio();
+  const input = { left: false, right: false, up: false, down: false };
+  const listeners = [];
+  const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); listeners.push(() => el.removeEventListener(type, fn, opt)); };
+  let closed = false, engine = null, frame = 0;
+
+  function close(goal = false) {
+    if (closed) return;
+    closed = true;
+    cancelAnimationFrame(frame);
+    listeners.forEach(f => f());
+    audio.stopMusic(); audio.close();
+    engine?.dispose();
+    root.remove();
+    document.documentElement.style.overflow = overflow;
+    current = null;
+    if (goal && onGoal) onGoal(); else onClose();
+  }
+  const showMute = () => { $('[data-wd=mute]').textContent = audio.muted ? '🔇' : '🔊'; };
+  showMute();
+  const panel = html => { $('.wd-panel').hidden = !html; if (html) $('.wd-card').innerHTML = html; };
+  const ladder = () => (milestones.length ? `<ul class="wd-steps">${milestones.map(m => `<li class="${m.done ? 'done' : ''}"><span>${m.done ? '✔' : '🎁'}</span>${num(m.score)}</li>`).join('')}</ul>` : '');
+
+  on(root, 'click', e => {
+    const b = e.target.closest('[data-wd]');
+    if (!b) return;
+    const a = b.dataset.wd;
+    if (a === 'mute') { audio.toggle(); showMute(); b.blur(); }
+    else if (a === 'close') close();
+    else if (a === 'goal') close(true);
+    else if (a === 'start') start();
+    else if (a === 'retry') { close(); }
+    else if (a === 'resume') resume();
+  });
+  on(root, 'contextmenu', e => e.preventDefault());
+
+  current = { get state() { return engine?.G; }, close, root };
+
+  let T;
+  try { T = await loadThree(); } catch (e) {
+    console.warn('Three.js:', e);
+    if (!closed) panel('<h2>Kein Schnee auf der Strecke</h2><p>Die 3D-Grafik ließ sich nicht laden. Prüfe deine Internetverbindung und öffne das Rennen noch einmal.</p><button class="wd-main" data-wd="retry">Zurück</button>');
+    return current;
+  }
+  if (closed) return null;
+  try { engine = createEngine(T, root, { touch, calm, input, audio, hud: createHud(), onOver: finish }); } catch (e) {
+    console.warn('WebGL:', e);
+    panel('<h2>Hier rollt kein Schlitten</h2><p>Dieser Browser kann keine 3D-Grafik anzeigen. Versuche es mit Chrome, Safari oder Firefox in einer aktuellen Version.</p><button class="wd-main" data-wd="retry">Zurück</button>');
+    return current;
+  }
+  Object.assign(current, { engine, step: engine.step, render: engine.render, start, set auto(v) { auto = v; } });
+
+  function createHud() {
+    const el = { score: $('.wd-score'), lives: $('.wd-lives'), time: $('.wd-time'), boost: $('.wd-boost'), bar: $('.wd-boost i'), count: $('.wd-count'), flash: $('.wd-flash') };
+    const old = {};
+    const set = (k, v, fn) => { if (old[k] !== v) { old[k] = v; fn(v); } };
+    return {
+      update(G) {
+        set('score', G.score, v => { el.score.textContent = num(v); });
+        set('lives', G.lives, v => { el.lives.textContent = '❤️'.repeat(v) + '🖤'.repeat(LIVES - v); });
+        const t = Math.ceil(G.time);
+        set('time', t, v => { el.time.textContent = v; });
+        set('low', t <= 10, v => el.time.classList.toggle('low', v));
+        set('bar', Math.round(G.energy * 50), v => { el.bar.style.transform = `scaleX(${v / 50})`; });
+        set('full', G.energy >= 1, v => el.boost.classList.toggle('full', v));
+        const c = G.mode === 'count' ? Math.ceil(G.count) : G.mode === 'run' && G.age < .7 ? 'LOS!' : '';
+        set('count', c, v => { el.count.hidden = !v; el.count.textContent = v; if (v) audio.beep(v === 'LOS!'); });
+      },
+      pop(text, color) {
+        const p = document.createElement('div');
+        p.className = 'wd-pop'; p.textContent = text; p.style.color = color; p.style.marginLeft = `${Math.random() * 80 - 40}px`;
+        root.appendChild(p);
+        setTimeout(() => p.remove(), 900);
+      },
+      flash() { el.flash.classList.add('on'); setTimeout(() => el.flash.classList.remove('on'), 60); },
+    };
+  }
+
+  function menu() {
+    root.classList.add('wd-menu');
+    panel(`
+      <h1>Wichtel-Dash</h1><p class="wd-sub">North Pole Arcade</p>
+      <p>Sammle auf der Strecke Geschenke und Sterne und weiche allem aus, was rollt oder ein Geweih hat.</p>
+      <button class="wd-main" data-wd="start">Spiel starten</button>
+      <div class="wd-keys">${touch
+        ? '<b>◀ ▶</b><span>Lenken, Gas gibt der Schlitten selbst</span><b>▼</b><span>Bremsen</span><b>🚀</b><span>Turbo, sobald die Leiste gelb ist</span>'
+        : '<b>← → / A D</b><span>Lenken</span><b>↑ ↓ / W S</b><span>Gas geben, bremsen</span><b>Leertaste</b><span>Turbo, sobald die Leiste gelb ist</span>'}
+        <b>🎁 100</b><span>Geschenk, bringt 2 Sekunden</span><b>⭐ 500</b><span>Stern, füllt den Turbo</span></div>
+      ${milestones.length ? `<p>Für jede Punktestufe kommt ein Extra-Geschenk in deinen Sack:</p>${ladder()}` : ''}
+      ${best ? `<p>Dein Rekord: <b>${num(best)}</b></p>` : ''}`);
+  }
+  function start() {
+    document.activeElement?.blur?.();
+    panel('');
+    root.classList.remove('wd-menu');
+    audio.unlock(); audio.pause(false); audio.startMusic();
+    root.querySelectorAll('[data-run]').forEach(e => { e.hidden = false; });
+    $('[data-idle]').hidden = true;
+    $('.wd-pad').hidden = !touch;
+    Object.keys(input).forEach(k => { input[k] = false; });
+    engine.reset();
+  }
+  async function finish(G) {
+    audio.stopMusic(); audio.over();
+    $('.wd-pad').hidden = true;
+    const score = G.score, record = score > best;
+    best = Math.max(best, score);
+    const why = G.lives <= 0 ? 'Der Schlitten braucht eine Pause.' : 'Die Zeit ist um.';
+    const view = (extra, ready) => panel(`
+      <h2>Game Over</h2><p>${why}</p>
+      <div class="wd-final">${num(score)}</div><p>${record && score ? '<b>Neuer Rekord!</b>' : `Dein Rekord: <b>${num(best)}</b>`}</p>
+      ${extra}${ladder()}
+      <button class="wd-main" data-wd="start" ${ready ? '' : 'disabled'}>Nochmal spielen</button>
+      ${onGoal ? '<button class="wd-more" data-wd="goal">Weiter in den Zielraum</button>' : ''}`);
+    view('<p>Der Nordpol zählt nach …</p>', false);
+    let extra = '';
+    try {
+      const won = await onResult(score);
+      milestones.forEach(m => { if (score >= m.score) m.done = true; });
+      extra = won.length ? `<p><b>Neu in deinem Sack:</b></p>${won.map(g => `<div class="wd-won">${esc(g.icon)} ${esc(g.name)}</div>`).join('')}` : '';
+    } catch (e) {
+      console.warn('Ergebnis:', e);
+      extra = '<p><b>Dein Ergebnis konnte nicht gespeichert werden.</b> Prüfe deine Internetverbindung und fahr noch eine Runde.</p>';
+    }
+    if (!closed) view(extra, true);
+  }
+  function pause() {
+    if (!engine.pause()) return;
+    audio.pause(true);
+    panel('<h2>Pause</h2><p>Die Rentiere scharren schon mit den Hufen.</p><button class="wd-main" data-wd="resume">Weiterfahren</button>');
+  }
+  function resume() { panel(''); audio.pause(false); document.activeElement?.blur?.(); engine.resume(); last = 0; }
+
+  // ── Eingabe ──
+  const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'boost' };
+  on(window, 'keydown', e => {
+    if (e.code === 'Escape') { if (engine.G.mode === 'pause') resume(); else pause(); return; }
+    const k = KEYS[e.code];
+    if (!k || !engine.active()) return;
+    e.preventDefault();
+    if (k === 'boost') { if (!e.repeat) engine.boost(); } else input[k] = true;
+  });
+  on(window, 'keyup', e => { const k = KEYS[e.code]; if (k && k !== 'boost') input[k] = false; });
+  root.querySelectorAll('[data-key]').forEach(b => {
+    const k = b.dataset.key;
+    const up = () => { b.classList.remove('on'); if (k !== 'boost') input[k] = false; };
+    on(b, 'pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (k === 'boost') engine.boost(); else input[k] = true; });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => on(b, t, up));
+  });
+  on(window, 'blur', () => Object.keys(input).forEach(k => { input[k] = false; }));
+  on(document, 'visibilitychange', () => { if (document.hidden) pause(); });
+  on(window, 'resize', engine.resize);
+  on(engine.canvas, 'webglcontextlost', e => { e.preventDefault(); engine.stop(); });
+
+  // ── Bildschleife ──
+  let last = 0, auto = true, slow = 0;
+  function loop(now) {
+    if (closed) return;
+    frame = requestAnimationFrame(loop);
+    if (!auto) return;
+    const dt = last ? Math.min((now - last) / 1000, .1) : STEP;
+    last = now;
+    // Schwache Geräte: Auflösung senken, wenn die Bildrate länger unter etwa 40 Bilder fällt
+    slow = clamp(slow + (dt > .025 ? 1 : -.5), 0, 60);
+    if (slow >= 60) { slow = 0; engine.lowerQuality(); }
+    engine.step(dt);
+    engine.render();
+  }
+  menu();
+  frame = requestAnimationFrame(loop);
+  return current;
+}
+
+// ───────────────────────── Rennen ─────────────────────────
+function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  let ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+  renderer.setPixelRatio(ratio);
+  const canvas = renderer.domElement;
+  root.prepend(canvas);
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(62, 1, .3, 900);
+  const kit = modelKit(T), models = buildModels(T, kit);
+  const track = buildTrack(T);
+  const world = buildWorldScene(T, scene, track, kit, models);
+
+  // Weicher Schatten unter allem, was sich bewegt
+  const shadowMat = new T.MeshBasicMaterial({ color: '#1b2a5c', transparent: true, opacity: .32, depthWrite: false });
+  const shadowGeo = new T.CircleGeometry(1, 16); shadowGeo.rotateX(-Math.PI / 2);
+  const shadow = (rx, rz) => { const m = new T.Mesh(shadowGeo, shadowMat); m.scale.set(rx, 1, rz); m.position.y = .06; return m; };
+
+  const kart = new T.Group(), body = new T.Group();
+  const gnome = new T.Mesh(models.gnome, kit.mat);
+  gnome.position.set(0, -.05, -.3);
+  body.add(new T.Mesh(models.sled, kit.mat), gnome);
+  kart.add(body, shadow(1.3, 1.9));
+  scene.add(kart);
+
+  // ── Dinge auf der Strecke (wiederverwendet statt neu erzeugt) ──
+  const starMat = new T.MeshLambertMaterial({ color: '#ffc21a', emissive: '#d98200', emissiveIntensity: .75, flatShading: true });
+  const iceMat = new T.MeshLambertMaterial({ color: '#d6fbff', emissive: '#3fb6dd', emissiveIntensity: .45, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 });
+  const iceGeo = new T.CircleGeometry(1, 11); iceGeo.rotateX(-Math.PI / 2);
+  const make = {
+    gift() { const g = new T.Group(), m = new T.Mesh(pick(models.presents), kit.mat); g.add(m, shadow(.9, .9)); g.userData.spin = m; return g; },
+    star() { const g = new T.Group(), m = new T.Mesh(models.star, starMat); g.add(m, shadow(.9, .5)); g.userData.spin = m; return g; },
+    deer() {
+      const g = new T.Group(), b = new T.Group(), legs = [];
+      b.add(new T.Mesh(models.deer, kit.mat), new T.Mesh(models.nose, kit.glow));
+      for (const [x, z] of [[-.32, .72], [.32, .72], [-.32, -.72], [.32, -.72]]) { const l = new T.Mesh(models.leg, kit.mat); l.position.set(x, 1.05, z); b.add(l); legs.push(l); }
+      g.add(b, shadow(.9, 1.6));
+      Object.assign(g.userData, { body: b, legs });
+      return g;
+    },
+    ball() { const g = new T.Group(), m = new T.Mesh(models.snowball, kit.mat); m.position.y = 1.65; g.add(m, shadow(1.7, 1.7)); g.userData.roll = m; return g; },
+    barrier() { const g = new T.Group(); g.add(new T.Mesh(models.barrier, kit.mat), shadow(2.8, .6)); return g; },
+    ice() { const g = new T.Group(), m = new T.Mesh(iceGeo, iceMat); m.scale.set(3, 1, 4.4); m.position.y = .05; g.add(m); return g; },
+  };
+  const pools = {}, items = [];
+  function spawn(type, s, d, extra = {}) {
+    const mesh = (pools[type] ||= []).pop() || make[type]();
+    mesh.visible = true;
+    if (!mesh.parent) scene.add(mesh);
+    const it = { type, s, d, vs: 0, vd: 0, t: Math.random() * 6, mesh, ...extra };
+    items.push(it);
+    return it;
+  }
+  function recycle(i) { const it = items[i]; it.mesh.visible = false; (pools[it.type] ||= []).push(it.mesh); items.splice(i, 1); }
+
+  // ── Schneeflocken und Funken ──
+  const points = (n, size, color, additive) => {
+    const g = new T.BufferGeometry(), a = new Float32Array(n * 3);
+    g.setAttribute('position', new T.BufferAttribute(a, 3));
+    const m = new T.PointsMaterial({ size, map: world.spark, color, transparent: true, depthWrite: false, fog: false, ...(additive ? { vertexColors: true, blending: T.AdditiveBlending } : {}) });
+    const p = new T.Points(g, m);
+    p.frustumCulled = false;
+    scene.add(p);
+    return { a, g };
+  };
+  const FLAKES = 900, BOX = 60;
+  const snow = points(FLAKES, .42, '#ffffff');
+  for (let i = 0; i < FLAKES * 3; i++) snow.a[i] = Math.random() * BOX;
+  const SPARKS = 160, sparks = points(SPARKS, .9, '#ffffff', true);
+  const sparkCol = new Float32Array(SPARKS * 3);
+  sparks.g.setAttribute('color', new T.BufferAttribute(sparkCol, 3));
+  const sparkState = Array.from({ length: SPARKS }, () => ({ life: 0, max: 1, vx: 0, vy: 0, vz: 0, r: 0, g: 0, b: 0 }));
+  let sparkNext = 0;
+  const tint = new T.Color();
+  function burst(x, y, z, color, n, power, life = .6) {
+    tint.set(color);
+    for (let i = 0; i < n; i++) {
+      const k = sparkNext; sparkNext = (sparkNext + 1) % SPARKS;
+      const w = Math.random() * 6.28, e = Math.random();
+      Object.assign(sparkState[k], { life, max: life, vx: Math.cos(w) * power * e, vy: Math.random() * power, vz: Math.sin(w) * power * e, r: tint.r, g: tint.g, b: tint.b });
+      sparks.a.set([x, y, z], k * 3);
+    }
+  }
+
+  const G = { mode: 'menu' };
+  const cam = { h: 0, lean: 0, fov: 62, shake: 0, clock: 0 };
+  let resumeTo = 'run';
+
+  function clearState() {
+    while (items.length) recycle(items.length - 1);
+    Object.assign(G, {
+      s: 6, d: 0, a: 0, v: 0, steer: 0, score: 0, gifts: 0, stars: 0, lives: LIVES, time: START_TIME, energy: 1, boost: 0, safe: 0,
+      spin: 0, slip: 0, age: 0, count: 3, nextGift: 45, nextStar: 150, nextHazard: 85, lane: 0, hop: 0,
+    });
+    cam.h = track.at(G.s).h;
+  }
+  clearState();
+
+  // ── Bestückung ──
+  // Höchstens ein Hindernis je Abschnitt: Es bleibt immer eine freie Spur. Mit der Zeit folgen Hindernisse dichter
+  // und Geschenke seltener, damit jedes Rennen ein Ende findet.
+  function populate() {
+    const horizon = G.s + VIEW;
+    while (G.nextHazard < horizon) {
+      const s = G.nextHazard, r = Math.random(), hard = clamp(s / 2500, 0, 1);
+      if (r < .24) spawn('barrier', s, pick([-1, 0, 1]) * 4.7);
+      else if (r < .42) spawn('ice', s, (Math.random() * 2 - 1) * (HALF - 3));
+      else if (r < .62) spawn('ball', s, (Math.random() * 2 - 1) * 5, { vd: pick([-1, 1]) * (4 + 3 * hard), vs: Math.random() < .5 ? -5 : 0 });
+      else if (r < .82) { const side = pick([-1, 1]); spawn('deer', s, side * (HALF + 1), { vd: -side * (4.5 + 3 * hard) }); }
+      else spawn('deer', s, pick([-1, 0, 1]) * 4.3, { vs: -(8 + 5 * hard) });
+      G.nextHazard += lerp(60, 34, hard) + Math.random() * 10;
+    }
+    while (G.nextGift < horizon) {
+      const lane = clamp(G.lane + (Math.random() * 2 - 1) * 5, -5.4, 5.4);
+      const n = Math.random() < .5 ? 3 : 2, bend = (Math.random() * 2 - 1) * 1.4;
+      for (let i = 0; i < n; i++) placeLoot('gift', G.nextGift + i * 7, clamp(lane + bend * i, -5.8, 5.8));
+      G.lane = lane;
+      G.nextGift += n * 7 + n * (24 + G.nextGift * .028);
+    }
+    while (G.nextStar < horizon) { placeLoot('star', G.nextStar, (Math.random() * 2 - 1) * 5.5); G.nextStar += 230 + Math.random() * 120; }
+  }
+  // Beute nie in eine Barriere oder auf Eis legen
+  function placeLoot(type, s, d) {
+    for (const it of items) {
+      if ((it.type === 'barrier' || it.type === 'ice') && Math.abs(it.s - s) < 7 && Math.abs(it.d - d) < 4.2) d = it.d > 0 ? it.d - 4.9 : it.d + 4.9;
+    }
+    spawn(type, s, d);
+  }
+
+  function boost() {
+    if (G.mode !== 'run' || G.energy < 1 || G.boost > 0) return;
+    G.energy = 0; G.boost = BOOST_TIME;
+    G.v = Math.max(G.v, V_MAX);
+    audio.boost();
+  }
+  function hit() {
+    if (G.safe > 0) return;
+    G.lives--; G.safe = SAFE_TIME; G.boost = 0; G.v *= .35; G.hop = 1; cam.shake = calm ? 0 : 1;
+    audio.crash(); hud.flash();
+    burst(kart.position.x, 1.2, kart.position.z, '#cfe3ff', 26, 9);
+    if (G.lives <= 0) over();
+  }
+  function over() {
+    if (G.mode === 'over') return;
+    G.mode = 'over';
+    hud.update(G);
+    onOver(G);
+  }
+
+  function drive(dt) {
+    G.age += dt;
+    G.time -= dt;
+    if (G.time <= 0) { G.time = 0; return over(); }
+    const p = track.at(G.s);
+    const want = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const gas = (input.up || touch) && !input.down;
+    G.steer = lerp(G.steer, want, 1 - Math.exp(-11 * dt));
+    G.boost = Math.max(0, G.boost - dt);
+    if (!G.boost && G.energy < 1) G.energy = Math.min(1, G.energy + dt / BOOST_REFILL);
+    G.safe = Math.max(0, G.safe - dt);
+    G.slip = Math.max(0, G.slip - dt);
+    G.hop = Math.max(0, G.hop - dt * 2.4);
+
+    const off = Math.abs(G.d) > HALF;
+    const top = G.boost ? V_BOOST : off ? V_SNOW : V_MAX;
+    if (input.down) G.v = Math.max(0, G.v - 34 * dt);
+    else if (G.v > top) G.v = Math.max(top, G.v - (off ? 34 : 15) * dt);
+    else if (gas || G.boost) G.v = Math.min(top, G.v + (G.boost ? 60 : 17) * dt);
+    else G.v = Math.max(0, G.v - 9 * dt);
+
+    // Lenkhilfe: Der Schlitten folgt der Kurve zum größten Teil von selbst, den Rest lenkt der Spieler.
+    const grip = G.slip > 0 ? .25 : 1;
+    const ds = G.v * Math.cos(G.a) / (1 - p.k * G.d) * dt;
+    const roll = Math.min(1, G.v / 10);
+    G.a += G.steer * 2.3 * grip * roll * dt - p.k * ds * (G.slip > 0 ? .8 : .4);
+    if (!want) G.a *= Math.exp(-3.4 * grip * dt);
+    G.a = clamp(G.a, -.62, .62);
+    G.d += G.v * Math.sin(G.a) * dt;
+    if (Math.abs(G.d) > WALL) { G.d = Math.sign(G.d) * WALL; G.a *= .5; }
+    G.s += ds;
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.t += dt;
+      // Bewegliches wartet, bis der Schlitten in die Nähe kommt
+      if (it.s - G.s < (it.vs ? 120 : 62)) {
+        it.s += it.vs * dt;
+        it.d += it.vd * dt;
+        if (it.type === 'ball' && Math.abs(it.d) > HALF - 1.4) { it.d = Math.sign(it.d) * (HALF - 1.4); it.vd = -Math.sign(it.d) * Math.abs(it.vd); }
+      }
+      const x = it.s - G.s, y = Math.abs(it.d - G.d), near = Math.abs(x);
+      if (it.type === 'gift' || it.type === 'star') {
+        if (near < 2.3 && y < 2.1) {
+          const w = it.mesh.position;
+          if (it.type === 'gift') { G.score += 100; G.gifts++; G.time += GIFT_TIME; audio.gift(); hud.pop('+100', '#ffffff'); burst(w.x, 1.4, w.z, '#ff8ae2', 12, 6); }
+          else { G.score += 500; G.stars++; G.energy = 1; audio.star(); hud.pop('+500 ⭐', '#ffd34d'); burst(w.x, 1.6, w.z, '#ffc21a', 24, 8); }
+          recycle(i);
+          continue;
+        }
+      } else if (it.type === 'ice') {
+        if (near < 4 && y < 2.9 && !it.done && !G.safe) { it.done = true; G.slip = 1.1; G.spin = 1; G.a = clamp(G.a + pick([-1, 1]) * .32, -.62, .62); audio.slip(); }
+      } else {
+        const across = it.type === 'deer' && !it.vs;
+        const [rs, rd] = it.type === 'barrier' ? [1.5, 3.2] : it.type === 'ball' ? [2.6, 2.2] : across ? [1.8, 2.2] : [2.7, 1.3];
+        if (near < rs && y < rd) { hit(); if (G.mode !== 'run') return; }
+      }
+      if (x < -14 || Math.abs(it.d) > HALF + 9) recycle(i);
+    }
+    populate();
+  }
+
+  function step(dt) {
+    cam.clock += dt;
+    let left = dt;
+    while (left > 1e-6) {
+      const h = Math.min(STEP, left);
+      left -= h;
+      if (G.mode === 'count') { G.count -= h; if (G.count <= 0) G.mode = 'run'; }
+      else if (G.mode === 'run') drive(h);
+    }
+    if (G.mode === 'pause') return;
+    animate(dt);
+    if (G.mode !== 'menu' && G.mode !== 'over') hud.update(G);
+  }
+
+  const look = new T.Vector3();
+  function animate(dt) {
+    const t = cam.clock, p = track.at(G.s, G.d);
+    const yaw = p.h - G.a; // Winkel um die Hochachse; rechts ist hier negativ
+    kart.position.set(p.x, .05 + Math.sin(G.hop * Math.PI) * .9, p.z);
+    if (G.spin > 0) G.spin = Math.max(0, G.spin - dt / .95);
+    kart.rotation.y = yaw - G.steer * .16 + (1 - (1 - G.spin) ** 2) * Math.PI * 2;
+    body.rotation.z = G.steer * .13 * Math.min(1, G.v / 15);
+    body.rotation.x = G.boost ? -.1 : 0;
+    body.position.y = Math.abs(Math.sin(t * 17)) * .05 * Math.min(1, G.v / 20);
+    gnome.rotation.z = -G.steer * .2;
+    body.visible = !(G.safe > 0 && G.mode === 'run' && Math.floor(G.safe * 9) % 2);
+
+    for (const it of items) {
+      const q = track.at(it.s, it.d), m = it.mesh, u = m.userData;
+      m.position.set(q.x, 0, q.z);
+      if (u.spin) { u.spin.position.y = 1.25 + Math.sin(it.t * 3) * .18; u.spin.rotation.y = it.t * 2.4; }
+      else if (it.type === 'deer') {
+        m.rotation.y = it.vs ? q.h + Math.PI : q.h - Math.sign(it.vd) * Math.PI / 2;
+        u.body.position.y = Math.abs(Math.sin(it.t * 9)) * .28;
+        u.legs.forEach((l, i) => { l.rotation.x = Math.sin(it.t * 18 + (i < 2 ? 0 : 2.4) + (i % 2) * .5) * .75; });
+      } else if (it.type === 'ball') { m.rotation.y = q.h - Math.sign(it.vd) * Math.PI / 2; u.roll.rotation.x = it.t * Math.abs(it.vd) / 1.7; }
+      else m.rotation.y = q.h;
+    }
+
+    // Kamera
+    if (G.mode === 'menu') {
+      const w = t * .22 + 2.5, r = 8.5;
+      camera.position.set(p.x + Math.sin(w) * r, 3.4, p.z + Math.cos(w) * r);
+      // Auf breiten Bildschirmen steht der Schlitten links neben der Startkarte
+      const shift = camera.aspect > 1.25 ? 2.6 : 0;
+      look.set(p.x + Math.cos(w) * shift, 1.6, p.z - Math.sin(w) * shift);
+      camera.up.set(0, 1, 0);
+    } else {
+      const ease = k => 1 - Math.exp(-k * dt);
+      cam.h += Math.atan2(Math.sin(yaw - cam.h), Math.cos(yaw - cam.h)) * ease(4.6);
+      cam.lean = lerp(cam.lean, G.steer, ease(4));
+      cam.shake = Math.max(0, cam.shake - dt * 2.5);
+      const back = 8.2 + (G.boost ? 1.6 : 0), j = cam.shake * .5;
+      const sx = Math.sin(cam.h), sz = Math.cos(cam.h);
+      const side = -cam.lean * .9;
+      camera.position.set(p.x - sx * back - sz * side + (Math.random() - .5) * j, 4.3 + (Math.random() - .5) * j, p.z - sz * back + sx * side + (Math.random() - .5) * j);
+      look.set(p.x + sx * 9, 1.5, p.z + sz * 9);
+      const tilt = calm ? 0 : cam.lean * .035;
+      camera.up.set(-sz * tilt, 1, sx * tilt);
+    }
+    camera.lookAt(look);
+    const base = camera.aspect < 1 ? 74 : 62;
+    cam.fov = lerp(cam.fov, base + (G.boost ? 13 : 0), 1 - Math.exp(-6 * dt));
+    if (Math.abs(camera.fov - cam.fov) > .02) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+    world.sky.position.set(camera.position.x, 0, camera.position.z);
+    world.halos[0].opacity = .55 + .45 * Math.sin(t * 4);
+    world.halos[1].opacity = .55 - .45 * Math.sin(t * 4);
+
+    // Schnee: ein Würfel voller Flocken, der mit der Kamera wandert
+    const c = camera.position, wrap = (v, o) => o + ((((v - o) % BOX) + BOX) % BOX);
+    for (let i = 0; i < FLAKES; i++) {
+      const k = i * 3;
+      snow.a[k] = wrap(snow.a[k] + Math.sin(t + i) * dt * 1.2, c.x - BOX / 2);
+      snow.a[k + 1] = wrap(snow.a[k + 1] - (3.2 + (i % 5) * .6) * dt, c.y - 22);
+      snow.a[k + 2] = wrap(snow.a[k + 2] + Math.cos(t * .7 + i) * dt, c.z - BOX / 2);
+    }
+    snow.g.attributes.position.needsUpdate = true;
+
+    if (G.boost && G.mode === 'run') for (const x of [-.6, .6]) burst(p.x - Math.sin(yaw) * 1.7 - Math.cos(yaw) * x, .5, p.z - Math.cos(yaw) * 1.7 + Math.sin(yaw) * x, pick(['#ffb01a', '#ff5a1f', '#ffe27a']), 1, 2, .4);
+    for (let i = 0; i < SPARKS; i++) {
+      const s = sparkState[i], k = i * 3;
+      if (s.life <= 0) { if (s.r >= 0) { sparkCol[k] = sparkCol[k + 1] = sparkCol[k + 2] = 0; s.r = -1; } continue; }
+      s.life -= dt; s.vy -= 12 * dt;
+      sparks.a[k] += s.vx * dt; sparks.a[k + 1] = Math.max(.1, sparks.a[k + 1] + s.vy * dt); sparks.a[k + 2] += s.vz * dt;
+      const f = Math.max(0, s.life / s.max);
+      sparkCol[k] = s.r * f; sparkCol[k + 1] = s.g * f; sparkCol[k + 2] = s.b * f;
+    }
+    sparks.g.attributes.position.needsUpdate = true;
+    sparks.g.attributes.color.needsUpdate = true;
+  }
+
+  function resize() {
+    const w = root.clientWidth || window.innerWidth, h = root.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+
+  return {
+    G, canvas, track, items, spawn, step, resize, boost,
+    render: () => renderer.render(scene, camera),
+    active: () => G.mode === 'run' || G.mode === 'count',
+    reset() { clearState(); G.mode = 'count'; populate(); hud.update(G); },
+    pause() { if (G.mode !== 'run' && G.mode !== 'count') return false; resumeTo = G.mode; G.mode = 'pause'; return true; },
+    resume() { if (G.mode === 'pause') G.mode = resumeTo; },
+    stop() { if (G.mode === 'run' || G.mode === 'count' || G.mode === 'pause') over(); },
+    lowerQuality() { if (ratio <= .7) return; ratio = Math.max(.7, ratio * .8); renderer.setPixelRatio(ratio); resize(); },
+    dispose() {
+      const seen = new Set();
+      const drop = x => { if (x && !seen.has(x)) { seen.add(x); x.dispose?.(); } };
+      scene.traverse(o => { drop(o.geometry); if (o.material) { drop(o.material.map); drop(o.material); } if (o.isInstancedMesh) o.dispose(); });
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}

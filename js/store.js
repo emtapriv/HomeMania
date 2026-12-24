@@ -6,12 +6,21 @@
 //   gifts/{auto}        Geschenk-Exemplare            { giftId, owner, status, from, sendId, auto, foundDay, deliveredDay }
 //                       status: inventory | queued | delivered | kept
 //   sends/{auto}        Versandprotokoll (für den Absender) { from, to, giftId, giftDoc, sentDay, deliveredDay, result }
+//   found/{id}.wer       Tipps im Zielraum             { wichtelId: pid }
+//   found/_finale        Echte Namen (Spielleitung)    { map: { wichtelId: { pid, name } } }
+//   wichtel/_finale      Zielraum für alle             { names: [{ pid, name }], revealed, map (erst nach der Auflösung) }
 //   deliveries/day-N    Sperre, damit die Tagespost nur einmal verteilt wird
 
 import { WICHTEL, GAME } from './config.js';
 import { pickFittingGift } from './catalog.js';
 
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+// Was die Mitspieler vom Zielraum sehen dürfen: bis zur Auflösung nur die alphabetische Namensliste
+function publicFinale(map, revealed) {
+  const names = Object.values(map).map(({ pid, name }) => ({ pid, name })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return { names, revealed, map: revealed ? map : null, updatedAt: Date.now() };
+}
 
 function buildDeliveryPlan(day, queued, profiles, express = false) {
   // queued: [{id, to, sentDay, sentAt, sendId}] → pro Wichtel ein Paket (Express-Post: alle wartenden Pakete)
@@ -161,6 +170,18 @@ class LocalStore {
     db.designs[day] = { ...db.designs[day], ...data, day, by: me, updatedAt: Date.now(), status: 'eingereicht' };
     this.save(db);
   }
+  async getFinale() { return this.load().found._finale?.map || {}; }
+  async saveFinale(map, revealed) {
+    const db = this.load();
+    db.found._finale = { map };
+    db.wichtel._finale = publicFinale(map, revealed);
+    this.save(db);
+  }
+  async saveWho(me, wer) {
+    const db = this.load();
+    (db.found[me] ||= { items: {}, msgs: {} }).wer = wer;
+    this.save(db);
+  }
   reset() { localStorage.removeItem(this.key); this.emit(); }
 }
 
@@ -296,6 +317,25 @@ class FirebaseStore {
     const { doc, setDoc, increment } = this.fs;
     await setDoc(doc(this.db, 'found', me), { guesses: { [day]: { pick, correct, at: Date.now() } } }, { merge: true });
     if (correct) await setDoc(doc(this.db, 'wichtel', me), { points: increment(points) }, { merge: true });
+  }
+
+  async getFinale() {
+    const { doc, getDoc } = this.fs;
+    const snap = await getDoc(doc(this.db, 'found', '_finale'));
+    return snap.exists() ? snap.data().map || {} : {};
+  }
+
+  async saveFinale(map, revealed) {
+    const { doc, writeBatch } = this.fs;
+    const batch = writeBatch(this.db);
+    batch.set(doc(this.db, 'found', '_finale'), { map });
+    batch.set(doc(this.db, 'wichtel', '_finale'), publicFinale(map, revealed));
+    await batch.commit();
+  }
+
+  async saveWho(me, wer) {
+    const { doc, setDoc } = this.fs;
+    await setDoc(doc(this.db, 'found', me), { wer }, { mergeFields: ['wer'] });
   }
 
   async getDesign(day) {
