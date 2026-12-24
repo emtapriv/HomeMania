@@ -14,7 +14,7 @@ export const GAME = {
   guessPoints: 5,         // Punkte für den richtig erratenen Türchen-Gestalter
   guessFromDay: 5,        // im echten Spiel erst ab diesem Dezembertag (Demo: immer)
   // Schlusssprint: Wichtel-Dash und Zielraum öffnen sich zu diesem Zeitpunkt (Demo: sobald Tag 24 eingestellt ist)
-  finaleFrom: '2026-12-24T18:00:00+01:00',
+  finaleFrom: '2026-12-24T12:20:00+01:00',
   // Punktestufen im Rennen: je Stufe einmalig ein Extra-Geschenk samt Extra-Briefmarke
   dashMilestones: [1000, 2500, 4500],
   // Spielleitungs-Übersicht: SHA-256 von 'admin:' + Schlüssel des Spielleiter-Links (verrät nicht, welcher Wichtel es ist)
@@ -102,7 +102,7 @@ export const FEATURES = {
   worldMap: true,        // Fernziele (z. B. Island) per Flugzeug-Symbol und Europa-Ansicht statt am Kartenrand
   designerGuess: true,  // Baumeister-Rätsel: nach dem Fund aller Geschenke raten, wer das Türchen gestaltet hat
   mapGustav: true,   // Post-Rentier Gustav mit Helm fliegt über die Karte und wirft Pakete ab
-  finale: false,     // Schlusssprint: Wichtel-Dash (3D-Rennen) und Zielraum mit Siegerehrung und „Wer war wer?“
+  finale: true,      // Schlusssprint: Wichtel-Dash (3D-Rennen) und Zielraum mit Siegerehrung und „Wer war wer?“
   expressPost: true, // alle Pakete kommen am nächsten Morgen an (statt eins pro Tag) + Eilmeldung „Rentier im Adressier-O-Mat“
 };
 
