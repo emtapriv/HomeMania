@@ -27,11 +27,19 @@ const STEP = 1 / 60;
 // Rennen gegeneinander. Alle fahren unter Tarnnamen, damit niemand verrät, welcher Wichtel er ist.
 const LAP_CHOICES = [1, 2, 3, 5], LAP_LIMIT = 120, // höchstens zwei Minuten je Runde
   V_STAR = 38, STAR_TIME = 5, BLIND_TIME = 3.2, THROW_TIME = 1.3, SEND_GAP = 1.15;
-// Zwei Abschnitte nach Vorbildern aus dem Adventskalender, in Metern ab der Startlinie
+// Abschnitte nach Vorbildern aus dem Adventskalender, in Metern ab der Startlinie
 const ZONES = {
-  klamm: { from: 205, to: 375, title: '🏮 Laternenklamm' },   // Türchen 13
-  island: { from: 610, to: 815, title: '🌋 Vulkaninsel' },     // Türchen 7
+  see: { from: 70, to: 260, title: '⛸️ Eislaufsee' },            // Türchen 10
+  klamm: { from: 360, to: 530, title: '🏮 Laternenklamm' },     // Türchen 13
+  metro: { from: 590, to: 830, title: '🚇 Prager Metro' },      // Türchen 23
+  island: { from: 880, to: 1085, title: '🌋 Vulkaninsel' },     // Türchen 7
+  irland: { from: 1145, to: 1345, title: '🌈 Irland' },         // Türchen 19
 };
+const TUNNEL = { from: ZONES.metro.from + 40, to: ZONES.metro.to - 40, dip: 8 };       // so tief liegt die Metro unter dem Schnee
+const RAINBOW = { from: ZONES.irland.from + 62, to: ZONES.irland.from + 138 };        // auf dem Regenbogen fährt man schneller
+const RAINBOW_COLORS = ['#ff4d5e', '#ff9838', '#ffe04a', '#4fd36b', '#3fb4ff', '#5a6bff', '#b05cff'];
+const RAIL = 4.4, TRAIN = { cars: 3, gap: 8.4, speed: 14 };
+const V_ICE = 33, V_RAINBOW = 38;
 const JUMP_TIME = 1.25;
 const PLACE_POINTS = [1000, 600, 300];
 const SKINS = [
@@ -74,12 +82,14 @@ function seeded(seed) {
   };
 }
 
+const HILLS = [2.2, .4]; // Lage der Hügel entlang der Runde
+
 // ───────────────────────── Strecke ─────────────────────────
 function buildTrack(T) {
   const pts = [];
-  for (let i = 0; i < 40; i++) {
-    const w = (i / 40) * Math.PI * 2;
-    const r = 135 * (1 + 0.2 * Math.sin(3 * w + 0.6) + 0.075 * Math.sin(5 * w + 2));
+  for (let i = 0; i < 48; i++) {
+    const w = (i / 48) * Math.PI * 2;
+    const r = 185 * (1 + .2 * Math.sin(3 * w + .6) + .07 * Math.sin(5 * w + 2) + .03 * Math.sin(7 * w + 1));
     pts.push(new T.Vector3(Math.cos(w) * r * 1.15, 0, Math.sin(w) * r));
   }
   const curve = new T.CatmullRomCurve3(pts, true, 'centripetal');
@@ -97,16 +107,24 @@ function buildTrack(T) {
   const wrap = s => ((s % length) + length) % length;
   // Hügel: geschlossene Wellen, damit Anfang und Ende der Runde zusammenpassen
   const W1 = Math.PI * 4 / length, W2 = Math.PI * 8 / length;
-  const height = s => 6 * Math.sin(W1 * s + 2.2) + 3.4 * Math.sin(W2 * s + .4);
-  const slope = s => 6 * W1 * Math.cos(W1 * s + 2.2) + 3.4 * W2 * Math.cos(W2 * s + .4);
+  const waves = s => 6 * Math.sin(W1 * s + HILLS[0]) + 3.4 * Math.sin(W2 * s + HILLS[1]);
   // Wie weit s in einem Themen-Abschnitt liegt: 0 draußen, 1 mittendrin, mit weichen Rändern
   const zone = (name, s, edge = 24) => { const z = ZONES[name], w = wrap(s); return smooth((w - z.from) / edge) * smooth((z.to - w) / edge); };
+  // Der See ist eben, zur Metro geht es unter die Erde
+  const { see, metro } = ZONES, level = (waves(see.from) + waves(see.to)) / 2, RAMP = 60;
+  const Y = Array.from({ length: n }, (_, i) => {
+    const s = i * step, flat = smooth((s - see.from + RAMP) / RAMP) * smooth((see.to + RAMP - s) / RAMP);
+    return lerp(waves(s), level, flat) - TUNNEL.dip * smooth((s - metro.from) / RAMP) * smooth((metro.to - s) / RAMP);
+  });
+  const UPS = Y.map((_, i) => (Y[(i + 1) % n] - Y[(i + n - 1) % n]) / (2 * step));
+  const along = (list, s) => { const f = wrap(s) / step, i = Math.floor(f) % n; return lerp(list[i], list[(i + 1) % n], f - Math.floor(f)); };
+  const height = s => along(Y, s);
   const at = (s, d = 0) => {
     const f = wrap(s) / step;
     const i = Math.floor(f) % n, j = (i + 1) % n, t = f - Math.floor(f);
     const h = H[i] + turn(H[i], H[j]) * t;
     // Fahrtrichtung (sin h, cos h), rechts davon (-cos h, sin h)
-    return { x: lerp(X[i], X[j], t) - Math.cos(h) * d, z: lerp(Z[i], Z[j], t) + Math.sin(h) * d, h, k: lerp(K[i], K[j], t), y: height(s), up: slope(s) };
+    return { x: lerp(X[i], X[j], t) - Math.cos(h) * d, z: lerp(Z[i], Z[j], t) + Math.sin(h) * d, h, k: lerp(K[i], K[j], t), y: height(s), up: along(UPS, s) };
   };
   const nearest = (x, z) => {
     let m = Infinity, k = 0;
@@ -281,6 +299,51 @@ function buildModels(T, kit) {
     solid: merge([part(box(.24, 3, .24), '#5b3a20', [0, 1.5, 0]), part(box(.9, .16, .16), '#5b3a20', [.35, 2.95, 0]), part(box(.62, .1, .62), '#23232c', [.7, 2.72, 0]), part(cone(.42, .3, 4), '#23232c', [.7, 2.9, 0], [0, Math.PI / 4, 0]), part(box(.62, .1, .62), '#23232c', [.7, 1.98, 0])]),
     light: merge([part(box(.46, .66, .46), '#ffcf5e', [.7, 2.35, 0])]),
   };
+  // Eislaufsee und Metro: stehende Wichtel, Punschhütte, Tor, Schloss auf dem Felsen
+  G.folk = (coat, hat, skates) => merge([
+    part(box(.24, .5, .4), '#3b2412', [-.2, .25, .05]), part(box(.24, .5, .4), '#3b2412', [.2, .25, .05]),
+    part(cyl(.28, .62, 1.3, 9), coat, [0, 1.05, 0]), part(cyl(.54, .56, .12, 9), '#3b2412', [0, .85, 0]), part(cyl(.1, .12, .8, 6), coat, [-.6, 1.3, 0], [0, 0, -.9]), part(cyl(.1, .12, .8, 6), coat, [.6, 1.3, 0], [0, 0, .9]),
+    part(ball(.34), '#f3bd98', [0, 1.88, .02]), part(ball(.1), '#ef8f76', [0, 1.85, .36]), part(cone(.3, .62, 7), '#ffffff', [0, 1.55, .2], [Math.PI - .25, 0, 0]),
+    part(cyl(.4, .4, .13, 10), '#fff7ee', [0, 2.09, 0]), part(cone(.37, 1.05, 9), hat, [0, 2.62, -.06], [-.13, 0, 0]), part(ball(.13), '#ffffff', [0, 3.14, -.13]),
+    ...(skates ? [-.2, .2].map(x => part(box(.06, .12, .7), '#dfe8f5', [x, -.02, .05])) : []),
+  ]);
+  G.hut = {
+    solid: merge([
+      part(box(6, 1.5, 4), '#6b4226', [0, .75, 0]), part(box(6, 2.6, .3), '#6b4226', [0, 2.6, -1.85]), ...[-2.85, 2.85].map(x => part(box(.3, 2.6, 4), '#7d5030', [x, 2.6, 0])), part(box(6.6, .2, .9), '#a87445', [0, 1.55, 2.1]),
+      part(box(7.4, .35, 3), '#5a3820', [0, 4.6, 1.15], [.45, 0, 0]), part(box(7.4, .35, 3), '#5a3820', [0, 4.6, -1.15], [-.45, 0, 0]), part(box(7.6, .3, 3.1), '#f6faff', [0, 4.9, 1.15], [.45, 0, 0]), part(box(7.6, .3, 3.1), '#f6faff', [0, 4.9, -1.15], [-.45, 0, 0]),
+      part(cyl(.6, .5, .8, 10), '#a3201f', [1.4, 2, 1.6]), part(box(3.4, .8, .12), '#1f6b3f', [0, 4.1, 2.3]),
+    ]),
+    light: merge([part(box(5.4, 2.2, .1), '#ffc65c', [0, 2.8, -1.6]), ...[-2, -1, 0, 1, 2].map((x, i) => part(ball(.16), ['#ff4d5e', '#ffd34d', '#57e389', '#58b7ff', '#ff8ae2'][i], [x, 3.6, 2.35]))]),
+  };
+  G.goal = merge([...[-2, 2].map(x => part(box(.18, 2, .18), '#e01b2e', [x, 1, 0])), part(box(4.18, .18, .18), '#e01b2e', [0, 2, 0]), ...[-1.5, -1, -.5, 0, .5, 1, 1.5].map(x => part(box(.05, 2.3, .05), '#f4f8ff', [x, 1, -.55], [.5, 0, 0])), ...[.4, .9, 1.4].map(y => part(box(4, .05, .05), '#f4f8ff', [0, y, -.9 + y * .5]))]);
+  const spire = (x, z, h, w) => [part(cyl(w, w, h, 8), '#f2ecdf', [x, h / 2, z]), part(cone(w * 1.35, w * 3.2, 8), '#33608f', [x, h + w * 1.6, z])];
+  G.castle = {
+    solid: merge([part(cone(30, 40, 7), '#5a6a94', [0, 6, 0]), part(cyl(15, 19, 9, 7), '#6d7fab', [0, 17, 0]), part(cyl(15.2, 15.2, .8, 7), '#f4f8ff', [0, 21.6, 0]),
+      ...[part(box(15, 9, 8), '#f2ecdf', [0, 26, 0]), part(cone(8, 5, 4), '#33608f', [0, 33, 0], [0, Math.PI / 4, 0], [1.35, 1, .75]), part(box(20, 4, 11), '#e6dfd0', [0, 23.5, 0])],
+      ...[[-8.5, 3, 34, 1.6], [8.5, 3, 41, 1.9], [9.5, -4, 31, 1.4], [-9, -4, 30, 1.4]].flatMap(a => spire(...a))]),
+    light: merge([-5, -2.5, 0, 2.5, 5].flatMap(x => [24.5, 28].map(y => part(box(1, 1.7, .2), '#ffcf5e', [x, y, 4.1])))),
+  };
+  // Metrowagen, silbern mit rotem Streifen; vorn ist +z
+  G.wagon = {
+    solid: merge([part(box(2.7, 2.7, 8), '#c4c9d6', [0, 1.75, 0]), part(box(2.4, .4, 7.8), '#9ba2b5', [0, 3.2, 0]), part(box(2.76, .55, 8.04), '#d3182c', [0, 1.05, 0]), part(box(2.2, .5, 7.4), '#23232c', [0, .3, 0]), part(box(2, 1, .1), '#141a30', [0, 2.35, 4.02])]),
+    light: merge([...[-1.37, 1.37].flatMap(x => [-2.7, -.9, .9, 2.7].map(z => part(box(.06, .9, 1.2), '#ffe9a8', [x, 2.25, z]))), ...[-.85, .85].map(x => part(ball(.24), '#fffbe0', [x, 1.05, 4.05])), part(box(1, .28, .08), '#ff9d2e', [0, 3, 4.06])]),
+  };
+  // Irland: Schaf, Cottage, Trockenmauer, Keltenkreuz, Leuchtturm, Goldtopf, Regenbogen
+  G.sheep = merge([part(ball(.75), '#f7f4ea', [0, 1.2, 0], [0, 0, 0], [.95, .9, 1.3]), part(ball(.42), '#f7f4ea', [.3, 1.6, .3]), part(ball(.42), '#f7f4ea', [-.3, 1.6, -.2]), part(ball(.4), '#2b2730', [0, 1.6, 1.05], [0, 0, 0], [.8, 1, 1.15]), part(ball(.3), '#f7f4ea', [0, 1.95, .9]),
+    part(box(.3, .12, .16), '#2b2730', [-.4, 1.7, .95]), part(box(.3, .12, .16), '#2b2730', [.4, 1.7, .95]), part(ball(.07), '#ffffff', [-.17, 1.7, 1.45]), part(ball(.07), '#ffffff', [.17, 1.7, 1.45]), part(cyl(.44, .44, .16, 9), '#e01b2e', [0, 1.42, .78], [1.2, 0, 0]),
+    ...[[-.35, .55], [.35, .55], [-.35, -.55], [.35, -.55]].map(([x, z]) => part(box(.18, .7, .18), '#2b2730', [x, .35, z]))]);
+  G.cottage = {
+    solid: merge([part(box(9, 3, 5), '#f3f0e6', [0, 1.5, 0]), ...[1, -1].map(q => part(box(9.8, .6, 3.9), '#c79a4b', [0, 4.05, q * 1.45], [q * .72, 0, 0])), part(box(9.9, .5, .8), '#a87b34', [0, 5.35, 0]), ...[-4.3, 4.3].flatMap(x => [part(box(.5, 2.6, 3.4), '#f3f0e6', [x, 3.6, 0], [0, 0, 0], [1, .9, .8]), part(box(1, 1.6, 1.2), '#f3f0e6', [x * .95, 6, 0])]), part(box(1.3, 2.1, .14), '#c8102e', [0, 1.05, 2.54]), part(cyl(.42, .42, .1, 10), '#2f7f3f', [0, 1.55, 2.66], [Math.PI / 2, 0, 0])]),
+    light: merge([-2.8, 2.8].map(x => part(box(1.3, 1, .1), '#ffd36b', [x, 1.75, 2.54]))),
+  };
+  G.wall = merge([[-1.2, .3, .9, 0], [-.35, .3, .7, .1], [.5, .32, .9, -.08], [1.25, .3, .6, 0], [-.9, .85, .8, .05], [0, .88, .95, 0], [.95, .85, .8, -.05], [-.4, 1.3, .7, .1], [.5, 1.3, .8, 0]].map(([z, y, w, x], i) => part(box(.7, .5, w), ['#8b8d95', '#777a84', '#9a9ca3'][i % 3], [x, y, z])));
+  G.cross = merge([part(box(1.6, .6, 1), '#7f858c', [0, .3, 0]), part(box(.6, 4, .4), '#959ba2', [0, 2.4, 0]), part(box(2.2, .55, .4), '#959ba2', [0, 3.3, 0]), part(new T.TorusGeometry(.8, .16, 5, 14), '#a8adb3', [0, 3.3, 0])]);
+  G.lighthouse = {
+    solid: merge([part(cone(22, 16, 8), '#3f7f45', [0, 1, 0]), ...[0, 1, 2, 3, 4].map(i => part(cyl(2.3 - i * .25, 2.5 - i * .25, 4, 10), i % 2 ? '#ffffff' : '#d3182c', [0, 9 + i * 4, 0])), part(cyl(2, 2, .4, 10), '#2b2730', [0, 27.2, 0]), part(cone(1.6, 1.8, 10), '#d3182c', [0, 30.4, 0])]),
+    light: merge([part(cyl(1.1, 1.1, 2, 10), '#fff0a8', [0, 28.4, 0])]),
+  };
+  G.pot = merge([part(ball(1.3, 10, 7), '#24222c', [0, 1.1, 0]), part(cyl(1.15, 1.15, .3, 12), '#35323f', [0, 2, 0]), ...[[0, 0], [.5, .3], [-.5, .2], [.1, -.5], [-.3, -.3]].map(([x, z]) => part(ball(.42), '#ffc928', [x, 2.25, z]))]);
+  G.rainbow = merge(RAINBOW_COLORS.map((c, i) => part(new T.TorusGeometry(18.6 - i * .7, .37, 5, 30, Math.PI), c)));
   G.icicle = merge([part(cone(.95, 4.6, 7), '#c9f1ff', [0, 2.3, 0], [Math.PI, 0, 0]), part(cone(.45, 3, 6), '#eafaff', [.75, 3.1, .2], [Math.PI, 0, 0]), part(cone(.4, 2.5, 6), '#eafaff', [-.7, 3.35, -.1], [Math.PI, 0, 0])]);
   G.snowman = merge([
     part(ball(1.1), '#f6faff', [0, .95, 0]), part(ball(.8), '#f6faff', [0, 2.35, 0]), part(ball(.55), '#f6faff', [0, 3.4, 0]),
@@ -345,11 +408,11 @@ function buildWorldScene(T, scene, track, kit, G) {
   scene.add(sun);
 
   // Schneelandschaft mit sanften Hügeln abseits der Strecke
-  const ground = new T.PlaneGeometry(900, 900, 90, 90).toNonIndexed();
+  const ground = new T.PlaneGeometry(1200, 1200, 120, 120).toNonIndexed();
   ground.rotateX(-Math.PI / 2);
   const gp = ground.attributes.position;
   const hill = (x, z) => {
-    const near = track.nearest(x, z), away = clamp((near.dist - 24) / 40, 0, 1);
+    const near = track.nearest(x, z), flat = 24 + 14 * track.zone('metro', near.s, 10) + 30 * track.zone('see', near.s, 10), away = clamp((near.dist - flat) / 40, 0, 1);
     return track.height(near.s) * (1 - away) - .4 + away * (4 + 3.5 * Math.sin(x * .045) + 3.5 * Math.cos(z * .05 + x * .02));
   };
   const cache = new Map();
@@ -359,7 +422,17 @@ function buildWorldScene(T, scene, track, kit, G) {
     gp.setY(i, cache.get(key));
   }
   ground.computeVertexNormals();
-  scene.add(new T.Mesh(ground, new T.MeshLambertMaterial({ color: '#eaf1ff', flatShading: true })));
+  // Schnee, nur am See Eis und in Irland Wiese
+  {
+    const tones = new Float32Array(gp.count * 3), c = new T.Color(), tint = seeded(19);
+    for (let i = 0; i < gp.count; i += 3) {
+      const q = track.nearest((gp.getX(i) + gp.getX(i + 1) + gp.getX(i + 2)) / 3, (gp.getZ(i) + gp.getZ(i + 1) + gp.getZ(i + 2)) / 3);
+      c.set(q.dist < 52 && track.zone('see', q.s, 1) > 0 ? '#a9d9f0' : q.dist < 88 && track.zone('irland', q.s, 1) > 0 ? ['#4f9a4a', '#5aa653', '#468c45'][Math.floor(tint() * 3)] : '#eaf1ff');
+      for (let k = 0; k < 3; k++) tones.set([c.r, c.g, c.b], (i + k) * 3);
+    }
+    ground.setAttribute('color', new T.BufferAttribute(tones, 3));
+  }
+  scene.add(new T.Mesh(ground, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
 
   // Fahrbahn, Zuckerstangen-Randsteine und Schneewälle als Bänder
   const ribbon = (d0, d1, y0, y1, color) => {
@@ -377,19 +450,22 @@ function buildWorldScene(T, scene, track, kit, G) {
     g.computeVertexNormals();
     scene.add(new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
   };
-  // In der Klamm fährt man über Holzbohlen, auf der Insel über dunkle Lava
-  const themed = (normal, klamm, island) => i => { const at = i * track.step; return track.zone('klamm', at, 4) > .5 ? klamm(i) : track.zone('island', at, 4) > .5 ? island(i) : normal(i); };
-  ribbon(-HALF, HALF, .02, .02, themed(i => (i % 8 < 4 ? '#8199cf' : '#7b92c8'), i => (i % 2 ? '#93612f' : '#835427'), i => (i % 8 < 4 ? '#4d4a63' : '#474459')));
-  ribbon(-.14, .14, .04, .04, themed(i => (i % 6 < 3 ? '#dce8ff' : '#7f96cb'), i => (i % 2 ? '#93612f' : '#835427'), i => (i % 6 < 3 ? '#ff9a4a' : '#4a475e')));
+  // Jeder Abschnitt hat seinen eigenen Belag: Eis, Holzbohlen, Beton, Lava, Feldweg
+  const themed = (normal, by) => i => { const at = i * track.step, name = Object.keys(by).find(z => track.zone(z, at, 4) > .5); return (name ? by[name] : normal)(i); };
+  const two = (a, b, every = 8) => i => (i % every < every / 2 ? a : b);
+  ribbon(-HALF, HALF, .02, .02, themed(two('#8199cf', '#7b92c8'), { see: two('#bfe8f8', '#b3e0f4'), klamm: two('#93612f', '#835427', 2), metro: two('#565666', '#505060'), island: two('#4d4a63', '#474459'), irland: two('#94805a', '#8b7752') }));
+  ribbon(-.14, .14, .04, .04, themed(two('#dce8ff', '#7f96cb', 6), { see: two('#e8f9ff', '#b9e4f6', 6), klamm: two('#93612f', '#835427', 2), metro: two('#ffd34d', '#54545f', 6), island: two('#ff9a4a', '#4a475e', 6), irland: two('#a8946c', '#8f7b55', 6) }));
   for (const side of [-1, 1]) {
-    ribbon(side * HALF, side * (HALF + .8), .08, .1, i => (i % 4 < 2 ? '#e01b2e' : '#ffffff'));
-    ribbon(side * (HALF + .8), side * (HALF + 3.4), .06, .75, themed(() => '#f4f8ff', () => '#dcecff', i => (i % 5 < 2 ? '#4b475b' : '#3a3747')));
-    ribbon(side * (HALF + 3.4), side * (HALF + 5.6), .75, -1.6, themed(() => '#dfe8fb', () => '#6f86ba', () => '#34313f'));
+    ribbon(side * HALF, side * (HALF + .8), .08, .1, two('#e01b2e', '#ffffff', 4));
+    ribbon(side * (HALF + .8), side * (HALF + 3.4), .06, .75, themed(() => '#f4f8ff', { see: () => '#eef9ff', klamm: () => '#dcecff', metro: () => '#6c6c7c', island: two('#4b475b', '#3a3747', 5), irland: two('#5aa653', '#4f9a4a') }));
+    ribbon(side * (HALF + 3.4), side * (HALF + 5.6), .75, -1.6, themed(() => '#dfe8fb', { see: () => '#d3ecf9', klamm: () => '#6f86ba', metro: () => '#4a4a58', island: () => '#34313f', irland: () => '#3f7f3c' }));
   }
 
   // Bäume, Häuser und Figuren – immer mit Abstand zur Strecke
   const used = [];
-  const wild = (x, z) => { const q = track.nearest(x, z); return !(q.dist < 48 && track.zone('klamm', q.s, 1) > 0) && !(q.dist < 95 && track.zone('island', q.s, 1) > 0); };
+  // So weit halten Dorf und Wald Abstand von den Abschnitten
+  const KEEP = { see: 60, klamm: 48, metro: 50, island: 95, irland: 90 };
+  const wild = (x, z) => { const q = track.nearest(x, z); return !Object.keys(KEEP).some(n => q.dist < KEEP[n] && track.zone(n, q.s, 1) > 0); };
   const free = (x, z, r) => track.nearest(x, z).dist > HALF + 5.5 + r && used.every(u => (u[0] - x) ** 2 + (u[1] - z) ** 2 > (u[2] + r) ** 2);
   const beside = (s, d, r) => { const p = track.at(s, d); if (!free(p.x, p.z, r) || !wild(p.x, p.z)) return null; used.push([p.x, p.z, r]); return p; };
   const houses = [[], [], []], trees = [], men = [], canes = [];
@@ -403,7 +479,7 @@ function buildWorldScene(T, scene, track, kit, G) {
   }
   for (let s = 5; s < track.length; s += 37) { const side = rnd() < .5 ? 1 : -1, p = beside(s, side * (HALF + 7.6), 1.2); if (p) men.push(place(p.x, p.y - .2, p.z, p.h + side * Math.PI / 2 + .5, .75 + rnd() * .3)); }
   for (let s = 20; s < track.length; s += 45) for (const side of [-1, 1]) { const p = beside(s, side * (HALF + 6.6), .7); if (p) canes.push(place(p.x, p.y - .3, p.z, p.h + (side < 0 ? Math.PI : 0), .9)); }
-  for (let i = 0; i < 1500 && trees.length < 420; i++) {
+  for (let i = 0; i < 2200 && trees.length < 520; i++) {
     const p = track.at(rnd() * track.length, (rnd() < .5 ? -1 : 1) * (HALF + 8 + rnd() * rnd() * 75));
     if (!free(p.x, p.z, 1.9) || !wild(p.x, p.z)) continue;
     used.push([p.x, p.z, 1.9]);
@@ -414,7 +490,7 @@ function buildWorldScene(T, scene, track, kit, G) {
   instances(G.snowman, kit.mat, men);
   instances(G.cane, kit.mat, canes);
   const peaks = [];
-  for (let i = 0; i < 16; i++) { const w = i / 16 * Math.PI * 2 + rnd() * .2, r = 330 + rnd() * 60; peaks.push(place(Math.cos(w) * r, -6, Math.sin(w) * r, rnd() * 6, .7 + rnd() * .7)); }
+  for (let i = 0; i < 16; i++) { const w = i / 16 * Math.PI * 2 + rnd() * .2, r = 410 + rnd() * 60; peaks.push(place(Math.cos(w) * r, -6, Math.sin(w) * r, rnd() * 6, .7 + rnd() * .7)); }
   const mountainMat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false });
   instances(G.mountain, mountainMat, peaks);
 
@@ -437,14 +513,14 @@ function buildWorldScene(T, scene, track, kit, G) {
     }
   };
   // Wo eine Girlande die Strecke quert, sind die Masten höher, damit sie auch an Hügeln über dem Blick hängt
-  const tall = i => (i % spans % 3 === 1 ? 1.5 : 1), gorge = i => track.zone('klamm', i * gap, 1) > 0;
+  const tall = i => (i % spans % 3 === 1 ? 1.5 : 1), bare = i => ['klamm', 'metro', 'irland'].some(n => track.zone(n, i * gap, 1) > 0);
   const top = (i, d) => { const p = track.at(i * gap, d); return [p.x, p.y + 5.2 * tall(i), p.z]; };
   for (let i = 0; i < spans; i++) {
-    if (gorge(i)) continue; // dort hängen Laternen
+    if (bare(i)) continue;
     for (const side of [-1, 1]) {
       const p = track.at(i * gap, side * sides);
       poles.push(place(p.x, p.y + .2, p.z, 0, tall(i)));
-      if (!gorge(i + 1)) chain(top(i, side * sides), top(i + 1, side * sides), 1.1, 9);
+      if (!bare(i + 1)) chain(top(i, side * sides), top(i + 1, side * sides), 1.1, 9);
     }
     if (tall(i) > 1) chain(top(i, -sides), top(i, sides), .7, 12);
   }
@@ -571,6 +647,112 @@ function buildWorldScene(T, scene, track, kit, G) {
       m.position.set(q.x, q.y - .3, q.z); scene.add(m); geysers.push({ m, phase: s, high: 13 });
     }
   }
+  // Streifen entlang eines Teilstücks der Strecke, zum Beispiel Bahnsteig, Gleise oder Regenbogen
+  const strips = { matt: [[], []], hell: [[], []] };
+  const strip = (kind, from, to, d0, d1, y0, y1, color) => {
+    const [pos, col] = strips[kind], c = new T.Color(), count = Math.round((to - from) / 2.5), w = (to - from) / count;
+    for (let i = 0; i < count; i++) {
+      const tone = color(i); if (!tone) continue;
+      const pt = (s, d, y) => { const q = track.at(s, d); return [q.x, q.y + y, q.z]; }, s0 = from + i * w, s1 = s0 + w;
+      const a = pt(s0, d0, y0), b = pt(s0, d1, y1), e = pt(s1, d0, y0), f = pt(s1, d1, y1);
+      pos.push(...a, ...b, ...e, ...b, ...f, ...e);
+      c.set(tone); for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
+    }
+  };
+  // Ein großes Bauwerk abseits, auf der Seite mit mehr Platz zur Strecke
+  const landmark = (s, d) => { const [a, b] = [-1, 1].map(side => track.at(s, side * d)); return track.nearest(a.x, a.z).dist > track.nearest(b.x, b.z).dist ? a : b; };
+  const facing = (p, s) => { const q = track.at(s); return Math.atan2(q.x - p.x, q.z - p.z); };
+  const board = (w, h, draw) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ side: T.DoubleSide, transparent: true, map: canvasTexture(T, 512, Math.round(512 * h / w), draw) }));
+  const upright = (m, s, d, y) => { const q = track.at(s, d); m.position.set(q.x, q.y + y, q.z); m.rotation.y = q.h + Math.PI; scene.add(m); };
+
+  // ── Eislaufsee (Türchen 10): Schloss auf dem Felsen, Punschhütte, Wichtel auf Kufen ──
+  const skaters = [];
+  {
+    const Z = ZONES.see, c = landmark(Z.from + 215, 88), castle = [place(c.x, hill(c.x, c.z) - 4, c.z, facing(c, Z.from + 60), 1.25)];
+    instances(G.castle.solid, kit.mat, castle); instances(G.castle.light, kit.glow, castle);
+    const huts = [[40, 1], [118, -1]].map(([s, side]) => { const q = track.at(Z.from + s, side * (HALF + 13)); return place(q.x, q.y - .5, q.z, q.h + side * Math.PI / 2, 1.15); });
+    instances(G.hut.solid, kit.mat, huts); instances(G.hut.light, kit.glow, huts);
+    instances(G.goal, kit.mat, [[78, 1, 0], [100, 1, Math.PI]].map(([s, side, turn]) => { const q = track.at(Z.from + s, side * (HALF + 17)); return place(q.x, q.y - .4, q.z, q.h + turn, 1.3); }));
+    const looks = [['#2f7fe0', '#e01b2e'], ['#e01b2e', '#22a35a'], ['#22a35a', '#f2b632'], ['#a743d8', '#58b7ff']].map(([a, b]) => G.folk(a, b, true));
+    [[28, -1, 11, 3.5], [66, -1, 12, 4], [88, 1, 12, 4], [96, 1, 16, 6], [132, 1, 11, 3.5], [150, -1, 11, 3.5], [172, 1, 12, 4]].forEach(([s, side, d, r], i) => {
+      const q = track.at(Z.from + s, side * (HALF + d)), m = new T.Mesh(looks[i % 4], kit.mat);
+      m.scale.setScalar(1.35); scene.add(m); skaters.push({ m, x: q.x, y: q.y - .2, z: q.z, r, w: (i % 2 ? -1 : 1) * (.7 + i * .08), p: i });
+    });
+  }
+
+  // ── Prager Metro (Türchen 23): Röhre mit den bunten Kuppelkacheln, Bahnsteige, drei Stationen ──
+  {
+    const { from, to } = TUNNEL, rings = Math.round((to - from) / 5), cols = 16, w = (to - from) / rings;
+    const lines = [{ tones: ['#3fae6a', '#d9b64a'], sign: '#1f9d55', id: 'A', name: 'Staroměstská' }, { tones: ['#f2c230', '#e58a2b'], sign: '#d9a400', id: 'B', name: 'Náměstí Republiky' }, { tones: ['#d8394a', '#b9c0d0'], sign: '#d3182c', id: 'C', name: 'Vyšehrad' }];
+    const tile = { pos: [], col: [], uv: [] }, mound = { pos: [], col: [] }, c = new T.Color(), noise = seeded(23);
+    // Innen eine halbe Ellipse, außen ein verschneiter Hügel darüber
+    const inner = (s, k) => { const a = Math.PI * k / cols, q = track.at(s, Math.cos(a) * 20); return [q.x, q.y - .3 + Math.sin(a) * 10.3, q.z]; };
+    const outer = (s, k) => { const a = Math.PI * k / cols, bend = track.at(s).k, d = Math.cos(a) * 44, q = track.at(s, d * bend > 0 ? Math.sign(d) * Math.min(Math.abs(d), .8 / Math.abs(bend)) : d); return [q.x, q.y - 1 + Math.sin(a) ** .8 * 14, q.z]; };
+    const quad = (o, a, b, d, e, color, f = 1) => { o.pos.push(...a, ...b, ...d, ...b, ...e, ...d); c.set(color).multiplyScalar(f); for (let k = 0; k < 6; k++) o.col.push(c.r, c.g, c.b); };
+    for (let i = 0; i < rings; i++) for (let k = 0; k < cols; k++) {
+      const s0 = from + i * w, s1 = s0 + w, line = lines[Math.floor(i / rings * 3)];
+      quad(tile, inner(s0, k), inner(s0, k + 1), inner(s1, k), inner(s1, k + 1), line.tones[k > 5 && k < 10 ? 1 : (k + i) % 4 ? 0 : 1], .92 + noise() * .16);
+      tile.uv.push(0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0);
+      quad(mound, outer(s0, k), outer(s0, k + 1), outer(s1, k), outer(s1, k + 1), '#eaf1ff', .95 + noise() * .05);
+    }
+    for (const s of [from, to]) for (let k = 0; k < cols; k++) quad(mound, inner(s, k), inner(s, k + 1), outer(s, k), outer(s, k + 1), k % 2 ? '#7d7690' : '#736c86');
+    const build = (o, mat) => {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(o.pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(o.col, 3));
+      if (o.uv) g.setAttribute('uv', new T.Float32BufferAttribute(o.uv, 2));
+      g.computeVertexNormals(); scene.add(new T.Mesh(g, mat));
+    };
+    const dimple = canvasTexture(T, 64, 64, g => {
+      g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#777'; g.lineWidth = 2; g.strokeRect(0, 0, 64, 64);
+      const l = g.createRadialGradient(26, 24, 3, 32, 32, 25); l.addColorStop(0, '#ffffff'); l.addColorStop(.7, '#d0d0d0'); l.addColorStop(1, '#848484');
+      g.fillStyle = l; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.fill();
+    });
+    build(tile, new T.MeshBasicMaterial({ vertexColors: true, map: dimple, side: T.DoubleSide }));
+    build(mound, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide }));
+    for (const side of [-1, 1]) {
+      strip('matt', from, to, side * 13, side * 20, 1.1, 1.1, i => (i % 2 ? '#a9a6b4' : '#9d9aa9'));
+      strip('matt', from, to, side * 13, side * 13, -.6, 1.1, () => '#5c5868');
+      strip('hell', from, to, side * 13.1, side * 13.6, 1.14, 1.14, () => '#ffd34d');
+      strip('hell', from, to, side * 4.7, side * 5.5, 9.25, 9.25, i => (i % 3 ? '#fff6d8' : null));
+      for (const x of [-.75, .75]) strip('matt', ZONES.metro.from + 6, ZONES.metro.to - 6, side * RAIL + x - .09, side * RAIL + x + .09, .055, .055, () => '#d5d9e4');
+    }
+    lines.forEach((l, i) => upright(board(9, 1.7, (g, bw, bh) => {
+      g.fillStyle = '#14162a'; g.beginPath(); g.roundRect(0, 0, bw, bh, 16); g.fill(); g.fillStyle = l.sign; g.beginPath(); g.arc(50, bh / 2, 34, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = '900 46px system-ui, sans-serif'; g.fillText(l.id, 50, bh / 2 + 3); g.textAlign = 'left'; g.font = '800 42px system-ui, sans-serif'; g.fillText(l.name, 104, bh / 2 + 3, bw - 120);
+    }), lerp(from, to, (i + .4) / 3), 0, 7.4));
+    upright(board(13, 3.6, (g, bw, bh) => {
+      g.fillStyle = '#c8102e'; g.beginPath(); g.roundRect(0, 0, bw, bh, 20); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(18, 18, 106, bh - 36, 14); g.fill();
+      g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#c8102e'; g.font = '900 92px system-ui, sans-serif'; g.fillText('M', 71, bh / 2 + 5); g.fillStyle = '#fff'; g.font = '900 88px system-ui, sans-serif'; g.fillText('METRO', 318, bh / 2 + 5);
+    }), from - .5, 0, 12.2);
+    const crowd = [[], [], []];
+    for (let i = 0; i < 27; i++) { const side = i % 2 ? 1 : -1, q = track.at(from + 5 + i * (to - from - 10) / 27, side * (14.6 + noise() * 2.6)); crowd[i % 3].push(place(q.x, q.y + 1.1, q.z, q.h + side * Math.PI / 2 + noise() - .5, 1 + noise() * .2)); }
+    [['#2f7fe0', '#f2b632'], ['#a3201f', '#58b7ff'], ['#22a35a', '#e01b2e']].forEach(([a, b], i) => instances(G.folk(a, b), kit.mat, crowd[i]));
+  }
+
+  // ── Irland (Türchen 19): grüne Hügel, Schafe, Cottages und die Regenbogenstraße ──
+  {
+    const Z = ZONES.irland, noise = seeded(17), walls = [], flock = [];
+    RAINBOW_COLORS.forEach((color, i) => { const w = HALF * 2 / 7; strip('hell', RAINBOW.from, RAINBOW.to, -HALF + i * w, -HALF + (i + 1) * w, .05, .05, () => color); });
+    const bows = [0, .5, 1].map(f => { const q = track.at(lerp(RAINBOW.from, RAINBOW.to, f)); return place(q.x, q.y - 1.5, q.z, q.h); });
+    instances(G.rainbow, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .78, depthWrite: false }), bows);
+    for (let s = Z.from + 4; s < Z.to - 3; s += 3.4) for (const side of [-1, 1]) { if (noise() < .08) continue; const q = track.at(s, side * (HALF + 7)); if (track.nearest(q.x, q.z).dist > HALF + 6) walls.push(place(q.x, q.y - .5, q.z, q.h, 1.1)); }
+    instances(G.wall, kit.mat, walls);
+    const homes = [[24, -1, 16], [52, 1, 19], [160, -1, 17]].map(([s, side, d]) => { const q = track.at(Z.from + s, side * (HALF + d)); return place(q.x, hill(q.x, q.z), q.z, q.h + side * Math.PI / 2, 1.25); });
+    instances(G.cottage.solid, kit.mat, homes); instances(G.cottage.light, kit.glow, homes);
+    for (let i = 0; i < 26; i++) { const side = noise() < .5 ? -1 : 1, q = track.at(Z.from + 4 + noise() * (Z.to - Z.from - 8), side * (HALF + 10 + noise() * 22)); if (track.nearest(q.x, q.z).dist > HALF + 9) flock.push(place(q.x, hill(q.x, q.z) - .1, q.z, noise() * 6, .9 + noise() * .4)); }
+    instances(G.sheep, kit.mat, flock);
+    const crosses = [[76, -1], [178, 1]].map(([s, side]) => { const q = track.at(Z.from + s, side * (HALF + 10)); return place(q.x, q.y - .4, q.z, q.h + Math.PI, 1.3); });
+    instances(G.cross, kit.mat, crosses);
+    instances(G.pot, kit.mat, [-1, 1].map(side => { const q = track.at(RAINBOW.to, side * (HALF + 4.6)); return place(q.x, q.y + .1, q.z, 0, 1.1); }));
+    const l = landmark(Z.from + 110, 74), tower = [place(l.x, hill(l.x, l.z) - 3, l.z)];
+    instances(G.lighthouse.solid, kit.mat, tower); instances(G.lighthouse.light, kit.glow, tower);
+    glowAt.push([l.x, hill(l.x, l.z) + 25.4, l.z]);
+  }
+  for (const [kind, Mat] of [['matt', T.MeshLambertMaterial], ['hell', T.MeshBasicMaterial]]) {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(strips[kind][0], 3)); g.setAttribute('color', new T.Float32BufferAttribute(strips[kind][1], 3)); g.computeVertexNormals();
+    scene.add(new T.Mesh(g, new Mat({ vertexColors: true, side: T.DoubleSide })));
+  }
   const lampHalo = new T.BufferGeometry();
   lampHalo.setAttribute('position', new T.Float32BufferAttribute(glowAt.flat(), 3));
   scene.add(new T.Points(lampHalo, new T.PointsMaterial({ size: 5, map: spark, color: '#ffb84d', transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })));
@@ -583,16 +765,25 @@ function buildWorldScene(T, scene, track, kit, G) {
     scene.add(m);
     return m;
   });
-  const fogs = { normal: new T.Color('#a3a6da'), klamm: new T.Color('#6f86c4'), island: new T.Color('#3a3f7c') }, skies = { normal: new T.Color('#ffffff'), klamm: new T.Color('#a9b8ea'), island: new T.Color('#5a62a8') };
-  // Stimmung passend zum Abschnitt, dazu Geysire, Rauch und Polarlicht
+  // Licht je Abschnitt: Nebel, Himmel, Umgebungslicht, Sonne, Schneefall
+  const MOODS = [['klamm', '#6f86c4', '#a9b8ea', 1.9, 1.3, 1], ['island', '#3a3f7c', '#5a62a8', 1.6, .8, 1], ['see', '#8b9ede', '#b4bff0', 2.3, 1.7, 1], ['metro', '#3d3850', '#ffffff', 2, .5, 0], ['irland', '#93b4c8', '#bcd2ea', 2.4, 1.9, .3]]
+    .map(([name, fog, tone, amb, dir, flakes]) => ({ name, fog: new T.Color(fog), tone: new T.Color(tone), amb, dir, flakes }));
+  // Stimmung passend zum Abschnitt, dazu Geysire, Rauch, Polarlicht und Eisläufer. Gibt zurück, wie dicht es schneit.
   function mood(s, t, eye) {
-    const k = track.zone('klamm', s + 10, 45), n = track.zone('island', s + 10, 45);
-    scene.fog.color.copy(fogs.normal).lerp(fogs.klamm, k).lerp(fogs.island, n);
-    sky.material.color.copy(skies.normal).lerp(skies.klamm, k).lerp(skies.island, n);
-    hemi.intensity = 2.6 - .7 * k - 1 * n; sun.intensity = 1.9 - .6 * k - 1.1 * n;
+    const n = track.zone('island', s + 10, 45);
+    let amb = 2.6, dir = 1.9, flakes = 1;
+    scene.fog.color.set('#a3a6da'); sky.material.color.set('#ffffff');
+    for (const m of MOODS) {
+      const k = track.zone(m.name, m.name === 'metro' ? s : s + 10, 45); if (!k) continue;
+      scene.fog.color.lerp(m.fog, k); sky.material.color.lerp(m.tone, k);
+      amb = lerp(amb, m.amb, k); dir = lerp(dir, m.dir, k); flakes = lerp(flakes, m.flakes, k);
+    }
+    hemi.intensity = amb; sun.intensity = dir;
+    for (const k of skaters) { const w = t * k.w + k.p; k.m.position.set(k.x + Math.cos(w) * k.r, k.y, k.z + Math.sin(w) * k.r); k.m.rotation.set(0, -w + (k.w > 0 ? 0 : Math.PI), k.w > 0 ? .18 : -.18); }
     veils.forEach((m, i) => { m.material.opacity = .15 + .85 * n * (.75 + .25 * Math.sin(t * .8 + i * 2)); m.position.set(eye.x, eye.y + 95 + i * 14, eye.z); m.rotation.y = t * .02 * (i % 2 ? 1 : -1); });
     for (const g of geysers) { const f = Math.max(0, Math.sin(t * 1.1 + g.phase)) ** 2; g.m.scale.set(.7 + f * .5, .3 + f * g.high, .7 + f * .5); }
     for (const q of smoke) { const f = (t * .06 + q.k) % 1; q.m.position.set(q.x + f * 22, q.y + f * 48, q.m.position.z); q.m.scale.setScalar(.7 + f * 2); }
+    return flakes;
   }
 
   // Start- und Zielbogen
@@ -701,6 +892,7 @@ function createAudio() {
     boost: safe(t => { tone(160, t, .6, { type: 'sawtooth', vol: .12, to: 900 }); noise(t, .6, .18, 2400); }),
     crash: safe(t => { tone(240, t, .4, { vol: .2, to: 45 }); noise(t, .35, .5, 900); }),
     slip: safe(t => tone(1100, t, .55, { type: 'sine', vol: .12, to: 320 })),
+    horn: safe(t => { for (const f of [311, 370]) tone(f, t, .55, { type: 'sawtooth', vol: .07 }); }),
     beep: safe((t, high) => tone(hz(high ? 12 : 0), t, high ? .45 : .16, { vol: .12 })),
     over: safe(t => [7, 4, 0, -5].forEach((n, i) => tone(hz(n), t + i * .17, .26, { vol: .12 }))),
   };
@@ -1141,6 +1333,15 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
     barrier() { const g = new T.Group(); g.add(new T.Mesh(models.barrier, kit.mat), shadow(2.8, .6)); return g; },
     zapfen() { const g = new T.Group(), m = new T.Mesh(models.icicle, kit.mat), ring = shadow(1.9, 1.9); g.add(m, ring); Object.assign(g.userData, { drop: m, ring }); return g; },
     geysir() { const g = new T.Group(), hole = new T.Mesh(iceGeo, ventMat), jet = new T.Mesh(world.column, world.steamMat); hole.scale.set(2.3, 1, 2.3); hole.position.y = .05; g.add(hole, jet); g.userData.jet = jet; return g; },
+    skater() { const g = new T.Group(), m = new T.Mesh(models.folk('#d3182c', '#2f7fe0', true), kit.mat); m.scale.setScalar(1.25); g.add(m, shadow(.8, .8)); g.userData.twirl = m; return g; },
+    schaf() { const g = new T.Group(), m = new T.Mesh(models.sheep, kit.mat); m.scale.setScalar(1.15); g.add(m, shadow(.9, 1.3)); g.userData.trot = m; return g; },
+    metro() {
+      const g = new T.Group(), cars = Array.from({ length: TRAIN.cars }, () => { const c = new T.Group(); c.add(new T.Mesh(models.wagon.solid, kit.mat), new T.Mesh(models.wagon.light, kit.glow)); g.add(c); return c; });
+      const beam = new T.Sprite(new T.SpriteMaterial({ map: world.spark, color: '#fff3c0', transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+      beam.position.set(0, 1.3, 4.6); beam.scale.setScalar(7); cars[0].add(beam);
+      g.userData.cars = cars;
+      return g;
+    },
     ice() { const g = new T.Group(), m = new T.Mesh(iceGeo, iceMat); m.scale.set(3, 1, 4.4); m.position.y = .05; g.add(m); return g; },
   };
   const pools = {}, items = [];
@@ -1162,7 +1363,7 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
     const p = new T.Points(g, m);
     p.frustumCulled = false;
     scene.add(p);
-    return { a, g };
+    return { a, g, m };
   };
   const FLAKES = 900, BOX = 60;
   const snow = points(FLAKES, .42, '#ffffff');
@@ -1320,13 +1521,13 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
     Object.assign(G, {
       s: 6, d: 0, a: 0, v: 0, steer: 0, score: 0, gifts: 0, stars: 0, lives: LIVES, time: START_TIME, energy: 1, boost: 0, safe: 0,
       spin: 0, slip: 0, age: 0, count: 3, nextGift: 45, nextStar: 150, nextHazard: 85, lane: 0, hop: 0,
-      nextPad: 190, nextKugel: 70, versus: race || null, rivals, skin: race?.who.find(p => p.id === race.me)?.skin || 0, clock: 0, lap: track.length, laps: rounds, goal: track.length * rounds, air: 0, zoneName: '', nextGeyser: ZONES.island.from + 34, done: null, bonus: 0,
+      nextPad: 190, nextKugel: 70, versus: race || null, rivals, skin: race?.who.find(p => p.id === race.me)?.skin || 0, clock: 0, lap: track.length, laps: rounds, goal: track.length * rounds, air: 0, zoneName: '', nextGeyser: ZONES.island.from + 34, nextMetro: ZONES.metro.from + 120, metroSide: 1, done: null, bonus: 0,
       place: 1, item: null, roll: 0, star: 0, blind: 0, ev: [], evn: 0, sent: 0, sendIn: 0, sinceSend: 0, urgent: false,
     });
     if (race) G.count = race.count;
     setRivals(race);
     // Im gemeinsamen Rennen würfeln alle Geräte dieselbe Strecke, je Sorte mit eigener Zahlenfolge
-    dice = Object.fromEntries(['hazard', 'gift', 'star', 'pad', 'kugel'].map((k, i) => [k, race ? seeded(race.seed + i) : Math.random]));
+    dice = Object.fromEntries(['hazard', 'gift', 'star', 'pad', 'kugel', 'metro'].map((k, i) => [k, race ? seeded(race.seed + i) : Math.random]));
     cam.h = track.at(G.s).h;
   }
   let dice;
@@ -1337,12 +1538,15 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
   // und Geschenke seltener, damit jedes Rennen ein Ende findet.
   function populate() {
     const horizon = Math.min(G.s + VIEW, G.versus ? G.goal - 25 : Infinity);
-    const { hazard, gift, star, pad, kugel } = dice, choose = (rnd, list) => list[Math.floor(rnd() * list.length)];
+    const { hazard, gift, star, pad, kugel, metro } = dice, choose = (rnd, list) => list[Math.floor(rnd() * list.length)];
     while (G.nextHazard < horizon) {
       const s = G.nextHazard, r = hazard(), hard = clamp(s / 2500, 0, 1);
-      // In der engen Klamm kreuzt niemand, dafür fallen Eiszapfen
-      const gorge = track.zone('klamm', s, 1) > 0;
-      if (gorge && r < .75) spawn('zapfen', s, (hazard() * 2 - 1) * 5.4);
+      // Jeder Abschnitt hat eigene Hindernisse: Eiszapfen in der Klamm, Eisläufer am See, Schafe in Irland, Züge in der Metro
+      const inside = name => track.zone(name, s, 1) > 0, gorge = inside('klamm');
+      if (inside('metro')) { G.nextHazard += ZONES.metro.to + 12 - track.wrap(s); continue; }
+      if (inside('see') && r < .7) { const side = choose(hazard, [-1, 1]); spawn('skater', s, side * (HALF + 1), { vd: -side * (4 + 3 * hard) }); }
+      else if (inside('irland') && r < .8) { const side = choose(hazard, [-1, 1]), vd = -side * (3.4 + 2 * hard); for (const back of [0, 2.4]) spawn('schaf', s + back, side * (HALF + 1 + back * .8), { vd }); }
+      else if (gorge && r < .75) spawn('zapfen', s, (hazard() * 2 - 1) * 5.4);
       else if (gorge) spawn('ice', s, (hazard() * 2 - 1) * (HALF - 3));
       else if (r < .24) spawn('barrier', s, choose(hazard, [-1, 0, 1]) * 4.7);
       else if (r < .42) spawn('ice', s, (hazard() * 2 - 1) * (HALF - 3));
@@ -1364,6 +1568,13 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
       const w = track.wrap(G.nextGeyser) - ZONES.island.from;
       spawn('geysir', G.nextGeyser, w < 60 ? -4 : w < 120 ? 4 : 0);
       G.nextGeyser += w < 120 ? 58 : track.length - 116;
+    }
+    // Zwei Züge je Durchfahrt, erst auf dem einen, dann auf dem anderen Gleis
+    while (G.nextMetro < horizon) {
+      const first = track.wrap(G.nextMetro) < ZONES.metro.from + 150;
+      if (first) G.metroSide = metro() < .5 ? -1 : 1;
+      spawn('metro', G.nextMetro, (first ? G.metroSide : -G.metroSide) * RAIL, { vs: -TRAIN.speed });
+      G.nextMetro += first ? 70 : track.length - 70;
     }
     while (G.nextPad < horizon) { placeLoot('pad', G.nextPad, choose(pad, [-1, 0, 1]) * 4.4); G.nextPad += 210 + pad() * 110; }
     while (G.versus && G.nextKugel < horizon) { for (const d of [-4.6, 0, 4.6]) placeLoot('kugel', G.nextKugel, d); G.nextKugel += 170 + kugel() * 40; }
@@ -1426,15 +1637,16 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
     G.slip = Math.max(0, G.slip - dt);
     G.hop = Math.max(0, G.hop - dt * 2.4);
 
-    const off = Math.abs(G.d) > HALF;
-    const top = G.boost ? V_BOOST : G.star ? V_STAR : off ? V_SNOW : V_MAX;
+    const off = Math.abs(G.d) > HALF, icy = track.zone('see', G.s, 1) > 0, w = track.wrap(G.s), bow = w > RAINBOW.from && w < RAINBOW.to;
+    const top = G.boost ? V_BOOST : G.star ? V_STAR : off ? V_SNOW : bow ? V_RAINBOW : icy ? V_ICE : V_MAX;
+    if (bow && !off && Math.random() < .5) burst(kart.position.x, .4, kart.position.z, pick(RAINBOW_COLORS), 1, 4, .5);
     if (input.down) G.v = Math.max(0, G.v - 34 * dt);
     else if (G.v > top) G.v = Math.max(top, G.v - (off ? 34 : 15) * dt);
     else if (gas || G.boost) G.v = Math.min(top, G.v + (G.boost ? 60 : G.star ? 34 : 17) * dt);
     else G.v = Math.max(0, G.v - 9 * dt);
 
     // Lenkhilfe: Der Schlitten folgt der Kurve zum größten Teil von selbst, den Rest lenkt der Spieler.
-    const grip = G.slip > 0 ? .25 : 1;
+    const grip = G.slip > 0 ? .25 : icy ? .55 : 1; // auf dem See rutscht der Schlitten länger nach
     const ds = G.v * Math.cos(G.a) / (1 - p.k * G.d) * dt;
     const roll = Math.min(1, G.v / 10);
     G.a += G.steer * 2.3 * grip * roll * dt - p.k * ds * (G.slip > 0 ? .8 : .4);
@@ -1458,6 +1670,13 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
       }
       const x = it.s - G.s, y = Math.abs(it.d - G.d), near = Math.abs(x);
       if (it.type === 'zapfen' && x < 36) it.fall = Math.min(1, (it.fall || 0) + dt / .75);
+      if (it.type === 'metro') {
+        // it.s ist die Zugspitze, die Wagen folgen dahinter
+        if (x < 118 && !it.warned) { it.warned = true; audio.horn(); hud.pop(`🚇 Zug auf dem ${it.d < 0 ? 'linken' : 'rechten'} Gleis!`, '#ffe27a'); }
+        if (x < 1.8 && x > -TRAIN.cars * TRAIN.gap - .5 && y < 2.4) { hit(); if (G.mode !== 'run') return; }
+        if (x < -40 || track.wrap(it.s) < ZONES.metro.from + 10) recycle(i);
+        continue;
+      }
       if (G.air > 0 && it.type !== 'gift' && it.type !== 'star' && it.type !== 'kugel') { if (x < -14) recycle(i); continue; } // im Flug über allem
       if (it.type === 'gift' || it.type === 'star') {
         if (near < 2.3 && y < 2.1) {
@@ -1481,7 +1700,7 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
         else if (it.type === 'punsch') { if (x < -14) recycle(i); continue; }
         if (near < rs && y < rd && (it.type === 'punsch' || !it.done) && !G.safe && !G.star) { it.done = true; G.slip = 1.1; G.spin = 1; G.a = clamp(G.a + pick([-1, 1]) * .32, -.62, .62); audio.slip(); }
       } else {
-        const across = it.type === 'deer' && !it.vs;
+        const across = it.type === 'skater' || it.type === 'schaf' || (it.type === 'deer' && !it.vs);
         const [rs, rd] = it.type === 'barrier' ? [1.5, 3.2] : it.type === 'ball' ? [2.6, 2.2] : across ? [1.8, 2.2] : [2.7, 1.3];
         if (near < rs && y < rd) { hit(); if (G.mode !== 'run') return; }
       }
@@ -1530,7 +1749,14 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
     for (const it of items) {
       const q = track.at(it.s, it.d), m = it.mesh, u = m.userData;
       m.position.set(q.x, q.y, q.z);
-      if (u.spin) { u.spin.position.y = 1.25 + Math.sin(it.t * 3) * .18; u.spin.rotation.y = it.t * 2.4; }
+      if (u.cars) {
+        m.position.set(0, 0, 0);
+        u.cars.forEach((c, i) => { const b = track.at(it.s + 4 + i * TRAIN.gap, it.d); c.position.set(b.x, b.y, b.z); orient(c, b.h + Math.PI, b); });
+        continue;
+      }
+      if (u.twirl) { u.twirl.rotation.y = it.t * 5; u.twirl.position.y = .12; }
+      else if (u.trot) { orient(m, q.h - Math.sign(it.vd) * Math.PI / 2, q); u.trot.position.y = Math.abs(Math.sin(it.t * 8)) * .35; }
+      else if (u.spin) { u.spin.position.y = 1.25 + Math.sin(it.t * 3) * .18; u.spin.rotation.y = it.t * 2.4; }
       else if (it.type === 'deer') {
         orient(m, it.vs ? q.h + Math.PI : q.h - Math.sign(it.vd) * Math.PI / 2, q);
         u.body.position.y = Math.abs(Math.sin(it.t * 9)) * .28;
@@ -1567,7 +1793,7 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
     cam.fov = lerp(cam.fov, base + (G.boost ? 13 : 0), 1 - Math.exp(-6 * dt));
     if (Math.abs(camera.fov - cam.fov) > .02) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
     world.sky.position.set(camera.position.x, camera.position.y - 4, camera.position.z);
-    world.mood(G.s, t, camera.position);
+    snow.m.opacity = world.mood(G.s, t, camera.position);
     world.halos[0].opacity = .55 + .45 * Math.sin(t * 4);
     world.halos[1].opacity = .55 - .45 * Math.sin(t * 4);
 
@@ -1615,7 +1841,7 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send })
       const seen = new Set();
       const drop = x => { if (x && !seen.has(x)) { seen.add(x); x.dispose?.(); } };
       scene.traverse(o => { drop(o.geometry); if (o.material) { drop(o.material.map); drop(o.material); } if (o.isInstancedMesh) o.dispose(); });
-      [...sledGeo, ...gnomeGeo, models.cookie, padGeo, padMat, padMat.map, punchGeo, punchMat, punchMat.map, kugelGeo, kugelMat, kugelMat.map, ventMat, models.icicle].forEach(drop);
+      [...sledGeo, ...gnomeGeo, models.cookie, padGeo, padMat, padMat.map, punchGeo, punchMat, punchMat.map, kugelGeo, kugelMat, kugelMat.map, ventMat, models.icicle, models.sheep, models.wagon.solid, models.wagon.light].forEach(drop);
       renderer.dispose();
       renderer.forceContextLoss();
     },
