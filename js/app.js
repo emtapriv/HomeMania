@@ -930,8 +930,9 @@ function afterBriefing() {
   if (!myProfile()?.traits) return openProfile(true);
   const news = NEWS.find(n => feature(n.feature) && !myProfile()?.['news_' + n.id]
     && (app.store.mode === 'demo' || !n.fromDay || app.calendarDay >= n.fromDay)
-    && (n.feature !== 'finale' || finaleOpen()));
-  if (news) return openSheet(`<div class="news">${news.html.replace(/^/, `<h2>${news.title}</h2>`)}<div class="brief-actions"><span></span><button class="btn" data-act="newsDone" data-id="${news.id}">${news.button || 'Weiter'}</button></div></div>`, 'news:' + news.id);
+    && (n.feature !== 'finale' || app.calendarDay === 24));
+  const early = news?.feature === 'finale' && !finaleOpen();
+  if (news) return openSheet(`<div class="news"><h2>${news.title}</h2>${news.html.replace('{{WANN}}', early ? `Heute Abend ab <b>${finaleTime()} Uhr</b>` : 'Ab sofort')}<div class="brief-actions"><span></span><button class="btn" data-act="newsDone" data-id="${news.id}">${(early && news.buttonEarly) || news.button || 'Weiter'}</button></div></div>`, 'news:' + news.id);
   maybeShowBerufung();
 }
 
@@ -939,7 +940,7 @@ function finishNews(id, goTo) {
   app.store.touch(app.me, { ['news_' + id]: true }).catch(e => console.warn('news', e));
   if (app.state?.profiles) app.state.profiles[app.me] = { ...myProfile(), ['news_' + id]: true };
   closeSheet();
-  if (goTo === 'post') openPanel('post'); else if (goTo === 'dash') startDash(); else afterBriefing();
+  if (goTo === 'post') openPanel('post'); else if (goTo === 'dash' && finaleOpen()) startDash(); else afterBriefing();
 }
 
 function showBriefing(i) {
@@ -1153,11 +1154,12 @@ function finaleOpen() {
   return app.store.mode === 'demo' || Date.now() >= new Date(GAME.finaleFrom).getTime();
 }
 
+const finaleTime = () => new Date(GAME.finaleFrom).toLocaleTimeString('de-DE', { timeZone: GAME.timeZone, hour: 'numeric', minute: '2-digit' });
+
 function finaleBanner() {
   if (!feature('finale') || app.calendarDay < 24) return '';
   if (!finaleOpen()) {
-    const time = new Date(GAME.finaleFrom).toLocaleTimeString('de-DE', { timeZone: GAME.timeZone, hour: 'numeric', minute: '2-digit' });
-    return `<div class="welcome sprint"><h2>🏁 Heute Abend: Schlusssprint!</h2><p>Um <b>${time} Uhr</b> startet das Rennen um die letzten Extra-Geschenke. Danach ist Siegerehrung im Zielraum.</p></div>`;
+    return `<div class="welcome sprint"><h2>🏁 Heute Abend: Schlusssprint!</h2><p>Um <b>${finaleTime()} Uhr</b> startet das Rennen um die letzten Extra-Geschenke. Danach ist Siegerehrung im Zielraum.</p></div>`;
   }
   const left = GAME.dashMilestones.length - dashGifts();
   return `<div class="welcome sprint"><h2>🏁 Schlusssprint!</h2>
