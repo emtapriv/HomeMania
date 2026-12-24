@@ -78,8 +78,9 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
 - **Gemeinsam fahren** (`js/rennen-netz.js`): Wer Wichtel-Dash öffnet, steht im Startraum. Ab zwei Wichteln kann einer das
   gemeinsame Rennen starten und die Rundenzahl wählen. Der Stand läuft über Firestore (`designs/rennen-<id>`), etwa eine Meldung
   pro Sekunde und Schlitten. Alle fahren unter Tarnnamen.
-- **Strecke:** Zwei Abschnitte greifen alte Türchen auf (`ZONES`): die Laternenklamm (13) mit fallenden Eiszapfen und die
-  Vulkaninsel (7) mit Geysiren, die den Schlitten in die Luft werfen.
+- **Strecke:** Fünf Abschnitte greifen alte Türchen auf (`ZONES` in `js/wichtel-dash.js`): Eislaufsee (10, rutschig und
+  schnell), Laternenklamm (13, fallende Eiszapfen), Prager Metro (23, Tunnel mit Gegenzügen), Vulkaninsel (7, Geysire als
+  Schanzen) und Irland (19, Schafe und Regenbogenstraße mit mehr Tempo).
 - **Gast-Link** `?gast` (Vorschau `?demo&tag=24&gast`): nur das Rennen, ohne Anmeldung, Punkte und Geschenke.
 - **Zielraum:** Siegerehrung nach Weihnachtsgeister-Punkten und „Wer war wer?“. Die Spielleitung trägt unter
   ☰ Menü → 📊 Spielleitung → ✍️ die echten Namen pro Link-Endung ein und gibt dort die Auflösung frei.
