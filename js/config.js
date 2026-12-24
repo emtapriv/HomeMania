@@ -102,7 +102,7 @@ export const FEATURES = {
   worldMap: true,        // Fernziele (z. B. Island) per Flugzeug-Symbol und Europa-Ansicht statt am Kartenrand
   designerGuess: true,  // Baumeister-Rätsel: nach dem Fund aller Geschenke raten, wer das Türchen gestaltet hat
   mapGustav: true,   // Post-Rentier Gustav mit Helm fliegt über die Karte und wirft Pakete ab
-  finale: true,      // Schlusssprint: Wichtel-Dash (3D-Rennen) und Zielraum mit Siegerehrung und „Wer war wer?“
+  finale: false,     // Schlusssprint: Wichtel-Dash (3D-Rennen) und Zielraum mit Siegerehrung und „Wer war wer?“
   expressPost: true, // alle Pakete kommen am nächsten Morgen an (statt eins pro Tag) + Eilmeldung „Rentier im Adressier-O-Mat“
 };
 
