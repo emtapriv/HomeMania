@@ -2,7 +2,7 @@
 //
 // Gäste (Link ?gast) nehmen genauso teil, ihre Kennung beginnt mit gast-.
 // Jeder schreibt nur sein eigenes Dokument designs/rennen-<id>:
-//   { rennen: true, seen, phase: '' | 'raum' | 'rennen', start: { id, seed, who }, race: { id, s, d, v, ev, done } }
+//   { rennen: true, seen, phase: '' | 'raum' | 'rennen', start: { id, seed, laps, who }, race: { id, s, d, v, ev, done } }
 // Angezeigt werden nie Wichtel-Namen, sonst verriete ein gemeinsames Rennen im selben Zimmer, wer wer ist.
 //
 // Sparsam mit dem Tageskontingent der kostenlosen Datenbank: Lebenszeichen nur alle 90 Sekunden (im Startraum alle 25),
