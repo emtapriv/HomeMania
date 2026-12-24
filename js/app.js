@@ -1212,6 +1212,7 @@ async function startDash() {
       best: myProfile()?.dashBest || 0,
       milestones: GAME.dashMilestones.map((score, i) => ({ score, done: !!app.state.found.items?.[`dash-${i + 1}`] })),
       onResult: dashResult,
+      tune: GAME.dashTunes[app.key?.slice(-3)], // feste Melodie für einzelne Links
       net: app.net,
       onClose: render,
       onGoal: openZiel,

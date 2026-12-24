@@ -3,9 +3,10 @@
 // Eigenständiges Modul mit eingebettetem CSS. Alle Modelle entstehen aus Three.js-Geometrien, alle Töne aus der
 // Web Audio API. Nur Three.js selbst kommt von einem CDN (mit Ausweich-Adresse).
 //
-//   openDash({ best, milestones, onResult, onClose, onGoal, net })
+//   openDash({ best, milestones, onResult, onClose, onGoal, net, tune })
 //     milestones  [{ score, done }]  Punktestufen, für die es ein Extra-Geschenk gibt
 //     onResult    async (score, { versus }) => [{ icon, name }]  meldet das Ergebnis und liefert neu gewonnene Geschenke
+//     tune        feste Melodie aus TUNES, sonst wechselt sie von Rennen zu Rennen
 //     net         Startraum aus rennen-netz.js für Rennen gegeneinander (optional)
 //
 // Der Schlitten fährt in Streckenkoordinaten: s = Meter entlang der Strecke (läuft über Runden weiter),
@@ -59,18 +60,33 @@ const num = n => Math.round(n).toLocaleString('de-DE');
 
 
 // ───────────────────────── Klang ─────────────────────────
+// Alle Melodien sind gemeinfrei. Eine Note ist Tonname, Oktavzeichen (' höher, _ tiefer) und Länge in Vierteln,
+// zum Beispiel g_.5; ohne Zahl ein Viertel, - ist eine Pause. up: Auftakt, bar: Viertel je Takt, bass: Grundton je Takt.
+const DECK = 'g1.5 f.5 e d c d e c d.5 e.5 f.5 d.5 e1.5 d.5 c b_ c2 ', TANNE = 'g_.5 c.75 c.25 c d e.75 e.25 e1.5 e.5 d.5 e.5 f b_ d c -.5 ';
+const FEE = "-.5 g.25 e.25 g.5 f#.5 d#.5 e.5 d.25 d.25 d.5 c#.25 c#.25 c#.5 c.25 c.25 c.5 b_.25 e.25 c.25 e.25 b_ ";
+const TUNES = {
+  jingle: { beat: .27, bar: 4, bass: 'c c c c f c d g c c c c f c g c', notes: 'e e e2 e e e2 e g c1.5 d.5 e4 f f f1.5 f.5 f e e e.5 e.5 e d d e d2 g2 e e e2 e e e2 e g c1.5 d.5 e4 f f f1.5 f.5 f e e e.5 e.5 g g f d c4' },
+  halle: { beat: .29, bar: 4, bass: 'c c g c c c g c g c c g c c f c', notes: `${DECK}${DECK}d1.5 e.5 f d e1.5 f.5 g d e.5 f#.5 g a.5 b.5 c' b a g2 g1.5 f.5 e d c d e c a.5 a.5 a.5 a.5 g1.5 f.5 e d c2` },
+  wunsch: { beat: .33, bar: 3, up: 1, bass: 'c f d g e a_ g c c g f g c g g c', notes: 'g_ c c.5 d.5 c.5 b_.5 a_ a_ a_ d d.5 e.5 d.5 c.5 b_ g_ g_ e e.5 f.5 e.5 d.5 c a_ g_.5 g_.5 a_ d b_ c2 g_ c c c b_2 b_ c b_ a_ g_2 d e d c g g_ g_.5 g_.5 a_ d b_ c2' },
+  tanne: { beat: .4, bar: 3, up: .5, bass: 'c c g c c c g c c g g c c c g c', notes: `${TANNE}${TANNE}g.5 g.5 e.5 a1.5 g.5 g.5 f.5 f1.5 f.5 f.5 d.5 g1.5 f.5 f.5 e.5 e -.5 ${TANNE}` },
+  // Tanz der Zuckerfee aus dem „Nussknacker“ (Tschaikowski, 1892), dazwischen gebrochene Akkorde als Überleitung
+  nussknacker: { beat: .42, bar: 2, bell: true, bass: 'e e a_ b_ e e a_ b_ e b_ e_ b_ e e a_ b_', notes: `${FEE}${FEE}e.5 b.5 g.5 b.5 d#.5 b.5 f#.5 b.5 d.5 b.5 g#.5 b.5 c.5 a.5 f#.5 d#.5 ${FEE}` },
+};
+const STEPS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+function readTune(name) {
+  const { notes, bass, ...rest } = TUNES[name];
+  const read = text => text.trim().split(/\s+/).map(x => {
+    const [, key, sharp, oct, len] = /^([a-g-])(#?)(['_]?)([\d.]*)$/.exec(x);
+    return [key === '-' ? null : STEPS[key] + (sharp ? 1 : 0) + (oct === "'" ? 12 : oct ? -12 : 0), Number(len) || 1];
+  });
+  const list = read(notes);
+  return { up: 0, ...rest, notes: list, bass: read(bass).map(n => n[0]), length: list.reduce((sum, n) => sum + n[1], 0) };
+}
+
 function createAudio() {
   let ctx = null, master, music, timer = 0, next = 0, pos = 0;
   let muted = false;
   try { muted = localStorage.getItem('wichtel-dash-stumm') === '1'; } catch { /* egal */ }
-  // „Jingle Bells“ (1857, gemeinfrei): [Halbton über C5, Länge in Vierteln], null = Pause
-  const E = 4, F = 5, Gn = 7, C = 0, D = 2;
-  const TUNE = [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [Gn, 1], [C, 1.5], [D, .5], [E, 4],
-    [F, 1], [F, 1], [F, 1.5], [F, .5], [F, 1], [E, 1], [E, 1], [E, .5], [E, .5], [E, 1], [D, 1], [D, 1], [E, 1], [D, 2], [Gn, 2],
-    [E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [Gn, 1], [C, 1.5], [D, .5], [E, 4],
-    [F, 1], [F, 1], [F, 1.5], [F, .5], [F, 1], [E, 1], [E, 1], [E, .5], [E, .5], [Gn, 1], [Gn, 1], [F, 1], [D, 1], [C, 4]];
-  const BASS = [0, 0, 0, 0, 5, 0, 2, 7, 0, 0, 0, 0, 5, 0, 7, 0]; // ein Grundton pro Takt
-  const BEAT = .27;
   const hz = n => 523.25 * 2 ** (n / 12);
 
   function tone(freq, t, len, { type = 'square', vol = .1, to = freq, out = master } = {}) {
@@ -93,24 +109,31 @@ function createAudio() {
     s.start(t);
   }
   // Noten immer ein Stück im Voraus einplanen, damit die Melodie auch bei Rucklern im Takt bleibt
-  let events = null;
-  function buildLoop() {
+  let events = null, tune = null;
+  function buildLoop(name) {
+    tune = readTune(name);
     events = [];
+    const { beat, bar, up, bell } = tune;
     let b = 0;
-    for (const [n, l] of TUNE) { events.push([b, () => tone(hz(n), next + b0 * BEAT, l * BEAT * .9, { vol: .055, out: music })]); b += l; }
-    BASS.forEach((n, bar) => [0, 2].forEach(q => events.push([bar * 4 + q, () => tone(hz(n - 24 + (q ? 7 : 0)), next + b0 * BEAT, BEAT * 1.5, { type: 'triangle', vol: .13, out: music })])));
-    for (let q = 0; q < 64; q++) events.push([q, () => tone(3600, next + b0 * BEAT, .05, { type: 'triangle', vol: .02, out: music })]);
-    events.sort((x, y) => x[0] - y[0]);
+    for (const [n, l] of tune.notes) {
+      if (n !== null) events.push([b, bell
+        ? () => { const t = next + b0 * beat; tone(hz(n + 12), t, Math.max(.3, l * beat), { type: 'triangle', vol: .13, out: music }); tone(hz(n + 24), t, .16, { type: 'sine', vol: .05, out: music }); }
+        : () => tone(hz(n), next + b0 * beat, l * beat * .9, { vol: .055, out: music })]);
+      b += l;
+    }
+    tune.bass.forEach((n, i) => { for (let q = 0; q < bar; q += bar === 3 ? 1 : bar / 2) events.push([up + i * bar + q, () => tone(hz(n - 24 + (q ? 7 : 0)), next + b0 * beat, beat * (bell ? .6 : 1.5), { type: 'triangle', vol: q && bar === 3 ? .08 : .13, out: music })]); });
+    for (let q = up; q < tune.length; q++) events.push([q, () => tone(3600, next + b0 * beat, .05, { type: 'triangle', vol: .02, out: music })]);
+    events = events.filter(e => e[0] < tune.length).sort((x, y) => x[0] - y[0]);
   }
   let b0 = 0;
   function schedule() {
     if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    if (next + 64 * BEAT < now) { next = now + .05; pos = 0; }
+    const now = ctx.currentTime, loop = tune.length * tune.beat;
+    if (next + loop < now) { next = now + .05; pos = 0; }
     for (;;) {
-      if (pos >= events.length) { pos = 0; next += 64 * BEAT; }
+      if (pos >= events.length) { pos = 0; next += loop; }
       b0 = events[pos][0];
-      const t = next + b0 * BEAT;
+      const t = next + b0 * tune.beat;
       if (t > now + .35) break;
       if (t > now - .02) events[pos][1]();
       pos++;
@@ -127,7 +150,6 @@ function createAudio() {
           ctx = new AC();
           master = ctx.createGain(); master.gain.value = muted ? 0 : .8; master.connect(ctx.destination);
           music = ctx.createGain(); music.connect(master);
-          buildLoop();
         }
         ctx.resume?.().catch?.(() => {});
       } catch (e) { console.warn('Ton:', e); ctx = null; }
@@ -138,7 +160,7 @@ function createAudio() {
       try { localStorage.setItem('wichtel-dash-stumm', muted ? '1' : '0'); } catch { /* egal */ }
       return muted;
     },
-    startMusic() { if (!ctx) return; clearInterval(timer); next = ctx.currentTime + .1; pos = 0; music.gain.value = 1; timer = setInterval(schedule, 90); },
+    startMusic(name) { if (!ctx) return; buildLoop(name); clearInterval(timer); next = ctx.currentTime + .1; pos = 0; music.gain.value = 1; timer = setInterval(schedule, 90); },
     stopMusic() { clearInterval(timer); if (music) music.gain.value = 0; },
     pause(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()).catch(() => {}); },
     close() { clearInterval(timer); ctx?.close?.().catch?.(() => {}); ctx = null; },
@@ -232,7 +254,7 @@ let current = null;
 /** Das gerade offene Rennen (für Tests), sonst null. */
 export const currentRace = () => current;
 
-export async function openDash({ best = 0, milestones = [], onResult = async () => [], onClose = () => {}, onGoal = null, net = null } = {}) {
+export async function openDash({ best = 0, milestones = [], onResult = async () => [], onClose = () => {}, onGoal = null, net = null, tune = '' } = {}) {
   if (current) return current;
   if (!document.getElementById('wd-css')) {
     const st = document.createElement('style');
@@ -316,6 +338,7 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
     panel('<h2>Hier rollt kein Schlitten</h2><p>Dieser Browser kann keine 3D-Grafik anzeigen. Versuche es mit Chrome, Safari oder Firefox in einer aktuellen Version.</p><button class="wd-main" data-wd="retry">Zurück</button>');
     return current;
   }
+  Object.defineProperty(current, 'song', { get: () => song });
   Object.assign(current, { engine, step: engine.step, render: engine.render, start, set auto(v) { auto = v; } });
 
   function createHud() {
@@ -356,6 +379,9 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
 
   // ── Startraum ──
   let raced = false;
+  // Jedes Rennen hat eine andere Melodie als das vorige, außer es ist eine feste vorgegeben
+  let song = '';
+  const nextSong = () => (Object.hasOwn(TUNES, tune) ? tune : pick(Object.keys(TUNES).filter(n => n !== song)));
   let laps = 2; // es gilt die Wahl dessen, der startet
   const known = new Set((net?.peers() || []).map(p => p.start?.id).filter(Boolean)); // alte Startsignale überhören
   const waiting = () => !closed && engine && ['menu', 'over'].includes(engine.G.mode);
@@ -452,7 +478,7 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
     document.activeElement?.blur?.();
     panel('');
     root.classList.remove('wd-menu');
-    audio.unlock(); audio.pause(false); audio.startMusic();
+    audio.unlock(); audio.pause(false); audio.startMusic(song = nextSong());
     root.querySelectorAll('[data-run]').forEach(e => { e.hidden = false; });
     $('[data-idle]').hidden = true;
     $('.wd-pad').hidden = !touch;
