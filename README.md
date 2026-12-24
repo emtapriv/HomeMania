@@ -78,7 +78,7 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
 - **Gemeinsam fahren** (`js/rennen-netz.js`): Wer Wichtel-Dash öffnet, steht im Startraum. Ab zwei Wichteln kann einer das
   gemeinsame Rennen starten und die Rundenzahl wählen. Der Stand läuft über Firestore (`designs/rennen-<id>`), etwa eine Meldung
   pro Sekunde und Schlitten. Alle fahren unter Tarnnamen.
-- **Strecke:** `js/dash-strecke.js` baut jede Strecke aus Abschnitten nach alten Türchen (`SECTIONS`, zehn Stück). Jeder
+- **Strecke:** `js/dash-strecke.js` baut jede Strecke aus Abschnitten nach alten Türchen (`SECTIONS`, 17 Stück). Jeder
   Mitfahrer, auch ein Gast, wünscht sich im Startraum einen; der Rest wird ausgelost. Es sind vier Abschnitte, bei mehr als
   vier Fahrern einer je Fahrer (höchstens sechs Fahrer). Die Liste steht im Startsignal, alle Geräte bauen daraus dieselbe Strecke.
   Nach Änderungen an der Strecke `VERSION` in `js/rennen-netz.js` erhöhen, damit alte offene Seiten nicht mitfahren.
