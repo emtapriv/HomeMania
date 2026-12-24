@@ -99,15 +99,46 @@ const lineupSvg = `
 </svg>`;
 
 const sprintSvg = `
-<svg viewBox="0 0 640 260" class="news-art" role="img" aria-label="Ein roter Schlitten saust durch den Schnee auf das Ziel zu">
-  <defs><linearGradient id="nwDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18215c" /><stop offset="1" stop-color="#e59a8e" /></linearGradient></defs>
-  <rect width="640" height="260" rx="18" fill="url(#nwDusk)" />
-  <g fill="#fff"><circle cx="60" cy="40" r="2" /><circle cx="180" cy="70" r="2" /><circle cx="330" cy="30" r="2" /><circle cx="590" cy="60" r="2" /></g>
-  <path d="M0 200 Q 160 150 320 190 T 640 170 V 242 Q 640 260 622 260 H 18 Q 0 260 0 242Z" fill="#f4f8ff" />
-  ${[40, 110, 380].map((x, i) => `<path d="M${x} ${186 - i * 4} l24 -62 l24 62z M${x + 5} ${150 - i * 4} l19 -46 l19 46z" fill="#1c6644" />`).join('')}
-  <g><rect x="470" y="70" width="10" height="130" fill="#c8102e" /><rect x="600" y="70" width="10" height="120" fill="#c8102e" /><rect x="462" y="58" width="156" height="36" rx="6" fill="#c8102e" /><text x="540" y="84" text-anchor="middle" font-size="24" font-weight="900" fill="#fff" font-family="Nunito, sans-serif">ZIEL</text></g>
-  <g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M90 206 h70 M70 222 h84 M110 190 h44" /></g>
-  <g transform="translate(240 200)"><path d="M-62 18 H 60 q 22 0 20 -22" fill="none" stroke="#6b4a2a" stroke-width="7" stroke-linecap="round" /><path d="M-56 -20 H 54 L 44 8 H -48Z" fill="#d3182c" /><path d="M-22 -20 L -12 -62 H 14 L 24 -20Z" fill="#1f8a4c" /><circle cx="1" cy="-68" r="14" fill="#f3bd98" /><path d="M-16 -74 L -26 -122 L 18 -74Z" fill="#e01b2e" /><rect x="-18" y="-80" width="38" height="9" rx="4" fill="#fff" /><circle cx="-26" cy="-122" r="6" fill="#fff" /></g>
+<svg viewBox="0 0 640 380" class="news-art" role="img" aria-label="Rentier Gustav wird mit Helm und Raketenschlitten geblitzt, hinter ihm fliegen Geschenke durch die Luft">
+  <defs>
+    <linearGradient id="nwDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18215c" /><stop offset="1" stop-color="#e59a8e" /></linearGradient>
+    <radialGradient id="nwBlitz"><stop offset="0" stop-color="#fff" /><stop offset=".35" stop-color="#fff7b0" stop-opacity=".8" /><stop offset="1" stop-color="#fff7b0" stop-opacity="0" /></radialGradient>
+  </defs>
+  <rect width="640" height="380" rx="18" fill="url(#nwDusk)" />
+  <g fill="#fff"><circle cx="40" cy="36" r="2" /><circle cx="150" cy="60" r="2" /><circle cx="300" cy="28" r="2" /><circle cx="420" cy="54" r="1.5" /></g>
+  ${[30, 100, 420].map((x, i) => `<path d="M${x} ${268 - i * 5} l30 -74 l30 74z M${x + 6} ${224 - i * 5} l24 -56 l24 56z" fill="#1c6644" /><path d="M${x + 18} ${196 - i * 5} l12 -28 l12 28z" fill="#f4f8ff" />`).join('')}
+  <path d="M0 270 Q 160 244 320 266 T 640 258 V 362 Q 640 380 622 380 H 18 Q 0 380 0 362Z" fill="#f4f8ff" />
+
+  <!-- Geplatzter Sack und fliegende Geschenke -->
+  ${[[56, 150, -20, '#e01b2e', '#ffe27a'], [116, 96, 18, '#2f7fe0', '#fff'], [176, 150, -8, '#22a35a', '#ff8a9a'], [60, 236, 26, '#a743d8', '#ffe27a'], [196, 66, 34, '#ff8a1f', '#fff']].map(([x, y, r, a, b]) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-17" y="-15" width="34" height="30" rx="3" fill="${a}" /><path d="M0 -15 v30 M-17 0 h34" stroke="${b}" stroke-width="6" /><path d="M0 -15 q -14 -14 -14 -2 q 4 4 14 2 q 14 -14 14 -2 q -4 4 -14 2" fill="${b}" /></g>`).join('')}
+  <g stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M24 300 h92 M52 322 h86 M20 344 h70" /></g>
+
+  <!-- Raketenschlitten -->
+  <g class="news-blink"><path d="M146 268 q -52 -18 -84 6 q 34 2 38 12 q 22 10 46 6z" fill="#ff8a1f" /><path d="M146 272 q -30 -8 -48 4 q 24 4 48 10z" fill="#ffe27a" /></g>
+  <rect x="142" y="258" width="58" height="32" rx="9" fill="#c9d1dc" stroke="#5b6577" stroke-width="3" />
+  <path d="M160 326 H 380 q 34 0 32 -34" fill="none" stroke="#6b4a2a" stroke-width="10" stroke-linecap="round" />
+  <path d="M190 322 v-18 M340 322 v-18" stroke="#6b4a2a" stroke-width="8" />
+  <path d="M176 250 H 372 L 356 306 H 192Z" fill="#d3182c" /><path d="M176 250 H 372" stroke="#ffd34d" stroke-width="7" stroke-linecap="round" />
+  <text x="274" y="290" text-anchor="middle" font-size="24" font-weight="900" fill="#fff" font-family="Nunito, sans-serif">GUSTAV 1</text>
+
+  <!-- Gustav mit Helm -->
+  <path d="M226 252 Q 216 190 262 178 Q 306 178 312 252Z" fill="#8a5a2b" />
+  <path d="M300 214 q 32 8 48 30" stroke="#6b4423" stroke-width="15" stroke-linecap="round" fill="none" /><circle cx="350" cy="244" r="9" fill="#2a1a10" />
+  <path d="M250 184 q -50 -8 -84 16 q 20 0 26 10 q -12 2 -20 14 q 44 -4 84 -22z" fill="#c8102e" />
+  <path d="M252 182 L 266 134 L 306 142 L 296 190Z" fill="#8a5a2b" />
+  <ellipse cx="316" cy="146" rx="46" ry="26" fill="#a87442" />
+  <circle cx="360" cy="142" r="14" fill="#ff2b2b" /><circle cx="355" cy="137" r="4" fill="#fff" opacity=".8" />
+  <path d="M318 164 q 18 14 34 -2" stroke="#4a2c14" stroke-width="4" fill="none" stroke-linecap="round" />
+  <path d="M240 128 Q 244 78 292 80 Q 334 84 332 124 Q 288 112 240 128Z" fill="#2f7fe0" /><path d="M286 80 Q 304 82 310 88 L 306 118 Q 296 116 284 116Z" fill="#fff" />
+  <g stroke="#e3c793" stroke-width="8" stroke-linecap="round" fill="none"><path d="M262 92 C 250 64, 230 54, 210 50 M238 62 l-4 -22 M250 76 l-22 4" /><path d="M306 88 C 312 58, 330 44, 350 38 M322 58 l-6 -24 M314 72 l24 -4" /></g>
+  <circle cx="300" cy="130" r="12" fill="#fff" /><circle cx="324" cy="131" r="12" fill="#fff" /><circle cx="305" cy="131" r="5" fill="#111" /><circle cx="329" cy="132" r="5" fill="#111" />
+
+  <!-- Blitzer -->
+  <circle cx="520" cy="150" r="92" fill="url(#nwBlitz)" class="news-blink" />
+  <rect x="546" y="186" width="14" height="122" fill="#5b6577" /><rect x="516" y="118" width="80" height="74" rx="10" fill="#8793a5" stroke="#5b6577" stroke-width="4" />
+  <circle cx="540" cy="146" r="15" fill="#1f2a44" /><circle cx="540" cy="146" r="7" fill="#7fd1ff" /><rect x="562" y="134" width="24" height="24" rx="4" fill="#fff7b0" />
+  <text x="556" y="182" text-anchor="middle" font-size="9" font-weight="900" fill="#1f2a44" font-family="Nunito, sans-serif">BITTE LÄCHELN</text>
+  <g transform="translate(556 236)"><rect x="-68" y="-24" width="136" height="50" rx="8" fill="#1f2a44" /><text x="0" y="9" text-anchor="middle" font-size="24" font-weight="900" fill="#ffd34d" font-family="ui-monospace, monospace">287 km/h</text></g>
 </svg>`;
 
 export const NEWS = [
@@ -137,16 +168,19 @@ export const NEWS = [
       <p class="muted">PS: Dein eigenes Türchen musst du nicht erraten. Wir gehen davon aus, dass du weißt, was du getan hast.</p>`,
   },
   {
-    id: 'schlusssprint',
-    feature: 'finale', // erscheint erst, wenn der Schlusssprint offen ist (GAME.finaleFrom)
+    id: 'gustavfinale',
+    feature: 'finale',
     fromDay: 24,
-    button: 'Ab auf die Piste! 🛷',
-    goTo: 'dash',
-    title: '🏁 Schlusssprint am Nordpol!',
+    goTo: 'dash', // vor GAME.finaleFrom schließt der Knopf nur die Meldung
+    button: 'Festhalten, ich komme! 🛷',
+    buttonEarly: 'Ich poliere die Kufen! 🧽',
+    title: '🚨 Allerletzte Eilmeldung vom Nordpol',
     html: `
       ${sprintSvg}
-      <p>Auf den letzten Metern sind dem Weihnachtsmann Geschenke vom Schlitten gefallen. Schnapp dir das Kart und sammle sie bei <b>Wichtel-Dash</b> ein!</p>
-      <p>Je nach Punktzahl landen <b>bis zu drei Extra-Geschenke</b> in deinem Sack, jedes mit einer <b>Extra-Briefmarke</b> zum Verschicken.</p>
-      <p>Danach geht es in den <b>Zielraum</b>: Dort werden die Sieger geehrt, und du kannst raten, <b>welcher Mensch hinter welchem Wichtel steckt</b>.</p>`,
+      <p>Rentier <b>Gustav</b> sollte die letzten Geschenke nur <i>einmal kurz ums Haus</i> fahren. Leider hat er den Hebel „Gemütlich“ mit dem Hebel „Rakete“ verwechselt.</p>
+      <p>Mit <b>287 km/h</b> in der Spielstraße riss erst der Geduldsfaden der Nachbarn und dann der Geschenkesack. Gustav geht es gut. Er trug Helm, bekommt drei Punkte in Rovaniemi und findet, er sei auf dem Blitzerfoto „gut getroffen“.</p>
+      <p><b>Der Nordpol sucht Aushilfsfahrer!</b> {{WANN}} heißt es bei <b>Wichtel-Dash</b>: rein in den Schlitten und einsammeln, was Gustav verloren hat. Je nach Punktzahl darfst du <b>bis zu drei Extra-Geschenke</b> behalten und verschicken. Das Porto zahlt Gustav.</p>
+      <p>Danach fallen im <b>Zielraum</b> die Bärte: Erst werden die Sieger geehrt, dann wird geraten, <b>wer hinter welchem Wichtel steckt</b>. Oberwichtel Knut Lametta behauptet, er habe es von Anfang an gewusst. Er hat bisher dreimal auf die Katze getippt.</p>
+      <p class="muted">PS: Führerschein nicht nötig. Gustav hatte auch keinen.</p>`,
   },
 ];
