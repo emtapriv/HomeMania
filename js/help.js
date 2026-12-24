@@ -149,7 +149,7 @@ const H = {
     html: `<ul class="steps">
         <li><b>Siegerehrung</b>: Auf dem Treppchen stehen die Wichtel mit den meisten Weihnachtsgeister-Punkten 👻. Solange noch Pakete ungeöffnet sind, kann sich die Reihenfolge ändern.</li>
         <li><b>Wer war wer?</b> Ordne jedem Wichtel einen echten Namen zu. Du kannst deinen Tipp ändern, bis die Spielleitung auflöst. Punkte gibt es dafür nicht, nur Ruhm.</li>
-        <li><b>Wichtel-Dash</b>: Im Rennen kannst du bis zu drei Extra-Geschenke gewinnen. Jedes bringt eine Extra-Briefmarke mit. Sind mehrere Wichtel im Startraum, könnt ihr gegeneinander fahren.</li>
+        <li><b>Wichtel-Dash</b>: Im Rennen kannst du bis zu drei Extra-Geschenke gewinnen. Jedes bringt eine Extra-Briefmarke mit. Sind mehrere Wichtel im Startraum, könnt ihr gegeneinander fahren. Jeder wählt vorher einen Streckenabschnitt, der Rest wird ausgelost.</li>
       </ul>`,
   },
   namen: {
