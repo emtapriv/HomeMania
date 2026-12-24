@@ -75,6 +75,10 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
   Spielleitung `?demo&tag=24&leitung`.
 - **Wichtel-Dash** (`js/wichtel-dash.js`): 3D-Rennen mit Three.js vom CDN. Jede Punktestufe aus `GAME.dashMilestones`
   bringt einmalig ein Extra-Geschenk und eine Extra-Briefmarke.
+- **Gemeinsam fahren** (`js/rennen-netz.js`): Wer Wichtel-Dash öffnet, steht im Startraum. Ab zwei Wichteln kann einer das
+  gemeinsame Rennen über zwei Runden starten. Der Stand läuft über Firestore (`designs/rennen-<id>`), etwa eine Meldung
+  pro Sekunde und Schlitten. Alle fahren unter Tarnnamen.
+- **Gast-Link** `?gast` (Vorschau `?demo&tag=24&gast`): nur das Rennen, ohne Anmeldung, Punkte und Geschenke.
 - **Zielraum:** Siegerehrung nach Weihnachtsgeister-Punkten und „Wer war wer?“. Die Spielleitung trägt unter
   ☰ Menü → 📊 Spielleitung → ✍️ die echten Namen pro Link-Endung ein und gibt dort die Auflösung frei.
   Die Namen stehen nur in der Datenbank, nie im Repository.

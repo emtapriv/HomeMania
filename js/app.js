@@ -8,6 +8,7 @@ let ROOMS = {};
 import { createStore, sendTestDesign } from './store.js';
 import { gnomeSvg } from './avatar.js';
 import { BRIEFING, helpFor } from './help.js';
+import { createNet } from './rennen-netz.js';
 import { podium, doubleNames, whoSolved } from './finale.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 
@@ -118,12 +119,14 @@ async function boot() {
   computeDays();
   // Offene Seiten schalten den Schlusssprint zur richtigen Zeit von selbst frei
   const wait = new Date(GAME.finaleFrom) - Date.now();
-  if (wait > 0 && wait < 86400000) setTimeout(() => { if (app.view === 'calendar') render(); }, wait + 500);
+  if (wait > 0 && wait < 86400000) setTimeout(() => { if (app.guest) renderGuest(); else if (app.view === 'calendar') render(); }, wait + 500);
+  if (new URLSearchParams(location.search).has('gast')) return startGuest();
   start();
 }
 
 let unsub = null;
 async function start() {
+  app.net?.end(); app.net = null;
   app.me = await identify();
   if (!app.me) return renderLogin();
   app.store.touch(app.me, { lastSeen: Date.now(), ...(app.key ? { linkTag: app.key.slice(-3) } : {}) }).catch(e => console.warn('touch', e));
@@ -225,6 +228,7 @@ function onClick(e) {
   else if (a === 'door') openDoor(Number(act.dataset.day));
   else if (a === 'dash') startDash();
   else if (a === 'whoSave') saveWho();
+  else if (a === 'guestCopy') navigator.clipboard.writeText(guestLink()).then(() => toast('Gast-Link kopiert. 🎟️'), () => toast('Kopieren ging nicht. Halte den Link gedrückt, um ihn zu markieren.'));
   else if (a === 'hint') showHint();
   else if (a === 'guessOpen') startGuess(app.roomDay);
   else if (a === 'world') { app.mapMode = 'world'; $('.map')?.classList.add('show-world'); }
@@ -249,6 +253,7 @@ function onClick(e) {
 
 function render() {
   if (!app.state) return;
+  if (finaleOpen()) openNet();
   const p = myProfile();
   $('#points').textContent = p?.points || 0;
   $('#dayBadge').innerHTML = app.calendarDay ? `${app.calendarDay}. Dezember` : 'Noch nicht Advent';
@@ -1056,6 +1061,8 @@ async function hmacHex(secret, text) {
   return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+const guestLink = () => `${location.origin}${location.pathname}?${app.store.mode === 'demo' ? 'demo&tag=24&' : ''}gast`;
+
 async function openLeitung() {
   if (!app.isAdmin) return;
   openSheet('<h2>📊 Spielleitung</h2><p class="muted">Lade Daten …</p>', 'leitung');
@@ -1117,7 +1124,10 @@ async function openLeitung() {
     }).join('')}</ul>` : ''}
     ${feature('finale') ? `<h3>🏁 Zielraum</h3>
     <p>${WICHTEL.filter(w => o.found[w.id]?.wer).length} von ${WICHTEL.length} Wichteln haben schon getippt, wer wer war. ${o.profiles._finale?.revealed ? '<b>Die Auflösung ist für alle sichtbar.</b>' : 'Die Auflösung ist noch geheim.'}</p>
-    <button class="btn" data-nav="namen">✍️ Echte Namen eintragen</button>` : ''}
+    <button class="btn" data-nav="namen">✍️ Echte Namen eintragen</button>
+    <h3>🎟️ Gast-Link für Wichtel-Dash</h3>
+    <p>Wer diesen Link öffnet, kann nur beim Rennen mitfahren. Punkte, Geschenke und Türchen bleiben den Wichteln vorbehalten.</p>
+    <p class="guest-link">${esc(guestLink())}</p><button class="btn" data-act="guestCopy">Gast-Link kopieren</button>` : ''}
     <h3>📣 Nachricht an die Wichtel</h3>
     <form id="broadcastForm" class="design-form">
       <label><b>Überschrift</b><input name="title" maxlength="60" required placeholder="z. B. 🎅 Wichtel-Alarm!"></label>
@@ -1161,10 +1171,36 @@ function finaleBanner() {
   if (!finaleOpen()) {
     return `<div class="welcome sprint"><h2>🏁 Heute Abend: Schlusssprint!</h2><p>Um <b>${finaleTime()} Uhr</b> startet das Rennen um die letzten Extra-Geschenke. Danach ist Siegerehrung im Zielraum.</p></div>`;
   }
+  setTimeout(showOnline);
   const left = GAME.dashMilestones.length - dashGifts();
   return `<div class="welcome sprint"><h2>🏁 Schlusssprint!</h2>
     <p>${left ? `Bei Wichtel-Dash ${left > 1 ? `warten noch <b>${left} Extra-Geschenke</b>` : 'wartet noch <b>ein Extra-Geschenk</b>'} auf dich.` : 'Du hast alle Extra-Geschenke erfahren. Verschick sie, bevor die Post schließt!'}</p>
+    <p id="onlineHint" class="online" hidden></p>
     <div class="sprint-btns"><button class="btn" data-act="dash">🛷 Wichtel-Dash starten</button><button class="btn ghost" data-nav="ziel">🏆 Zum Zielraum</button></div></div>`;
+}
+
+// Wer ist gerade online? Nur Anzahlen, nie Namen, damit niemand über die Uhrzeit enttarnt wird.
+function openNet() {
+  if (app.net) return;
+  app.net = createNet(app.store, app.me, { bots: app.store.mode === 'demo' ? 2 : 0 });
+  let before = 0;
+  app.net.onChange(() => {
+    showOnline();
+    const here = app.net.room().length;
+    if (here > before && !document.querySelector('.wd')) toast('🏎️ Im Startraum von Wichtel-Dash wartet jemand auf Gegner!');
+    before = here;
+  });
+}
+
+function showOnline() {
+  const el = $('#onlineHint');
+  if (!el || !app.net) return;
+  const here = app.net.room().length, all = app.net.online().length, demo = app.store.mode === 'demo';
+  const text = demo ? `🧪 Demo: ${here} Übungswichtel warten im Startraum. Ihr könnt gemeinsam starten!`
+    : here ? `🏎️ ${here === 1 ? 'Ein Mitspieler wartet' : `${here} Mitspieler warten`} im Startraum. Ihr könnt gemeinsam starten!`
+    : all ? `🟢 ${all === 1 ? 'Ein Mitspieler ist' : `${all} Mitspieler sind`} gerade online. Öffnet Wichtel-Dash, dann könnt ihr gemeinsam starten!` : '';
+  el.hidden = !text;
+  el.textContent = text;
 }
 
 async function startDash() {
@@ -1176,6 +1212,7 @@ async function startDash() {
       best: myProfile()?.dashBest || 0,
       milestones: GAME.dashMilestones.map((score, i) => ({ score, done: !!app.state.found.items?.[`dash-${i + 1}`] })),
       onResult: dashResult,
+      net: app.net,
       onClose: render,
       onGoal: openZiel,
     });
@@ -1184,8 +1221,8 @@ async function startDash() {
 
 // Ergebnis eines Rennens: Rekord merken und für neu erreichte Stufen je ein Geschenk in den Sack legen.
 // Jedes passt zu einem zufälligen anderen Wichtel. Zu welchem, muss der Spieler selbst herausfinden.
-async function dashResult(score) {
-  if (score > (myProfile()?.dashBest || 0)) {
+async function dashResult(score, { versus } = {}) {
+  if (!versus && score > (myProfile()?.dashBest || 0)) {
     await app.store.touch(app.me, { dashBest: score });
     app.state.profiles[app.me] = { ...myProfile(), dashBest: score };
   }
@@ -1198,6 +1235,47 @@ async function dashResult(score) {
     if (await app.store.collect(app.me, key, giftId, 24)) won.push(GIFT_BY_ID[giftId]);
   }
   return won;
+}
+
+// ───────────────────────── Gäste: nur das Rennen ─────────────────────────
+// Der Link ?gast führt an Anmeldung, Post, Türchen und Rangliste vorbei. Ein Gast schreibt nur seinen Rennstand.
+function startGuest() {
+  let id = null;
+  try { id = localStorage.getItem('wichtel-gast'); } catch { /* egal */ }
+  id ||= 'gast-' + Math.random().toString(36).slice(2, 10);
+  try { localStorage.setItem('wichtel-gast', id); } catch { /* egal */ }
+  app.guest = true;
+  app.me = id;
+  $('#app').onclick = e => { if (e.target.closest('[data-act="guestDash"]')) guestDash(); };
+  renderGuest();
+}
+
+function renderGuest() {
+  const open = finaleOpen();
+  if (open) openNet();
+  $('#app').innerHTML = `<div class="login"><div class="login-card">
+    <h1 class="title">Wichtel-Dash</h1><p class="subtitle">Willkommen als Gast am Nordpol!</p>
+    <div class="gnome-row">${WICHTEL.map(w => gnomeSvg(w, 56)).join('')}</div>
+    ${open ? `<p>Fahr allein oder gegen alle, die gerade im Startraum sind. Als Gast sammelst du nur Ruhm: Der Wichtel-Wettkampf bleibt davon unberührt.</p>
+      <p id="onlineHint" class="online" hidden></p><button class="btn" data-act="guestDash">🛷 Zum Startraum</button>`
+    : feature('finale') && app.calendarDay === 24 ? `<p>Das Rennen startet heute um <b>${finaleTime()} Uhr</b>. Lass die Seite einfach offen!</p>` : '<p>Das Rennen ist noch nicht eröffnet. Schau später wieder vorbei!</p>'}
+  </div><div id="toast" class="toast" hidden></div></div>`;
+  showOnline();
+}
+
+async function guestDash() {
+  let best = 0;
+  try { best = Number(localStorage.getItem('wichtel-gast-rekord')) || 0; } catch { /* egal */ }
+  try {
+    const { openDash } = await import('./wichtel-dash.js');
+    await openDash({
+      best, net: app.net, onClose: renderGuest,
+      onResult: async (score, { versus }) => {
+        if (!versus && score > best) { best = score; try { localStorage.setItem('wichtel-gast-rekord', String(score)); } catch { /* egal */ } }
+        return [];
+      },
+    });
+  } catch (e) { console.error(e); toast('Das Rennen konnte nicht geladen werden. Versuch es nochmal.'); }
 }
 
 // ───────────────────────── Zielraum: Siegerehrung und „Wer war wer?“ ─────────────────────────

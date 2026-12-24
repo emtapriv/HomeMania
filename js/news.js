@@ -180,6 +180,7 @@ export const NEWS = [
       <p>Rentier <b>Gustav</b> sollte die letzten Geschenke nur <i>einmal kurz ums Haus</i> fahren. Leider hat er den Hebel „Gemütlich“ mit dem Hebel „Rakete“ verwechselt.</p>
       <p>Mit <b>287 km/h</b> in der Spielstraße riss erst der Geduldsfaden der Nachbarn und dann der Geschenkesack. Gustav geht es gut. Er trug Helm, bekommt drei Punkte in Rovaniemi und findet, er sei auf dem Blitzerfoto „gut getroffen“.</p>
       <p><b>Der Nordpol sucht Aushilfsfahrer!</b> {{WANN}} heißt es bei <b>Wichtel-Dash</b>: rein in den Schlitten und einsammeln, was Gustav verloren hat. Je nach Punktzahl darfst du <b>bis zu drei Extra-Geschenke</b> behalten und verschicken. Das Porto zahlt Gustav.</p>
+      <p>Treffen sich mehrere Wichtel im <b>Startraum</b>, wird es ungemütlich: Dann fliegen <b>Lebkuchen</b>, und Rudolf blendet mit der <b>Nase</b>. Alle fahren unter Tarnnamen.</p>
       <p>Danach fallen im <b>Zielraum</b> die Bärte: Erst werden die Sieger geehrt, dann wird geraten, <b>wer hinter welchem Wichtel steckt</b>. Oberwichtel Knut Lametta behauptet, er habe es von Anfang an gewusst. Er hat bisher dreimal auf die Katze getippt.</p>
       <p class="muted">PS: Führerschein nicht nötig. Gustav hatte auch keinen.</p>`,
   },

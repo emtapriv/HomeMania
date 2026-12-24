@@ -3,9 +3,10 @@
 // Eigenständiges Modul mit eingebettetem CSS. Alle Modelle entstehen aus Three.js-Geometrien, alle Töne aus der
 // Web Audio API. Nur Three.js selbst kommt von einem CDN (mit Ausweich-Adresse).
 //
-//   openDash({ best, milestones, onResult, onClose, onGoal })
+//   openDash({ best, milestones, onResult, onClose, onGoal, net })
 //     milestones  [{ score, done }]  Punktestufen, für die es ein Extra-Geschenk gibt
-//     onResult    async score => [{ icon, name }]  meldet das Ergebnis und liefert neu gewonnene Geschenke
+//     onResult    async (score, { versus }) => [{ icon, name }]  meldet das Ergebnis und liefert neu gewonnene Geschenke
+//     net         Startraum aus rennen-netz.js für Rennen gegeneinander (optional)
 //
 // Der Schlitten fährt in Streckenkoordinaten: s = Meter entlang der Strecke (läuft über Runden weiter),
 // d = seitlicher Abstand von der Mitte (rechts positiv), a = Blickwinkel gegenüber der Strecke.
@@ -22,6 +23,19 @@ const START_TIME = 60, GIFT_TIME = 2, LIVES = 3;
 const BOOST_TIME = 1.5, BOOST_REFILL = 7, SAFE_TIME = 2.2;
 const VIEW = 170;            // so weit voraus wird die Strecke bestückt
 const STEP = 1 / 60;
+
+// Rennen gegeneinander. Alle fahren unter Tarnnamen, damit niemand verrät, welcher Wichtel er ist.
+const LAPS = 2, TIME_LIMIT = 240, V_STAR = 38, STAR_TIME = 5, BLIND_TIME = 3.2, THROW_TIME = 1.3, SEND_GAP = 1.15;
+const PLACE_POINTS = [1000, 600, 300];
+const SKINS = [
+  { name: 'Roter Racker', color: '#d3182c', dark: '#9c0f20' }, { name: 'Blauer Blitz', color: '#2f7fe0', dark: '#1c539c' },
+  { name: 'Grüne Gurke', color: '#22a35a', dark: '#146b39' }, { name: 'Goldene Gans', color: '#f2b632', dark: '#a87812' },
+  { name: 'Lila Lawine', color: '#a743d8', dark: '#6d2591' }, { name: 'Weiße Wucht', color: '#e8edf7', dark: '#a9b4cc' },
+];
+const ITEMS = {
+  lebkuchen: { icon: '🍪', name: 'Lebkuchen-Attacke' }, nase: { icon: '🔴', name: 'Rudolf-Blendattacke' },
+  punsch: { icon: '🍷', name: 'Punsch-Pfütze' }, stern: { icon: '🌟', name: 'Sternenschutz' },
+};
 
 let threePromise = null;
 function loadThree() {
@@ -124,8 +138,8 @@ function buildModels(T, kit) {
   const G = {};
 
   // Schlitten-Kart (Blickrichtung +z)
-  const wood = '#8a5a2b', red = '#d3182c', dark = '#9c0f20', gold = '#f2b632';
-  G.sled = merge([
+  const wood = '#8a5a2b', red = '#d3182c', gold = '#f2b632';
+  G.sled = (red, dark) => merge([
     part(box(1.5, .22, 2.5), red, [0, .55, 0]),
     part(box(1.56, .5, .16), dark, [0, .85, -1.2], [-.2, 0, 0]),
     part(box(.14, .42, 2.3), red, [-.72, .8, -.05]), part(box(.14, .42, 2.3), red, [.72, .8, -.05]),
@@ -137,7 +151,7 @@ function buildModels(T, kit) {
     ]),
   ]);
   // Wichtel: roter Spitzhut, grüner Mantel, braune Stiefel
-  G.gnome = merge([
+  G.gnome = hat => merge([
     part(box(.26, .26, .55), '#5c3317', [-.24, .82, .55]), part(box(.26, .26, .55), '#5c3317', [.24, .82, .55]),
     part(cyl(.3, .56, .95, 9), '#1f8a4c', [0, 1.2, 0]), part(cyl(.51, .53, .12, 9), '#3b2412', [0, 1.05, 0]), part(box(.18, .16, .06), gold, [0, 1.05, .52]),
     part(cyl(.11, .13, .62, 6), '#1f8a4c', [-.44, 1.34, .26], [1.05, 0, .25]), part(cyl(.11, .13, .62, 6), '#1f8a4c', [.44, 1.34, .26], [1.05, 0, -.25]),
@@ -145,7 +159,7 @@ function buildModels(T, kit) {
     part(ball(.34), '#f3bd98', [0, 1.88, .02]), part(ball(.1), '#ef8f76', [0, 1.85, .36]),
     part(cone(.3, .62, 7), '#ffffff', [0, 1.55, .2], [Math.PI - .25, 0, 0]),
     part(ball(.045), '#1b1b1b', [-.13, 1.95, .31]), part(ball(.045), '#1b1b1b', [.13, 1.95, .31]),
-    part(cyl(.4, .4, .13, 10), '#fff7ee', [0, 2.09, 0]), part(cone(.37, 1.05, 9), '#e01b2e', [0, 2.62, -.06], [-.13, 0, 0]), part(ball(.13), '#ffffff', [0, 3.14, -.13]),
+    part(cyl(.4, .4, .13, 10), '#fff7ee', [0, 2.09, 0]), part(cone(.37, 1.05, 9), hat, [0, 2.62, -.06], [-.13, 0, 0]), part(ball(.13), '#ffffff', [0, 3.14, -.13]),
   ]);
 
   // Rentier (Blickrichtung +z), Beine einzeln für den Galopp
@@ -197,6 +211,12 @@ function buildModels(T, kit) {
   star.translate(0, 0, -.17);
   G.star = star;
 
+  // Lebkuchenmann zum Werfen
+  G.cookie = merge([
+    part(ball(.42, 10, 8), '#a8622f', [0, .62, 0], [0, 0, 0], [1, 1, .4]), part(box(.62, .8, .3), '#a8622f'),
+    ...[-1, 1].flatMap(x => [part(cyl(.15, .17, .6, 7), '#a8622f', [x * .45, .18, 0], [0, 0, x * 1.15]), part(cyl(.17, .19, .62, 7), '#a8622f', [x * .22, -.6, 0], [0, 0, x * .2]), part(ball(.06), '#ffffff', [x * .15, .7, .17])]),
+    part(ball(.08), '#e01b2e', [0, .15, .18]), part(ball(.08), '#57e389', [0, -.12, .18]), part(box(.3, .06, .05), '#ffffff', [0, .5, .17]),
+  ]);
   // Tanne mit Schnee
   G.tree = merge([
     part(cyl(.35, .45, 1.4, 6), '#5b3a20', [0, .7, 0]),
@@ -520,7 +540,7 @@ const CSS = `
 .wd [hidden] { display: none !important; }
 .wd-hud { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 0; pointer-events: none; text-shadow: 0 2px 0 #0a1238, 0 0 10px #0a1238aa; }
 .wd-score { font-size: clamp(1.4rem, 5vw, 2.1rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.wd-lives { font-size: 1.15rem; letter-spacing: 1px; margin-top: 2px; }
+.wd-lives { font-size: 1.15rem; letter-spacing: 1px; margin-top: 2px; white-space: pre-line; }
 .wd-mid { text-align: center; }
 .wd-time { font-size: clamp(1.9rem, 7vw, 2.8rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .wd-time.low { color: #ff8b8b; animation: wd-beat .5s infinite alternate; }
@@ -535,12 +555,26 @@ const CSS = `
 .wd-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 7rem; font-weight: 800; pointer-events: none; text-shadow: 0 6px 0 #0a1238; }
 .wd-flash { position: absolute; inset: 0; background: #ff2b2b; opacity: 0; pointer-events: none; transition: opacity .35s; }
 .wd-flash.on { opacity: .38; transition: none; }
-.wd-pad { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; padding: 0 14px; pointer-events: none; }
-.wd-pad div { display: flex; gap: 10px; align-items: flex-end; }
+.wd-steer { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; touch-action: none; }
+.wd-steer span { display: flex; align-items: center; padding: 0 16px; font-size: 2.6rem; color: #fff; opacity: .28; pointer-events: none; }
+.wd-steer span:last-child { justify-content: flex-end; }
+.wd-steer span.on { opacity: .8; }
+.wd-pad { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 18px; pointer-events: none; }
+.wd-blind { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 46%, #fff 0, #ff6a6a 9%, #ff2020 30%, #d40000ee 62%, #a0000099 100%); }
+.wd-room { border-radius: 14px; background: #1f7a4d; color: #fff; padding: 12px 14px; margin: 14px 0; }
+.wd-room p { margin: 0 0 8px; }
+.wd-room p:last-child { margin: 0; }
+.wd-room button { border: 0; border-radius: 999px; padding: 12px 20px; background: #ffd34d; color: #2b1d12; font-weight: 800; }
+.wd-table { list-style: none; margin: 14px 0; padding: 0; text-align: left; }
+.wd-table li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-weight: 700; }
+.wd-table li.own { background: #efe3cf; }
+.wd-table i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #0003; }
+.wd-table span { flex: 1; }
 .wd-pad button { width: 76px; height: 76px; border-radius: 22px; border: 2px solid #ffffff88; background: #0a123877; color: #fff; font-size: 1.7rem; font-weight: 800; pointer-events: auto; touch-action: none; padding: 0; }
 .wd-pad button.on { background: #ffffff55; }
 .wd-pad .wd-go { border-radius: 50%; border-color: #ffd34d; }
-.wd-pad .wd-brake { width: 56px; height: 56px; font-size: 1.1rem; }
+.wd-pad .wd-item.empty { opacity: .45; }
+.wd-score small { font-size: .55em; }
 .wd-panel { position: absolute; inset: 0; overflow-y: auto; display: flex; background: #0a123866; padding: 60px 14px 20px; touch-action: pan-y; }
 .wd-card { margin: auto; width: min(460px, 100%); background: #fbf6ec; color: #2b1d12; border-radius: 22px; padding: 22px 20px; text-align: center; box-shadow: 0 14px 40px #0008; }
 .wd-card h1 { margin: 0; font-family: 'Mountains of Christmas', serif; font-size: clamp(2.3rem, 11vw, 3.2rem); line-height: 1; color: #c8102e; }
@@ -568,7 +602,7 @@ let current = null;
 /** Das gerade offene Rennen (für Tests), sonst null. */
 export const currentRace = () => current;
 
-export async function openDash({ best = 0, milestones = [], onResult = async () => [], onClose = () => {}, onGoal = null } = {}) {
+export async function openDash({ best = 0, milestones = [], onResult = async () => [], onClose = () => {}, onGoal = null, net = null } = {}) {
   if (current) return current;
   if (!document.getElementById('wd-css')) {
     const st = document.createElement('style');
@@ -580,7 +614,8 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
   const root = document.createElement('div');
   root.className = 'wd';
   root.innerHTML = `
-    <div class="wd-flash"></div>
+    <div class="wd-blind"></div><div class="wd-flash"></div>
+    <div class="wd-steer" hidden><span>◀</span><span>▶</span></div>
     <div class="wd-hud">
       <div data-run hidden><div class="wd-score">0</div><div class="wd-lives" aria-label="Leben"></div></div><span data-idle></span>
       <div class="wd-mid"><div data-run hidden><div class="wd-time">60</div><div class="wd-boost full" title="Turbo"><i></i></div></div></div>
@@ -588,8 +623,8 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
     </div>
     <div class="wd-count" hidden></div>
     <div class="wd-pad" hidden>
-      <div><button data-key="left" aria-label="Nach links">◀</button><button data-key="right" aria-label="Nach rechts">▶</button></div>
-      <div><button data-key="down" class="wd-brake" aria-label="Bremsen">▼</button><button data-key="boost" class="wd-go" aria-label="Turbo">🚀</button></div>
+      <button data-key="item" class="wd-item empty" aria-label="Wunderkugel einsetzen" hidden></button>
+      <button data-key="boost" class="wd-go" aria-label="Turbo">🚀</button>
     </div>
     <div class="wd-panel"><div class="wd-card"><p>🛷 Der Schlitten wird aus der Garage geholt …</p></div></div>`;
   document.body.appendChild(root);
@@ -600,7 +635,7 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
   const input = { left: false, right: false, up: false, down: false };
   const listeners = [];
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); listeners.push(() => el.removeEventListener(type, fn, opt)); };
-  let closed = false, engine = null, frame = 0;
+  let closed = false, engine = null, frame = 0, unwatch = null;
 
   function close(goal = false) {
     if (closed) return;
@@ -608,6 +643,7 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
     cancelAnimationFrame(frame);
     listeners.forEach(f => f());
     audio.stopMusic(); audio.close();
+    unwatch?.(); net?.setPhase('');
     engine?.dispose();
     root.remove();
     document.documentElement.style.overflow = overflow;
@@ -627,6 +663,8 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
     else if (a === 'close') close();
     else if (a === 'goal') close(true);
     else if (a === 'start') start();
+    else if (a === 'versus') inviteAll();
+    else if (a === 'menu') menu();
     else if (a === 'retry') { close(); }
     else if (a === 'resume') resume();
   });
@@ -641,7 +679,7 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
     return current;
   }
   if (closed) return null;
-  try { engine = createEngine(T, root, { touch, calm, input, audio, hud: createHud(), onOver: finish }); } catch (e) {
+  try { engine = createEngine(T, root, { touch, calm, input, audio, hud: createHud(), onOver: finish, send: race => net?.send({ race }) }); } catch (e) {
     console.warn('WebGL:', e);
     panel('<h2>Hier rollt kein Schlitten</h2><p>Dieser Browser kann keine 3D-Grafik anzeigen. Versuche es mit Chrome, Safari oder Firefox in einer aktuellen Version.</p><button class="wd-main" data-wd="retry">Zurück</button>');
     return current;
@@ -649,16 +687,26 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
   Object.assign(current, { engine, step: engine.step, render: engine.render, start, set auto(v) { auto = v; } });
 
   function createHud() {
-    const el = { score: $('.wd-score'), lives: $('.wd-lives'), time: $('.wd-time'), boost: $('.wd-boost'), bar: $('.wd-boost i'), count: $('.wd-count'), flash: $('.wd-flash') };
+    const el = { score: $('.wd-score'), lives: $('.wd-lives'), time: $('.wd-time'), boost: $('.wd-boost'), bar: $('.wd-boost i'), count: $('.wd-count'), flash: $('.wd-flash'), blind: $('.wd-blind'), item: $('.wd-item') };
     const old = {};
     const set = (k, v, fn) => { if (old[k] !== v) { old[k] = v; fn(v); } };
     return {
       update(G) {
-        set('score', G.score, v => { el.score.textContent = num(v); });
-        set('lives', G.lives, v => { el.lives.textContent = '❤️'.repeat(v) + '🖤'.repeat(LIVES - v); });
-        const t = Math.ceil(G.time);
+        if (G.versus) {
+          set('score', `<b>${G.place}.</b> <small>von ${G.rivals.length + 1}</small>`, v => { el.score.innerHTML = v; });
+          set('lives', `Runde ${clamp(Math.floor(G.s / G.lap) + 1, 1, LAPS)}/${LAPS}\n🎁 ${num(G.score)}`, v => { el.lives.textContent = v; });
+        } else {
+          set('score', num(G.score), v => { el.score.textContent = v; });
+          set('lives', '❤️'.repeat(G.lives) + '🖤'.repeat(LIVES - G.lives), v => { el.lives.textContent = v; });
+        }
+        set('item', !G.versus ? null : G.roll > 0 ? Object.values(ITEMS)[Math.floor(G.roll * 12) % 4].icon : G.item ? ITEMS[G.item].icon : '', v => {
+          el.item.hidden = v === null; el.item.textContent = v || '·'; el.item.classList.toggle('empty', !v);
+          $('.wd-pad').hidden = G.mode === 'over' || (!touch && v === null);
+        });
+        set('blind', Math.round(clamp(G.blind / .7, 0, 1) * 18) / 20, v => { el.blind.style.opacity = v; });
+        const t = G.versus ? Math.floor(G.clock) : Math.ceil(G.time);
         set('time', t, v => { el.time.textContent = v; });
-        set('low', t <= 10, v => el.time.classList.toggle('low', v));
+        set('low', !G.versus && t <= 10, v => el.time.classList.toggle('low', v));
         set('bar', Math.round(G.energy * 50), v => { el.bar.style.transform = `scaleX(${v / 50})`; });
         set('full', G.energy >= 1, v => el.boost.classList.toggle('full', v));
         const c = G.mode === 'count' ? Math.ceil(G.count) : G.mode === 'run' && G.age < .7 ? 'LOS!' : '';
@@ -674,20 +722,81 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
     };
   }
 
+  // ── Startraum ──
+  const known = new Set((net?.peers() || []).map(p => p.start?.id).filter(Boolean)); // alte Startsignale überhören
+  const waiting = () => !closed && engine && ['menu', 'over'].includes(engine.G.mode);
+  function roomHtml() {
+    if (!net) return '';
+    const here = net.room().length, on = net.online().length - here;
+    const bots = net.room().some(p => p.bot);
+    if (here) return `<p>${bots ? `🧪 Demo: Im Startraum warten ${here} Übungswichtel.` : here === 1 ? '🟢 Ein Mitspieler ist mit dir im Startraum!' : `🟢 ${here} Mitspieler sind mit dir im Startraum!`}</p><button data-wd="versus">Gemeinsam starten</button>`;
+    if (on > 0) return `<p>🟢 ${on === 1 ? 'Ein Mitspieler ist' : `${on} Mitspieler sind`} gerade online. Sobald jemand Wichtel-Dash öffnet, könnt ihr gemeinsam starten.</p>`;
+    return '';
+  }
+  function showRoom() {
+    const el = $('[data-room]');
+    if (!el) return;
+    const html = roomHtml();
+    if (el.dataset.was !== html) { el.dataset.was = html; el.innerHTML = html; el.hidden = !html; }
+  }
+  function inviteAll() {
+    const others = net.room().slice(0, SKINS.length - 1);
+    if (!others.length || !waiting()) return;
+    const skins = SKINS.map((_, i) => i).sort(() => Math.random() - .5);
+    const who = [{ id: net.me }, ...others.map(p => ({ id: p.id, ...(p.bot ? { bot: true } : {}) }))].sort(() => Math.random() - .5).map((p, i) => ({ ...p, skin: skins[i] }));
+    const signal = { id: Math.random().toString(36).slice(2, 10), seed: Math.floor(Math.random() * 1e9), who };
+    known.add(signal.id);
+    net.send({ start: signal, race: null });
+    startVersus(signal, 4);
+  }
+  function startVersus(signal, count) {
+    net.setPhase('rennen');
+    begin();
+    engine.reset({ ...signal, me: net.me, count });
+  }
+  unwatch = net?.onChange(() => {
+    if (closed) return;
+    showRoom();
+    for (const p of net.peers()) {
+      const s = p.start;
+      if (s?.id && !known.has(s.id)) {
+        known.add(s.id);
+        // Haben zwei gleichzeitig gestartet, gilt überall das Signal mit der kleineren Kennung.
+        const G = engine.G, clash = G.mode === 'count' && G.versus && s.id < G.versus.id;
+        if (s.who?.some(w => w.id === net.me) && (waiting() || clash)) startVersus(s, 3.6);
+      }
+      if (p.race) engine.receive(p.id, p.race);
+    }
+    if (engine.G.mode === 'over' && engine.G.versus) showTable();
+  });
+  function tableHtml() {
+    return `<ol class="wd-table">${engine.standings().map((x, i) => `<li class="${x.me ? 'own' : ''}"><b>${i + 1}.</b><i style="background:${SKINS[x.skin].color}"></i><span>${SKINS[x.skin].name}${x.me ? ' (du)' : ''}</span><b>${x.done ? `${x.done.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s` : x.lost ? 'ausgestiegen' : 'fährt noch'}</b></li>`).join('')}</ol>`;
+  }
+  function showTable() { const el = $('[data-table]'); if (el) el.innerHTML = tableHtml(); }
+
   function menu() {
+    net?.setPhase('raum');
     root.classList.add('wd-menu');
     panel(`
       <h1>Wichtel-Dash</h1><p class="wd-sub">North Pole Arcade</p>
       <p>Sammle auf der Strecke Geschenke und Sterne und weiche allem aus, was rollt oder ein Geweih hat.</p>
       <button class="wd-main" data-wd="start">Spiel starten</button>
+      <div class="wd-room" data-room hidden></div>
       <div class="wd-keys">${touch
-        ? '<b>◀ ▶</b><span>Lenken, Gas gibt der Schlitten selbst</span><b>▼</b><span>Bremsen</span><b>🚀</b><span>Turbo, sobald die Leiste gelb ist</span>'
+        ? '<b>◀ ▶</b><span>Links oder rechts auf den Bildschirm drücken, Gas gibt der Schlitten selbst</span><b>◀ + ▶</b><span>Beide Seiten drücken: bremsen</span><b>🚀</b><span>Turbo, sobald die Leiste gelb ist</span>'
         : '<b>← → / A D</b><span>Lenken</span><b>↑ ↓ / W S</b><span>Gas geben, bremsen</span><b>Leertaste</b><span>Turbo, sobald die Leiste gelb ist</span>'}
-        <b>🎁 100</b><span>Geschenk, bringt 2 Sekunden</span><b>⭐ 500</b><span>Stern, füllt den Turbo</span></div>
+        <b>🎁 100</b><span>Geschenk, bringt 2 Sekunden</span><b>⭐ 500</b><span>Stern, füllt den Turbo</span>
+        ${net ? `<b>❓</b><span>Nur gemeinsam: Wunderkugel mit Lebkuchen, Rudolf-Nase, Punsch oder Sternenschutz${touch ? '' : ', einsetzen mit E'}</span>` : ''}</div>
       ${milestones.length ? `<p>Für jede Punktestufe kommt ein Extra-Geschenk in deinen Sack:</p>${ladder()}` : ''}
       ${best ? `<p>Dein Rekord: <b>${num(best)}</b></p>` : ''}`);
+    showRoom();
   }
   function start() {
+    net?.setPhase('');
+    begin();
+    engine.reset();
+  }
+  function begin() {
     document.activeElement?.blur?.();
     panel('');
     root.classList.remove('wd-menu');
@@ -695,32 +804,39 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
     root.querySelectorAll('[data-run]').forEach(e => { e.hidden = false; });
     $('[data-idle]').hidden = true;
     $('.wd-pad').hidden = !touch;
+    $('.wd-steer').hidden = !touch;
     Object.keys(input).forEach(k => { input[k] = false; });
-    engine.reset();
   }
   async function finish(G) {
     audio.stopMusic(); audio.over();
-    $('.wd-pad').hidden = true;
-    const score = G.score, record = score > best;
-    best = Math.max(best, score);
+    $('.wd-pad').hidden = true; $('.wd-steer').hidden = true; $('.wd-blind').style.opacity = 0;
+    const versus = !!G.versus, score = G.score, record = !versus && score > best;
+    if (!versus) best = Math.max(best, score);
+    net?.setPhase('raum');
     const why = G.lives <= 0 ? 'Der Schlitten braucht eine Pause.' : 'Die Zeit ist um.';
-    const view = (extra, ready) => panel(`
+    const view = (extra, ready) => { panel(versus ? `
+      <h2>${G.done ? `Ziel! Platz ${G.place}` : 'Rennen beendet'}</h2><div data-table>${tableHtml()}</div>
+      <p><b>${num(score)} Punkte</b>${G.bonus ? `, davon ${num(G.bonus)} für deinen Platz` : ''}</p>
+      ${extra}${ladder()}
+      <button class="wd-main" data-wd="menu" ${ready ? '' : 'disabled'}>Zurück in den Startraum</button>
+      ${onGoal ? '<button class="wd-more" data-wd="goal">Weiter in den Zielraum</button>' : ''}` : `
       <h2>Game Over</h2><p>${why}</p>
       <div class="wd-final">${num(score)}</div><p>${record && score ? '<b>Neuer Rekord!</b>' : `Dein Rekord: <b>${num(best)}</b>`}</p>
       ${extra}${ladder()}
       <button class="wd-main" data-wd="start" ${ready ? '' : 'disabled'}>Nochmal spielen</button>
-      ${onGoal ? '<button class="wd-more" data-wd="goal">Weiter in den Zielraum</button>' : ''}`);
+      <div class="wd-room" data-room hidden></div>
+      ${onGoal ? '<button class="wd-more" data-wd="goal">Weiter in den Zielraum</button>' : ''}`); showRoom(); };
     view('<p>Der Nordpol zählt nach …</p>', false);
     let extra = '';
     try {
-      const won = await onResult(score);
+      const won = await onResult(score, { versus });
       milestones.forEach(m => { if (score >= m.score) m.done = true; });
       extra = won.length ? `<p><b>Neu in deinem Sack:</b></p>${won.map(g => `<div class="wd-won">${esc(g.icon)} ${esc(g.name)}</div>`).join('')}` : '';
     } catch (e) {
       console.warn('Ergebnis:', e);
       extra = '<p><b>Dein Ergebnis konnte nicht gespeichert werden.</b> Prüfe deine Internetverbindung und fahr noch eine Runde.</p>';
     }
-    if (!closed) view(extra, true);
+    if (!closed && engine.G.mode === 'over') view(extra, true); // vielleicht läuft schon das nächste gemeinsame Rennen
   }
   function pause() {
     if (!engine.pause()) return;
@@ -730,22 +846,33 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
   function resume() { panel(''); audio.pause(false); document.activeElement?.blur?.(); engine.resume(); last = 0; }
 
   // ── Eingabe ──
-  const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'boost' };
+  const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'boost', KeyE: 'item' };
+  const press = { boost: () => engine.boost(), item: () => engine.useItem() };
   on(window, 'keydown', e => {
     if (e.code === 'Escape') { if (engine.G.mode === 'pause') resume(); else pause(); return; }
     const k = KEYS[e.code];
     if (!k || !engine.active()) return;
     e.preventDefault();
-    if (k === 'boost') { if (!e.repeat) engine.boost(); } else input[k] = true;
+    if (press[k]) { if (!e.repeat) press[k](); } else input[k] = true;
   });
-  on(window, 'keyup', e => { const k = KEYS[e.code]; if (k && k !== 'boost') input[k] = false; });
+  on(window, 'keyup', e => { const k = KEYS[e.code]; if (k && !press[k]) input[k] = false; });
   root.querySelectorAll('[data-key]').forEach(b => {
     const k = b.dataset.key;
-    const up = () => { b.classList.remove('on'); if (k !== 'boost') input[k] = false; };
-    on(b, 'pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (k === 'boost') engine.boost(); else input[k] = true; });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => on(b, t, up));
+    on(b, 'pointerdown', e => { e.preventDefault(); b.classList.add('on'); press[k](); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => on(b, t, () => b.classList.remove('on')));
   });
-  on(window, 'blur', () => Object.keys(input).forEach(k => { input[k] = false; }));
+  // Lenken mit der linken und rechten Bildschirmhälfte, beide zusammen bremsen
+  const fingers = new Map(), steer = $('.wd-steer');
+  const steerNow = () => {
+    const sides = [...fingers.values()], l = sides.includes('left'), r = sides.includes('right');
+    input.left = l && !r; input.right = r && !l; input.down = l && r;
+    steer.children[0].classList.toggle('on', l); steer.children[1].classList.toggle('on', r);
+  };
+  const touchAt = e => { fingers.set(e.pointerId, e.clientX < window.innerWidth / 2 ? 'left' : 'right'); steerNow(); };
+  on(steer, 'pointerdown', e => { e.preventDefault(); try { steer.setPointerCapture(e.pointerId); } catch { /* egal */ } touchAt(e); });
+  on(steer, 'pointermove', e => { if (fingers.has(e.pointerId)) touchAt(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => on(steer, t, e => { fingers.delete(e.pointerId); steerNow(); }));
+  on(window, 'blur', () => { fingers.clear(); Object.keys(input).forEach(k => { input[k] = false; }); });
   on(document, 'visibilitychange', () => { if (document.hidden) pause(); });
   on(window, 'resize', engine.resize);
   on(engine.canvas, 'webglcontextlost', e => { e.preventDefault(); engine.stop(); });
@@ -770,7 +897,7 @@ export async function openDash({ best = 0, milestones = [], onResult = async () 
 }
 
 // ───────────────────────── Rennen ─────────────────────────
-function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
+function createEngine(T, root, { touch, calm, input, audio, hud, onOver, send }) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   let ratio = Math.min(window.devicePixelRatio || 1, 1.75);
   renderer.setPixelRatio(ratio);
@@ -788,9 +915,10 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
   const shadow = (rx, rz) => { const m = new T.Mesh(shadowGeo, shadowMat); m.scale.set(rx, 1, rz); m.position.y = .06; return m; };
 
   const kart = new T.Group(), body = new T.Group();
-  const gnome = new T.Mesh(models.gnome, kit.mat);
+  const sledGeo = SKINS.map(s => models.sled(s.color, s.dark)), gnomeGeo = SKINS.map((s, i) => models.gnome(i ? s.color : '#e01b2e'));
+  const gnome = new T.Mesh(gnomeGeo[0], kit.mat), sled = new T.Mesh(sledGeo[0], kit.mat);
   gnome.position.set(0, -.05, -.3);
-  body.add(new T.Mesh(models.sled, kit.mat), gnome);
+  body.add(sled, gnome);
   kart.add(body, shadow(1.3, 1.9));
   scene.add(kart);
 
@@ -798,7 +926,24 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
   const starMat = new T.MeshLambertMaterial({ color: '#ffc21a', emissive: '#d98200', emissiveIntensity: .75, flatShading: true });
   const iceMat = new T.MeshLambertMaterial({ color: '#d6fbff', emissive: '#3fb6dd', emissiveIntensity: .45, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 });
   const iceGeo = new T.CircleGeometry(1, 11); iceGeo.rotateX(-Math.PI / 2);
+  const flat = (w, h, tex, opt) => { const g = new T.PlaneGeometry(w, h); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI); return [g, new T.MeshBasicMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, ...opt })]; };
+  const [padGeo, padMat] = flat(4.4, 6, canvasTexture(T, 128, 176, (g, w, h) => {
+    g.fillStyle = '#e0651acc'; g.beginPath(); g.roundRect(0, 0, w, h, 18); g.fill();
+    g.strokeStyle = '#ffe27a'; g.lineWidth = 16; g.lineJoin = 'round';
+    for (const y of [30, 80, 130]) { g.beginPath(); g.moveTo(24, y + 26); g.lineTo(w / 2, y - 12); g.lineTo(w - 24, y + 26); g.stroke(); }
+  }));
+  const [punchGeo, punchMat] = flat(4.6, 4.6, canvasTexture(T, 128, 128, g => {
+    g.fillStyle = '#8e1238ee'; g.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283, r = 52 + 8 * Math.sin(a * 5); g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.fill();
+    for (const [x, y] of [[44, 50], [82, 74]]) { g.fillStyle = '#ff9d2e'; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); g.strokeStyle = '#ffe2b0'; g.lineWidth = 3; g.stroke(); }
+  }));
+  const kugelGeo = new T.SphereGeometry(1.05, 14, 10), kugelMat = new T.MeshLambertMaterial({ emissive: '#5a2a90', emissiveIntensity: .5, map: canvasTexture(T, 256, 128, (g, w, h) => {
+    const l = g.createLinearGradient(0, 0, w, 0); ['#ff4d8d', '#ffb01a', '#38c98a', '#4a9dff', '#ff4d8d'].forEach((c, i) => l.addColorStop(i / 4, c));
+    g.fillStyle = l; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 78px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const x of [.125, .375, .625, .875]) g.fillText('?', x * w, h / 2 + 4);
+  }) });
   const make = {
+    kugel() { const g = new T.Group(), m = new T.Mesh(kugelGeo, kugelMat); g.add(m, shadow(.9, .9)); g.userData.spin = m; return g; },
+    pad() { const g = new T.Group(), m = new T.Mesh(padGeo, padMat); m.position.y = .055; g.add(m); return g; },
+    punsch() { const g = new T.Group(), m = new T.Mesh(punchGeo, punchMat); m.position.y = .055; g.add(m); return g; },
     gift() { const g = new T.Group(), m = new T.Mesh(pick(models.presents), kit.mat); g.add(m, shadow(.9, .9)); g.userData.spin = m; return g; },
     star() { const g = new T.Group(), m = new T.Mesh(models.star, starMat); g.add(m, shadow(.9, .5)); g.userData.spin = m; return g; },
     deer() {
@@ -857,38 +1002,172 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
   const cam = { h: 0, lean: 0, fov: 62, shake: 0, clock: 0 };
   let resumeTo = 'run';
 
-  function clearState() {
+  // ── Mitfahrer ──
+  // Zwischen zwei Meldungen fährt jeder fremde Schlitten mit seinem letzten Tempo weiter; sichtbar nähert er sich dem Stand weich an.
+  const rivals = [];
+  function nameplate(skin) {
+    const t = canvasTexture(T, 256, 56, (g, w, h) => { g.fillStyle = '#0a1238cc'; g.beginPath(); g.roundRect(0, 0, w, h, 26); g.fill(); g.fillStyle = '#fff'; g.font = '800 30px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SKINS[skin].name, w / 2, h / 2 + 2); });
+    const s = new T.Sprite(new T.SpriteMaterial({ map: t, fog: false, depthWrite: false }));
+    s.scale.set(3.2, .7, 1); s.position.y = 4.1;
+    return s;
+  }
+  function setRivals(race) {
+    for (const r of rivals) { scene.remove(r.mesh); r.plate.material.map.dispose(); r.plate.material.dispose(); }
+    rivals.length = 0;
+    const mine = race?.who.find(p => p.id === race.me)?.skin || 0;
+    sled.geometry = sledGeo[mine]; gnome.geometry = gnomeGeo[mine];
+    race?.who.forEach((p, i) => {
+      const grid = { s: -8 - (i >> 1) * 5, d: i % 2 ? 2.6 : -2.6 };
+      if (p.id === race.me) return Object.assign(G, grid);
+      const mesh = new T.Group(), wag = new T.Mesh(gnomeGeo[p.skin], kit.mat), plate = nameplate(p.skin);
+      wag.position.set(0, -.05, -.3);
+      mesh.add(new T.Mesh(sledGeo[p.skin], kit.mat), wag, shadow(1.3, 1.9), plate);
+      scene.add(mesh);
+      rivals.push({ id: p.id, skin: p.skin, bot: !!p.bot, mesh, plate, ...grid, S: grid.s, D: grid.d, v: 0, n: 0, quiet: 0, spin: 0, done: null, pace: 25 + Math.random() * 3, lane: grid.d, act: 7 + Math.random() * 6, safe: 0 });
+    });
+  }
+  const standings = () => [{ id: G.versus?.me, me: true, skin: G.skin, s: G.s, done: G.done }, ...rivals.map(r => ({ id: r.id, skin: r.skin, s: r.s, done: r.done, lost: !r.bot && r.quiet > 12 }))]
+    .sort((a, b) => (a.done || 1e9) - (b.done || 1e9) || b.s - a.s);
+
+  // Fliegende Lebkuchen
+  const shots = [], cookies = [];
+  function throwCookie(s, d, target, onHit) {
+    const mesh = cookies.pop() || new T.Mesh(models.cookie, kit.mat);
+    mesh.scale.setScalar(1.3); mesh.visible = true; scene.add(mesh);
+    shots.push({ mesh, s, d, target, onHit, t: 0 });
+  }
+  function moveShots(dt) {
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const c = shots[i];
+      c.t = Math.min(1, c.t + dt / THROW_TIME);
+      const to = c.target(), q = track.at(lerp(c.s, to.s, c.t), lerp(c.d, to.d, c.t));
+      c.mesh.position.set(q.x, 1.3 + Math.sin(c.t * Math.PI) * 2.2, q.z);
+      c.mesh.rotation.set(c.t * 14, q.h, 0);
+      if (c.t >= 1) { burst(q.x, 1.3, q.z, '#c98a4d', 16, 7); scene.remove(c.mesh); cookies.push(c.mesh); shots.splice(i, 1); c.onHit(); }
+    }
+  }
+
+  // ── Wunderkugeln und Attacken ──
+  function emitEvent(ev) { G.ev = [...G.ev, { n: ++G.evn, ...ev }].slice(-6); G.urgent = true; }
+  function rollItem() {
+    // Wer hinten liegt, bekommt eher Angriffe, wer führt, eher etwas zum Verteidigen.
+    const r = Math.random();
+    return G.place === 1 ? (r < .5 ? 'punsch' : r < .75 ? 'lebkuchen' : 'stern') : r < .36 ? 'lebkuchen' : r < .68 ? 'nase' : r < .87 ? 'stern' : 'punsch';
+  }
+  function useItem() {
+    if (G.mode !== 'run' || !G.item) return;
+    const kind = G.item, open = rivals.filter(r => !r.done && r.quiet < 12);
+    const ahead = open.filter(r => r.s > G.s).sort((a, b) => a.s - b.s);
+    G.item = null;
+    if (kind === 'stern') { G.star = STAR_TIME; audio.star(); hud.pop('🌟 Unverwundbar!', '#ffd34d'); return; }
+    if (kind === 'punsch') { const s = G.s - 5; emitEvent({ t: 'punsch', s: Math.round(s * 10) / 10, d: Math.round(G.d * 10) / 10 }); spawn('punsch', s, G.d, { mine: true }); audio.slip(); return; }
+    if (!open.length) return;
+    if (kind === 'nase') {
+      const to = (ahead.length ? ahead : open).map(r => r.id);
+      emitEvent({ t: 'nase', to }); audio.boost(); hud.pop('🔴 Rudolf blendet!', '#ff8b8b');
+      rivals.filter(r => r.bot && to.includes(r.id)).forEach(r => { r.v *= .55; });
+      return;
+    }
+    const r = ahead[0] || open.sort((a, b) => b.s - a.s)[0];
+    emitEvent({ t: 'lebkuchen', to: r.id });
+    audio.boost();
+    throwCookie(G.s + 1, G.d, () => ({ s: r.S, d: r.D }), () => { if (r.bot) knock(r); });
+  }
+  function knock(r) { if (r.safe > 0) return; r.v *= .25; r.spin = 1; r.safe = 2.5; }
+  function suffer(ev, from) {
+    if (G.mode !== 'run') return;
+    if (ev.t === 'lebkuchen' && ev.to === G.versus.me) {
+      hud.pop('🍪 Lebkuchen von hinten!', '#ffd9a0'); audio.slip();
+      const back = clamp(from.S, G.s - 28, G.s + 28);
+      throwCookie(Math.abs(back - G.s) < 8 ? G.s - 10 : back, from.D, () => G, () => { if (G.star > 0) hud.pop('🌟 Abgewehrt!', '#ffd34d'); else hit(); });
+    } else if (ev.t === 'nase' && ev.to?.includes(G.versus.me)) {
+      if (G.star > 0) hud.pop('🌟 Abgewehrt!', '#ffd34d'); else { G.blind = BLIND_TIME; audio.crash(); hud.pop('🔴 Rudolfs Nase!', '#ffffff'); }
+    } else if (ev.t === 'punsch') {
+      // Auf die eigene Runde umrechnen: die nächste Stelle vor mir
+      const L = track.length, s = ev.s + Math.ceil((G.s - 3 - ev.s) / L) * L;
+      spawn('punsch', s, ev.d);
+    } else if (ev.t === 'autsch') from.spin = 1;
+  }
+  function receive(id, msg) {
+    const r = rivals.find(x => x.id === id);
+    if (!r || !G.versus || msg.id !== G.versus.id) return;
+    if (msg.t !== r.t) { r.t = msg.t; r.s = msg.s + (msg.done ? 0 : msg.v * .3); r.d = msg.d; r.v = msg.v; r.quiet = 0; if (msg.done) r.done = msg.done; }
+    for (const ev of msg.ev || []) if (ev.n > r.n) { r.n = ev.n; suffer(ev, r); }
+  }
+  function report(final) {
+    G.sendIn = SEND_GAP; G.urgent = false; G.sinceSend = 0;
+    if (rivals.some(r => !r.bot)) send({ id: G.versus.id, t: ++G.sent, s: Math.round(G.s * 10) / 10, d: Math.round(G.d * 10) / 10, v: Math.round(G.v * 10) / 10, ev: G.ev, done: final ? G.done : null });
+  }
+  function moveRivals(dt) {
+    for (const r of rivals) {
+      r.quiet += dt; r.spin = Math.max(0, r.spin - dt / .95); r.safe = Math.max(0, r.safe - dt);
+      if (r.bot && !r.done && G.mode === 'run') {
+        const gap = r.s - G.s, want = r.pace + (gap < -30 ? 3 : gap > 40 ? -4 : 0);
+        r.v = Math.min(want, r.v + 13 * dt);
+        if (Math.random() < dt * .6) r.lane = (Math.random() * 2 - 1) * 5;
+        r.d += clamp(r.lane - r.d, -3 * dt, 3 * dt);
+        r.act -= dt;
+        if (r.act < 0) {
+          r.act = 11 + Math.random() * 8;
+          const kind = pick(gap < 0 ? ['lebkuchen', 'nase', 'punsch'] : ['punsch', 'lebkuchen']);
+          suffer({ t: kind, to: kind === 'nase' ? [G.versus.me] : G.versus.me, s: r.s - 5, d: r.d }, r);
+        }
+      }
+      if (!r.done && r.quiet < 4 || r.bot && !r.done) r.s += r.v * dt;
+      if (r.bot && !r.done && r.s >= G.goal) r.done = Math.round(G.clock * 10) / 10;
+      const k = 1 - Math.exp(-3.5 * dt);
+      if (r.done) r.S += Math.max(0, 10 - (r.S - G.goal)) * dt; // rollt hinter dem Ziel aus
+      else r.S += r.v * dt * (r.quiet < 4 || r.bot ? 1 : 0) + (r.s - r.S) * k;
+      r.D += (r.d - r.D) * k;
+      // Rempeln: sanft zur Seite schieben
+      const y = G.d - r.D;
+      if (G.mode === 'run' && Math.abs(r.S - G.s) < 2.4 && Math.abs(y) < 1.9) G.d = clamp(G.d + (Math.sign(y) || 1) * 5 * dt, -WALL, WALL);
+    }
+  }
+
+  function clearState(race) {
     while (items.length) recycle(items.length - 1);
+    while (shots.length) scene.remove(shots.pop().mesh);
     Object.assign(G, {
       s: 6, d: 0, a: 0, v: 0, steer: 0, score: 0, gifts: 0, stars: 0, lives: LIVES, time: START_TIME, energy: 1, boost: 0, safe: 0,
       spin: 0, slip: 0, age: 0, count: 3, nextGift: 45, nextStar: 150, nextHazard: 85, lane: 0, hop: 0,
+      nextPad: 190, nextKugel: 70, versus: race || null, rivals, skin: race?.who.find(p => p.id === race.me)?.skin || 0, clock: 0, lap: track.length, goal: track.length * LAPS, done: null, bonus: 0,
+      place: 1, item: null, roll: 0, star: 0, blind: 0, ev: [], evn: 0, sent: 0, sendIn: 0, sinceSend: 0, urgent: false,
     });
+    if (race) G.count = race.count;
+    setRivals(race);
+    // Im gemeinsamen Rennen würfeln alle Geräte dieselbe Strecke, je Sorte mit eigener Zahlenfolge
+    dice = Object.fromEntries(['hazard', 'gift', 'star', 'pad', 'kugel'].map((k, i) => [k, race ? seeded(race.seed + i) : Math.random]));
     cam.h = track.at(G.s).h;
   }
+  let dice;
   clearState();
 
   // ── Bestückung ──
   // Höchstens ein Hindernis je Abschnitt: Es bleibt immer eine freie Spur. Mit der Zeit folgen Hindernisse dichter
   // und Geschenke seltener, damit jedes Rennen ein Ende findet.
   function populate() {
-    const horizon = G.s + VIEW;
+    const horizon = Math.min(G.s + VIEW, G.versus ? G.goal - 25 : Infinity);
+    const { hazard, gift, star, pad, kugel } = dice, choose = (rnd, list) => list[Math.floor(rnd() * list.length)];
     while (G.nextHazard < horizon) {
-      const s = G.nextHazard, r = Math.random(), hard = clamp(s / 2500, 0, 1);
-      if (r < .24) spawn('barrier', s, pick([-1, 0, 1]) * 4.7);
-      else if (r < .42) spawn('ice', s, (Math.random() * 2 - 1) * (HALF - 3));
-      else if (r < .62) spawn('ball', s, (Math.random() * 2 - 1) * 5, { vd: pick([-1, 1]) * (4 + 3 * hard), vs: Math.random() < .5 ? -5 : 0 });
-      else if (r < .82) { const side = pick([-1, 1]); spawn('deer', s, side * (HALF + 1), { vd: -side * (4.5 + 3 * hard) }); }
-      else spawn('deer', s, pick([-1, 0, 1]) * 4.3, { vs: -(8 + 5 * hard) });
-      G.nextHazard += lerp(60, 34, hard) + Math.random() * 10;
+      const s = G.nextHazard, r = hazard(), hard = clamp(s / 2500, 0, 1);
+      if (r < .24) spawn('barrier', s, choose(hazard, [-1, 0, 1]) * 4.7);
+      else if (r < .42) spawn('ice', s, (hazard() * 2 - 1) * (HALF - 3));
+      else if (r < .62) spawn('ball', s, (hazard() * 2 - 1) * 5, { vd: choose(hazard, [-1, 1]) * (4 + 3 * hard), vs: hazard() < .5 ? -5 : 0 });
+      else if (r < .82) { const side = choose(hazard, [-1, 1]); spawn('deer', s, side * (HALF + 1), { vd: -side * (4.5 + 3 * hard) }); }
+      else spawn('deer', s, choose(hazard, [-1, 0, 1]) * 4.3, { vs: -(8 + 5 * hard) });
+      G.nextHazard += (G.versus ? 78 : lerp(60, 34, hard)) + hazard() * 10;
     }
     while (G.nextGift < horizon) {
-      const lane = clamp(G.lane + (Math.random() * 2 - 1) * 5, -5.4, 5.4);
-      const n = Math.random() < .5 ? 3 : 2, bend = (Math.random() * 2 - 1) * 1.4;
+      const lane = clamp(G.lane + (gift() * 2 - 1) * 5, -5.4, 5.4);
+      const n = gift() < .5 ? 3 : 2, bend = (gift() * 2 - 1) * 1.4;
       for (let i = 0; i < n; i++) placeLoot('gift', G.nextGift + i * 7, clamp(lane + bend * i, -5.8, 5.8));
       G.lane = lane;
       G.nextGift += n * 7 + n * (24 + G.nextGift * .028);
     }
-    while (G.nextStar < horizon) { placeLoot('star', G.nextStar, (Math.random() * 2 - 1) * 5.5); G.nextStar += 230 + Math.random() * 120; }
+    while (G.nextStar < horizon) { placeLoot('star', G.nextStar, (star() * 2 - 1) * 5.5); G.nextStar += 230 + star() * 120; }
+    while (G.nextPad < horizon) { placeLoot('pad', G.nextPad, choose(pad, [-1, 0, 1]) * 4.4); G.nextPad += 210 + pad() * 110; }
+    while (G.versus && G.nextKugel < horizon) { for (const d of [-4.6, 0, 4.6]) placeLoot('kugel', G.nextKugel, d); G.nextKugel += 170 + kugel() * 40; }
   }
   // Beute nie in eine Barriere oder auf Eis legen
   function placeLoot(type, s, d) {
@@ -905,14 +1184,20 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
     audio.boost();
   }
   function hit() {
-    if (G.safe > 0) return;
-    G.lives--; G.safe = SAFE_TIME; G.boost = 0; G.v *= .35; G.hop = 1; cam.shake = calm ? 0 : 1;
+    if (G.safe > 0 || G.star > 0) return;
+    if (G.versus) { G.spin = 1; emitEvent({ t: 'autsch' }); } else G.lives--;
+    G.safe = SAFE_TIME; G.boost = 0; G.v *= .35; G.hop = 1; cam.shake = calm ? 0 : 1;
     audio.crash(); hud.flash();
     burst(kart.position.x, 1.2, kart.position.z, '#cfe3ff', 26, 9);
     if (G.lives <= 0) over();
   }
   function over() {
     if (G.mode === 'over') return;
+    if (G.versus) {
+      G.place = standings().findIndex(x => x.me) + 1;
+      if (G.done) { G.bonus = PLACE_POINTS[G.place - 1] || 100; G.score += G.bonus; }
+      report(true);
+    }
     G.mode = 'over';
     hud.update(G);
     onOver(G);
@@ -920,8 +1205,18 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
 
   function drive(dt) {
     G.age += dt;
-    G.time -= dt;
-    if (G.time <= 0) { G.time = 0; return over(); }
+    if (G.versus) {
+      G.clock += dt; G.sinceSend += dt; G.sendIn -= dt;
+      if (G.s >= G.goal) { G.done = Math.round(G.clock * 10) / 10; return over(); }
+      if (G.clock > TIME_LIMIT) return over();
+      G.place = standings().findIndex(x => x.me) + 1;
+      if (G.roll > 0) { G.roll -= dt; if (G.roll <= 0) { G.roll = 0; G.item = rollItem(); hud.pop(`${ITEMS[G.item].icon} ${ITEMS[G.item].name}`, '#ffffff'); audio.gift(); } }
+      if (G.sendIn <= 0 || (G.urgent && G.sinceSend > .35)) report(false);
+    } else {
+      G.time -= dt;
+      if (G.time <= 0) { G.time = 0; return over(); }
+    }
+    G.star = Math.max(0, G.star - dt); G.blind = Math.max(0, G.blind - dt);
     const p = track.at(G.s);
     const want = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const gas = (input.up || touch) && !input.down;
@@ -933,10 +1228,10 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
     G.hop = Math.max(0, G.hop - dt * 2.4);
 
     const off = Math.abs(G.d) > HALF;
-    const top = G.boost ? V_BOOST : off ? V_SNOW : V_MAX;
+    const top = G.boost ? V_BOOST : G.star ? V_STAR : off ? V_SNOW : V_MAX;
     if (input.down) G.v = Math.max(0, G.v - 34 * dt);
     else if (G.v > top) G.v = Math.max(top, G.v - (off ? 34 : 15) * dt);
-    else if (gas || G.boost) G.v = Math.min(top, G.v + (G.boost ? 60 : 17) * dt);
+    else if (gas || G.boost) G.v = Math.min(top, G.v + (G.boost ? 60 : G.star ? 34 : 17) * dt);
     else G.v = Math.max(0, G.v - 9 * dt);
 
     // Lenkhilfe: Der Schlitten folgt der Kurve zum größten Teil von selbst, den Rest lenkt der Spieler.
@@ -968,8 +1263,15 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
           recycle(i);
           continue;
         }
-      } else if (it.type === 'ice') {
-        if (near < 4 && y < 2.9 && !it.done && !G.safe) { it.done = true; G.slip = 1.1; G.spin = 1; G.a = clamp(G.a + pick([-1, 1]) * .32, -.62, .62); audio.slip(); }
+      } else if (it.type === 'kugel') {
+        if (near < 2.3 && y < 2.1) { if (!G.item && !G.roll) G.roll = 1; audio.gift(); burst(it.mesh.position.x, 1.4, it.mesh.position.z, '#7ff0e0', 14, 7); recycle(i); continue; }
+      } else if (it.type === 'pad') {
+        if (near < 3.4 && y < 2.9 && !it.done) { it.done = true; G.boost = Math.max(G.boost, 1); G.v = Math.max(G.v, V_MAX); audio.boost(); }
+      } else if (it.type === 'ice' || it.type === 'punsch') {
+        const [rs, rd] = it.type === 'ice' ? [4, 2.9] : [2.6, 2.5];
+        if (it.type === 'punsch' && near < rs && y < rd && !it.done && !it.mine && !G.safe && !G.star) { it.done = true; G.v *= .5; hud.pop('🍷 Ausgerutscht!', '#ffb3c8'); emitEvent({ t: 'autsch' }); }
+        else if (it.type === 'punsch') { if (x < -14) recycle(i); continue; }
+        if (near < rs && y < rd && (it.type === 'punsch' || !it.done) && !G.safe && !G.star) { it.done = true; G.slip = 1.1; G.spin = 1; G.a = clamp(G.a + pick([-1, 1]) * .32, -.62, .62); audio.slip(); }
       } else {
         const across = it.type === 'deer' && !it.vs;
         const [rs, rd] = it.type === 'barrier' ? [1.5, 3.2] : it.type === 'ball' ? [2.6, 2.2] : across ? [1.8, 2.2] : [2.7, 1.3];
@@ -988,6 +1290,7 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
       left -= h;
       if (G.mode === 'count') { G.count -= h; if (G.count <= 0) G.mode = 'run'; }
       else if (G.mode === 'run') drive(h);
+      if (G.versus && G.mode !== 'count') { if (G.mode === 'over') G.clock += h; moveRivals(h); moveShots(h); }
     }
     if (G.mode === 'pause') return;
     animate(dt);
@@ -1006,6 +1309,13 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
     body.position.y = Math.abs(Math.sin(t * 17)) * .05 * Math.min(1, G.v / 20);
     gnome.rotation.z = -G.steer * .2;
     body.visible = !(G.safe > 0 && G.mode === 'run' && Math.floor(G.safe * 9) % 2);
+
+    for (const r of rivals) {
+      const q = track.at(r.S, r.D);
+      r.mesh.position.set(q.x, .05 + Math.abs(Math.sin(t * 16 + r.skin)) * .05, q.z);
+      r.mesh.rotation.y = q.h + (1 - (1 - r.spin) ** 2) * Math.PI * 2;
+    }
+    if (G.star && G.mode === 'run') burst(p.x, 1.2, p.z, pick(['#ffd34d', '#fff3b0', '#ff8ae2', '#7ff0e0']), 1, 4, .5);
 
     for (const it of items) {
       const q = track.at(it.s, it.d), m = it.mesh, u = m.userData;
@@ -1080,11 +1390,11 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
   resize();
 
   return {
-    G, canvas, track, items, spawn, step, resize, boost,
+    G, canvas, track, items, spawn, step, resize, boost, useItem, receive, standings,
     render: () => renderer.render(scene, camera),
     active: () => G.mode === 'run' || G.mode === 'count',
-    reset() { clearState(); G.mode = 'count'; populate(); hud.update(G); },
-    pause() { if (G.mode !== 'run' && G.mode !== 'count') return false; resumeTo = G.mode; G.mode = 'pause'; return true; },
+    reset(race) { clearState(race); G.mode = 'count'; populate(); hud.update(G); },
+    pause() { if (G.versus) return false; if (G.mode !== 'run' && G.mode !== 'count') return false; resumeTo = G.mode; G.mode = 'pause'; return true; },
     resume() { if (G.mode === 'pause') G.mode = resumeTo; },
     stop() { if (G.mode === 'run' || G.mode === 'count' || G.mode === 'pause') over(); },
     lowerQuality() { if (ratio <= .7) return; ratio = Math.max(.7, ratio * .8); renderer.setPixelRatio(ratio); resize(); },
@@ -1092,6 +1402,7 @@ function createEngine(T, root, { touch, calm, input, audio, hud, onOver }) {
       const seen = new Set();
       const drop = x => { if (x && !seen.has(x)) { seen.add(x); x.dispose?.(); } };
       scene.traverse(o => { drop(o.geometry); if (o.material) { drop(o.material.map); drop(o.material); } if (o.isInstancedMesh) o.dispose(); });
+      [...sledGeo, ...gnomeGeo, models.cookie, padGeo, padMat, padMat.map, punchGeo, punchMat, punchMat.map, kugelGeo, kugelMat, kugelMat.map].forEach(drop);
       renderer.dispose();
       renderer.forceContextLoss();
     },

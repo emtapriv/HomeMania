@@ -9,6 +9,7 @@
 //   found/{id}.wer       Tipps im Zielraum             { wichtelId: pid }
 //   found/_finale        Echte Namen (Spielleitung)    { map: { wichtelId: { pid, name } } }
 //   wichtel/_finale      Zielraum für alle             { names: [{ pid, name }], revealed, map (erst nach der Auflösung) }
+//   designs/rennen-{id} Startraum und Rennstand        siehe rennen-netz.js
 //   deliveries/day-N    Sperre, damit die Tagespost nur einmal verteilt wird
 
 import { WICHTEL, GAME } from './config.js';
@@ -182,6 +183,9 @@ class LocalStore {
     (db.found[me] ||= { items: {}, msgs: {} }).wer = wer;
     this.save(db);
   }
+  // Startraum: In der Demo gibt es keine anderen Geräte
+  watchRace(cb) { cb([]); return () => {}; }
+  async putRace() {}
   reset() { localStorage.removeItem(this.key); this.emit(); }
 }
 
@@ -317,6 +321,18 @@ class FirebaseStore {
     const { doc, setDoc, increment } = this.fs;
     await setDoc(doc(this.db, 'found', me), { guesses: { [day]: { pick, correct, at: Date.now() } } }, { merge: true });
     if (correct) await setDoc(doc(this.db, 'wichtel', me), { points: increment(points) }, { merge: true });
+  }
+
+  // Startraum und Mehrspielerrennen (siehe rennen-netz.js)
+  watchRace(cb, onError) {
+    const { collection, onSnapshot, query, where } = this.fs;
+    return onSnapshot(query(collection(this.db, 'designs'), where('rennen', '==', true)),
+      s => cb(s.docs.map(d => ({ ...d.data(), id: d.id.replace('rennen-', '') }))), onError);
+  }
+
+  async putRace(me, data) {
+    const { doc, setDoc } = this.fs;
+    await setDoc(doc(this.db, 'designs', 'rennen-' + me), data, { mergeFields: Object.keys(data) });
   }
 
   async getFinale() {

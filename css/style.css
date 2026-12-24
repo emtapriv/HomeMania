@@ -1385,6 +1385,8 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 
 /* Schlusssprint und Zielraum */
 .sprint { border-color: var(--gold); }
+.online { background: #1f7a4d; border-radius: 12px; padding: 10px 14px; font-weight: 700; }
+.guest-link { background: #fff; border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; user-select: all; }
 .sprint-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .ziel { max-width: 720px; margin: 0 auto; }
 .ziel .room-head { display: flex; }
