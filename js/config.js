@@ -17,6 +17,7 @@ export const GAME = {
   finaleFrom: '2026-12-24T12:20:00+01:00',
   // Punktestufen im Rennen: je Stufe einmalig ein Extra-Geschenk samt Extra-Briefmarke
   dashMilestones: [1000, 2500, 4500],
+  dashTunes: { '3ga': 'nussknacker' }, // Link-Endung (wie in der Leitung angezeigt) → feste Melodie im Wichtel-Dash
   // Spielleitungs-Übersicht: SHA-256 von 'admin:' + Schlüssel des Spielleiter-Links (verrät nicht, welcher Wichtel es ist)
   // Öffentlicher Absender-Schlüssel für Erinnerungen (Web Push / VAPID), erzeugt mit tools/erinnerungs-schluessel.html.
   // Der private Teil liegt nur als GitHub-Secret VAPID_PRIVATE_KEY.
