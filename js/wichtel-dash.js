@@ -30,6 +30,10 @@ const STEP = 1 / 60;
 const LAP_CHOICES = [1, 2, 3, 5], LAP_LIMIT = 120, // höchstens zwei Minuten je Runde
   V_STAR = 38, STAR_TIME = 5, BLIND_TIME = 3.2, THROW_TIME = 1.3, SEND_GAP = 1.15;
 const JUMP_TIME = 1.25;
+const BAND_GAP = 2.1;        // Abstand der Papageitaucher im Gänsemarsch
+// Trefferzonen in Metern: längs und quer. Was hier steht, kostet ein Leben.
+const HIT = { barrier: [1.5, 3.2], ball: [2.6, 2.2], nudel: [1.9, 4], fass: [2.1, 2], kaese: [2.2, 1.5], wasserball: [2, 2], skater: [1.8, 2.2], schaf: [1.8, 2.2], hund: [1.8, 2.2], moewe: [1.6, 2.6], kuh: [2.1, 2.8], feuer: [1.8, 2], boje: [1.8, 2] };
+const LYING = ['barrier', 'ice', 'zapfen', 'geysir', 'einhorn', 'schmelz', 'feuer', 'boje', 'schanze'];
 const V_ICE = 33, V_RAINBOW = 38;
 const PLACE_POINTS = [1000, 600, 300];
 const SKINS = [
@@ -169,6 +173,7 @@ function createAudio() {
     boost: safe(t => { tone(160, t, .6, { type: 'sawtooth', vol: .12, to: 900 }); noise(t, .6, .18, 2400); }),
     crash: safe(t => { tone(240, t, .4, { vol: .2, to: 45 }); noise(t, .35, .5, 900); }),
     slip: safe(t => tone(1100, t, .55, { type: 'sine', vol: .12, to: 320 })),
+    band: safe(t => { [0, 4, 7, 4, 7, 12].forEach((n, i) => tone(hz(n), t + i * .12, .11, { vol: .09 })); for (let i = 0; i < 6; i++) noise(t + i * .12, .06, i % 2 ? .12 : .3, 500); }),
     horn: safe(t => { for (const f of [311, 370]) tone(f, t, .55, { type: 'sawtooth', vol: .07 }); }),
     beep: safe((t, high) => tone(hz(high ? 12 : 0), t, high ? .45 : .16, { vol: .12 })),
     over: safe(t => [7, 4, 0, -5].forEach((n, i) => tone(hz(n), t + i * .17, .26, { vol: .12 }))),
@@ -631,6 +636,8 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
     g.fillStyle = l; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 78px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const x of [.125, .375, .625, .875]) g.fillText('?', x * w, h / 2 + 4);
   }) });
   const ventMat = new T.MeshBasicMaterial({ color: '#7fe9f5', transparent: true, opacity: .9, polygonOffset: true, polygonOffsetFactor: -2 });
+  const meltMat = new T.MeshLambertMaterial({ color: '#ffd23f', emissive: '#c98a10', emissiveIntensity: .4, polygonOffset: true, polygonOffsetFactor: -2 });
+  const walker = (geo, size, rx, rz) => { const g = new T.Group(), m = new T.Mesh(geo, kit.mat); m.scale.setScalar(size); g.add(m, shadow(rx, rz)); g.userData.trot = m; return g; };
   const make = {
     kugel() { const g = new T.Group(), m = new T.Mesh(kugelGeo, kugelMat); g.add(m, shadow(.9, .9)); g.userData.spin = m; return g; },
     pad() { const g = new T.Group(), m = new T.Mesh(padGeo, padMat); m.position.y = .055; g.add(m); return g; },
@@ -660,6 +667,16 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
     },
     fass() { const g = new T.Group(), m = new T.Mesh(models.barrel, kit.mat); m.position.y = 1.2; g.add(m, shadow(1.4, 1.3)); g.userData.wheel = m; return g; },
     nudel() { const g = new T.Group(), m = new T.Mesh(models.pin, kit.mat); m.position.y = 1; g.add(m, shadow(3.6, 1.1)); g.userData.wheel = m; return g; },
+    kaese() { const g = new T.Group(), m = new T.Mesh(models.cheese, kit.mat); m.position.y = 1.6; g.add(m, shadow(.9, 1.6)); g.userData.wheel = m; return g; },
+    wasserball() { const g = new T.Group(), m = new T.Mesh(models.beachball, kit.mat); m.position.y = 1.35; g.add(m, shadow(1.3, 1.3)); g.userData.wheel = m; return g; },
+    schmelz() { const g = new T.Group(), m = new T.Mesh(iceGeo, meltMat); m.scale.set(3, 1, 3.8); m.position.y = .05; g.add(m); return g; },
+    einhorn() { const g = new T.Group(), m = new T.Mesh(models.unicorn, kit.mat), ring = shadow(1.9, 1.9); g.add(m, ring); Object.assign(g.userData, { drop: m, ring }); return g; },
+    hund: () => walker(models.dog, 1.25, .8, 1.4), kuh: () => walker(models.cow, 1.1, 1.3, 2.1), moewe: () => walker(models.gull, 1.1, 1.4, .8),
+    feuer() { const g = new T.Group(); g.add(new T.Mesh(models.fire.solid, kit.mat), new T.Mesh(models.fire.light, kit.glow), shadow(1.5, 1.5)); g.scale.setScalar(1.15); return g; },
+    boje() { const g = new T.Group(); g.add(new T.Mesh(models.buoy, kit.mat), shadow(1.5, 1.5)); return g; },
+    reifen() { const g = new T.Group(); g.add(new T.Mesh(models.hoop, kit.glow)); return g; },
+    schanze() { const g = new T.Group(); g.add(new T.Mesh(models.ramp, kit.mat)); return g; },
+    band() { const g = new T.Group(), birds = models.band.map(({ bird, tool }, i) => { const b = new T.Group(); b.add(new T.Mesh(bird, kit.mat), new T.Mesh(tool, kit.mat), shadow(.7, .8)); b.position.z = -i * BAND_GAP; b.scale.setScalar(1.15); g.add(b); return b; }); g.userData.birds = birds; return g; },
     welle() { const g = new T.Group(), m = new T.Mesh(models.wave, kit.mat); g.add(m); g.userData.surf = m; return g; },
     ice() { const g = new T.Group(), m = new T.Mesh(iceGeo, iceMat); m.scale.set(3, 1, 4.4); m.position.y = .05; g.add(m); return g; },
   };
@@ -866,6 +883,13 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
     hafen: (s, r, rnd, hard) => (r < .75 ? crossing('welle', s, rnd, 5 + 2 * hard, 5) : icePatch(s, rnd)),
     baeckerei: (s, r, rnd, hard) => (r < .7 ? spawn('nudel', s, choose(rnd, [-1, 1]) * 3.7, { vs: -(6 + 4 * hard) }) : icePatch(s, rnd)),
     saentis: (s, r, rnd, hard) => { if (r > .75) return icePatch(s, rnd); const lane = choose(rnd, [-1, 0, 1]); if (r < .35) spawn('ball', s + 9, (lane > 0 ? -1 : 1) * 4.6, { vs: -(8 + 4 * hard) }); return spawn('ball', s, lane * 4.6, { vs: -(8 + 4 * hard) }); },
+    farm: (s, r, rnd) => (r < .8 ? spawn('einhorn', s, (rnd() * 2 - 1) * 5.2) : icePatch(s, rnd)),
+    camping: (s, r, rnd, hard) => (r < .55 ? crossing('hund', s, rnd, 5.5 + 3 * hard) : spawn('wasserball', s, choose(rnd, [-1, 0, 1]) * 4.4, { vs: -(7 + 4 * hard) })),
+    raclette: (s, r, rnd, hard) => (r < .6 ? spawn('kaese', s, choose(rnd, [-1, 0, 1]) * 4.4, { vs: -(9 + 5 * hard) }) : spawn('schmelz', s, (rnd() * 2 - 1) * (HALF - 3))),
+    turm: (s, r, rnd, hard) => (r < .65 ? crossing('moewe', s, rnd, 5 + 3 * hard) : icePatch(s, rnd)),
+    alpe: (s, r, rnd, hard) => (r < .65 ? crossing('kuh', s, rnd, 2.6 + 1.4 * hard) : icePatch(s, rnd)),
+    faehre: (s, r, rnd) => (r < .6 ? spawn('boje', s, choose(rnd, [-1, 0, 1]) * 4.6) : icePatch(s, rnd)),
+    bad: (s, r, rnd) => (r < .65 ? spawn('feuer', s, choose(rnd, [-1, 0, 1]) * 4.4) : icePatch(s, rnd)),
     markt: (s, r, rnd, hard) => r < .75 && spawn('fass', s, choose(rnd, [-1, 0, 1]) * 4.4, { vs: -(8 + 5 * hard) }),
   };
   function populate() {
@@ -899,6 +923,7 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
         if (!m.second) G.metroSide = metro() < .5 ? -1 : 1;
         spawn('metro', s, (m.second ? -G.metroSide : G.metroSide) * RAIL, { vs: -TRAIN.speed });
       } else if (m.type === 'star') placeLoot('star', s, m.d);
+      else if (m.type === 'band') { const side = metro() < .5 ? -1 : 1; spawn('band', s, side * (HALF + .5), { vd: -side * 2.7 }); }
       else spawn(m.type, s, m.d);
     }
     while (G.nextPad < horizon) { placeLoot('pad', G.nextPad, choose(pad, [-1, 0, 1]) * 4.4); G.nextPad += 210 + pad() * 110; }
@@ -907,7 +932,7 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
   // Beute nie in eine Barriere oder auf Eis legen
   function placeLoot(type, s, d) {
     for (const it of items) {
-      if ((it.type === 'barrier' || it.type === 'ice' || it.type === 'zapfen' || it.type === 'geysir') && Math.abs(it.s - s) < 7 && Math.abs(it.d - d) < 4.2) d = it.d > 0 ? it.d - 4.9 : it.d + 4.9;
+      if (LYING.includes(it.type) && Math.abs(it.s - s) < 7 && Math.abs(it.d - d) < 4.2) d = it.d > 0 ? it.d - 4.9 : it.d + 4.9;
     }
     spawn(type, s, d);
   }
@@ -989,13 +1014,13 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
       const it = items[i];
       it.t += dt;
       // Bewegliches wartet, bis der Schlitten in die Nähe kommt
-      if (it.s - G.s < (it.vs ? 120 : 62)) {
+      if (it.s - G.s < (it.vs ? 120 : it.type === 'band' ? 95 : 62)) {
         it.s += it.vs * dt;
         it.d += it.vd * dt;
         if (it.type === 'ball' && Math.abs(it.d) > HALF - 1.4) { it.d = Math.sign(it.d) * (HALF - 1.4); it.vd = -Math.sign(it.d) * Math.abs(it.vd); }
       }
       const x = it.s - G.s, y = Math.abs(it.d - G.d), near = Math.abs(x);
-      if (it.type === 'zapfen' && x < 36) it.fall = Math.min(1, (it.fall || 0) + dt / .75);
+      if ((it.type === 'zapfen' || it.type === 'einhorn') && x < 36) it.fall = Math.min(1, (it.fall || 0) + dt / .75);
       if (it.type === 'metro') {
         // it.s ist die Zugspitze, die Wagen folgen dahinter
         if (x < 118 && !it.warned) { it.warned = true; audio.horn(); hud.pop(`🚇 Zug auf dem ${it.d < 0 ? 'linken' : 'rechten'} Gleis!`, '#ffe27a'); }
@@ -1014,11 +1039,22 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
         }
       } else if (it.type === 'kugel') {
         if (near < 2.3 && y < 2.1) { if (!G.item && !G.roll) G.roll = 1; audio.gift(); burst(it.mesh.position.x, 1.4, it.mesh.position.z, '#7ff0e0', 14, 7); recycle(i); continue; }
-      } else if (it.type === 'zapfen') {
+      } else if (it.type === 'band') {
+        // Die Band zieht im Gänsemarsch; hinter und vor ihr ist Platz
+        if (x < 60 && !it.warned) { it.warned = true; audio.band(); hud.pop('🥁 Die Papageitaucher-Band!', '#ffe27a'); }
+        const back = (it.d - G.d) * Math.sign(it.vd);
+        if (near < 1.8 && back > -1.7 && back < BAND_GAP * 3 + 1.7) { hit(); if (G.mode !== 'run') return; }
+        if (x < -14 || Math.abs(it.d) > HALF + 9) recycle(i);
+        continue;
+      } else if (it.type === 'schmelz') {
+        if (near < 3.6 && y < 2.9 && !it.done && !G.safe && !G.star) { it.done = true; G.v *= .45; audio.slip(); hud.pop('🧀 Klebt!', '#ffe27a'); }
+      } else if (it.type === 'reifen') {
+        if (near < 2 && y < 2.7 && !it.done) { it.done = true; G.boost = Math.max(G.boost, 1); G.v = Math.max(G.v, V_MAX); audio.boost(); hud.pop('🔥 Durch den Feuerreifen!', '#ffb84d'); }
+      } else if (it.type === 'zapfen' || it.type === 'einhorn') {
         if ((it.fall || 0) > .8 && near < 1.7 && y < 1.9) { hit(); if (G.mode !== 'run') return; }
       } else if (it.type === 'welle') {
         if (near < 3 && y < 2 && !it.done && !G.safe && !G.star) { it.done = true; G.a = clamp(G.a + Math.sign(it.vd) * .45, -.62, .62); G.v *= .62; G.slip = .7; audio.slip(); hud.pop('🌊 Platsch!', '#bfe4ff'); burst(kart.position.x, 1, kart.position.z, '#bfe4ff', 26, 9); }
-      } else if (it.type === 'geysir') {
+      } else if (it.type === 'geysir' || it.type === 'schanze') {
         if (near < 2.4 && y < 2.9) { G.air = JUMP_TIME; G.v = Math.max(G.v, V_MAX); audio.boost(); hud.pop('Huiii!', '#dff6ff'); burst(kart.position.x, .5, kart.position.z, '#dff6ff', 30, 12); }
       } else if (it.type === 'pad') {
         if (near < 3.4 && y < 2.9 && !it.done) { it.done = true; G.boost = Math.max(G.boost, 1); G.v = Math.max(G.v, V_MAX); audio.boost(); }
@@ -1028,8 +1064,7 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
         else if (it.type === 'punsch') { if (x < -14) recycle(i); continue; }
         if (near < rs && y < rd && (it.type === 'punsch' || !it.done) && !G.safe && !G.star) { it.done = true; G.slip = 1.1; G.spin = 1; G.a = clamp(G.a + pick([-1, 1]) * .32, -.62, .62); audio.slip(); }
       } else {
-        const across = it.type === 'skater' || it.type === 'schaf' || (it.type === 'deer' && !it.vs);
-        const [rs, rd] = it.type === 'barrier' ? [1.5, 3.2] : it.type === 'ball' ? [2.6, 2.2] : it.type === 'nudel' ? [1.9, 4] : it.type === 'fass' ? [2.1, 2] : across ? [1.8, 2.2] : [2.7, 1.3];
+        const [rs, rd] = it.type === 'deer' ? (it.vs ? [2.7, 1.3] : [1.8, 2.2]) : HIT[it.type];
         if (near < rs && y < rd) { hit(); if (G.mode !== 'run') return; }
       }
       if (x < -14 || Math.abs(it.d) > HALF + 9) recycle(i);
@@ -1083,6 +1118,7 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
         continue;
       }
       if (u.twirl) { u.twirl.rotation.y = it.t * 5; u.twirl.position.y = .12; }
+      else if (u.birds) { orient(m, q.h - Math.sign(it.vd) * Math.PI / 2, q); u.birds.forEach((b, i) => { b.position.y = Math.abs(Math.sin(it.t * 6 + i * .8)) * .22; b.rotation.z = Math.sin(it.t * 6 + i * .8) * .14; }); }
       else if (u.wheel) { orient(m, q.h + Math.PI, q); u.wheel.rotation.x = it.t * 7; }
       else if (u.surf) { orient(m, q.h - Math.sign(it.vd) * Math.PI / 2, q); u.surf.position.y = Math.sin(it.t * 5) * .15 - .1; }
       else if (u.trot) { orient(m, q.h - Math.sign(it.vd) * Math.PI / 2, q); u.trot.position.y = Math.abs(Math.sin(it.t * 8)) * .35; }
@@ -1177,7 +1213,7 @@ function createEngine(T, root, { course, touch, calm, input, audio, hud, onOver,
       const seen = new Set();
       const drop = x => { if (x && !seen.has(x)) { seen.add(x); x.dispose?.(); } };
       scene.traverse(o => { drop(o.geometry); if (o.material) { drop(o.material.map); drop(o.material); } if (o.isInstancedMesh) o.dispose(); });
-      [...sledGeo, ...gnomeGeo, models.cookie, padGeo, padMat, padMat.map, punchGeo, punchMat, punchMat.map, kugelGeo, kugelMat, kugelMat.map, ventMat, models.icicle, models.sheep, models.wagon.solid, models.wagon.light, models.barrel, models.pin, models.wave, models.spark, models.column, models.steamMat].forEach(drop);
+      [...sledGeo, ...gnomeGeo, models.cookie, padGeo, padMat, padMat.map, punchGeo, punchMat, punchMat.map, kugelGeo, kugelMat, kugelMat.map, ventMat, models.icicle, models.sheep, models.wagon.solid, models.wagon.light, models.barrel, models.pin, models.wave, meltMat, ...Object.values(models).flatMap(v => (v?.isBufferGeometry ? [v] : [])), ...models.band.map(b => b.tool), models.fire.solid, models.fire.light, models.spark, models.column, models.steamMat].forEach(drop);
       renderer.dispose();
       renderer.forceContextLoss();
     },

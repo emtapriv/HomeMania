@@ -9,18 +9,26 @@ export const HALF = 7.5;     // halbe Fahrbahnbreite in Metern
 // (\u00AD ist ein weiches Trennzeichen für die schmalen Knöpfe)
 export const SECTIONS = {
   gasse:    { day: 3,  icon: '⭐', name: 'Sternen\u00ADgasse', len: 200, keep: 58 },
+  farm:     { day: 4,  icon: '🦄', name: 'Pferdefarm', len: 200, keep: 92 },
+  camping:  { day: 5,  icon: '🏕️', name: 'Camping Luxburg', len: 200, keep: 88 },
+  raclette: { day: 6,  icon: '🧀', name: 'Raclette\u00ADhütte', len: 200, keep: 44 },
   island:   { day: 7,  icon: '🌋', name: 'Vulkan\u00ADinsel', len: 205, keep: 95 },
   hafen:    { day: 8,  icon: '⚓', name: 'Hafen Lindau', len: 200, keep: 92 },
+  turm:     { day: 9,  icon: '🔦', name: 'Leuchtturm\u00ADnacht', len: 200, keep: 92 },
   see:      { day: 10, icon: '⛸️', name: 'Eislaufsee', len: 190, keep: 60 },
+  alpe:     { day: 12, icon: '🐮', name: 'Raureif-Alpe', len: 200, keep: 44 },
   klamm:    { day: 13, icon: '🏮', name: 'Laternen\u00ADklamm', len: 170, keep: 48 },
   baeckerei: { day: 14, icon: '🍪', name: 'Bäckerei', len: 200, keep: 60 },
+  faehre:   { day: 15, icon: '⛴️', name: 'Fähre Romans\u00ADhorn', len: 200, keep: 92 },
   saentis:  { day: 18, icon: '🏔️', name: 'Säntis', len: 230, keep: 40 },
   irland:   { day: 19, icon: '🌈', name: 'Irland', len: 200, keep: 90 },
   markt:    { day: 20, icon: '🎠', name: 'Weihnachts\u00ADmarkt', len: 200, keep: 58 },
+  bad:      { day: 21, icon: '🔥', name: 'Strandbad Rorschach', len: 200, keep: 92 },
   metro:    { day: 23, icon: '🚇', name: 'Prager Metro', len: 240, keep: 50 },
 };
 export const RAINBOW_COLORS = ['#ff4d5e', '#ff9838', '#ffe04a', '#4fd36b', '#3fb4ff', '#5a6bff', '#b05cff'];
 export const RAIL = 4.4, TRAIN = { cars: 3, gap: 8.4, speed: 14 };
+const WATER = ['hafen', 'farm', 'turm', 'faehre', 'bad'];   // Abschnitte auf dem Bodensee
 const MIN_SECTIONS = 4, LEAD = 70, GAP = 60; // Anlauf hinter dem Start und Dorf zwischen den Abschnitten
 
 /** Wünsche der Mitfahrer zuerst, dann auslosen: mindestens vier Abschnitte, bei mehr Fahrern einer je Fahrer */
@@ -95,7 +103,7 @@ export function buildTrack(T, course) {
   const Y = Array.from({ length: n }, (_, i) => {
     const s = i * step;
     let y = waves(s);
-    for (const z of [zones.see, zones.hafen]) if (z) y = lerp(y, (waves(z.from) + waves(z.to)) / 2, smooth((s - z.from + RAMP) / RAMP) * smooth((z.to + RAMP - s) / RAMP));
+    for (const z of ['see', ...WATER].map(n => zones[n])) if (z) y = lerp(y, (waves(z.from) + waves(z.to)) / 2, smooth((s - z.from + RAMP) / RAMP) * smooth((z.to + RAMP - s) / RAMP));
     if (zones.metro) y -= 8 * bump(zones.metro, RAMP, s);
     if (zones.saentis) y += 15 * bump(zones.saentis, 105, s);
     return y;
@@ -122,6 +130,9 @@ export function buildTrack(T, course) {
   if (zones.island) for (const [s, d] of [[34, -4], [92, 4], [150, 0]]) marks.push({ type: 'geysir', s: zones.island.from + s, d });
   if (zones.metro) for (const [s, second] of [[120, false], [190, true]]) marks.push({ type: 'metro', s: zones.metro.from + s, second });
   if (zones.gasse) [-4, 4, -1.5, 4.5, -4.5].forEach((d, i) => marks.push({ type: 'star', s: zones.gasse.from + 22 + i * 38, d }));
+  if (zones.island) marks.push({ type: 'band', s: zones.island.from + 122, d: 0 }); // die Papageitaucher-Band spaziert über die Straße
+  if (zones.faehre) for (const [s, d] of [[70, -3.6], [118, 3.6], [168, 0]]) marks.push({ type: 'schanze', s: zones.faehre.from + s, d });
+  if (zones.bad) for (const [s, d] of [[36, 3.8], [84, -3.8], [130, 3.8], [174, 0]]) marks.push({ type: 'reifen', s: zones.bad.from + s, d });
   marks.sort((a, b) => a.s - b.s);
   return { course, zones, tunnel, rainbow, marks, length, n, step, at, wrap, height, zone, nearest };
 }
@@ -397,6 +408,74 @@ export function buildModels(T, kit) {
   };
   G.gondola = merge([part(box(2.6, 2.4, 4), '#d3182c', [0, 0, 0]), part(box(2.66, 1, 3.4), '#bfe4f5', [0, .3, 0]), part(box(2.2, .9, 4.06), '#bfe4f5', [0, .3, 0]), part(box(2.8, .3, 4.2), '#ffffff', [0, 1.35, 0]), part(box(.2, 2.2, .2), '#3a3d48', [0, 2.4, 0])]);
   G.fence = merge([...[-1.5, 1.5].map(z => part(box(.24, 1.7, .24), '#6b4226', [0, .85, z])), ...[.6, 1.3].map(y => part(box(.14, .2, 3.4), '#7d5030', [0, y, 0])), ...[-1.5, 1.5].map(z => part(box(.34, .16, .34), '#ffffff', [0, 1.75, z]))]);
+  // Papageitaucher-Band mit Pauke, Trompete, Gitarre und Akkordeon
+  const bird = { g: G.puffin };
+  G.band = [
+    [part(cyl(.8, .8, .6, 12), '#e01b2e', [0, 1.05, .85], [Math.PI / 2, 0, 0]), part(cyl(.72, .72, .64, 12), '#fff6e0', [0, 1.05, .85], [Math.PI / 2, 0, 0])],
+    [part(cyl(.08, .12, 1.1, 7), '#f2b632', [0, 1.55, 1.15], [1.35, 0, 0]), part(cone(.36, .5, 9), '#f2b632', [0, 1.4, 1.75], [-1.75, 0, 0])],
+    [part(ball(.42, 9, 6), '#c9772e', [-.15, .95, .62], [0, 0, 0], [1, 1.1, .35]), part(ball(.3, 9, 6), '#c9772e', [.18, 1.25, .62], [0, 0, 0], [1, 1, .35]), part(box(.12, 1.2, .1), '#5a3318', [.55, 1.65, .62], [0, 0, -.75])],
+    [part(box(.4, .75, .4), '#c8102e', [-.42, 1.05, .7]), part(box(.55, .66, .34), '#2b2730', [0, 1.05, .7]), part(box(.4, .75, .4), '#c8102e', [.42, 1.05, .7]), part(box(.1, .6, .06), '#ffffff', [.42, 1.05, .93])],
+  ].map(list => ({ bird: bird.g, tool: merge(list) }));
+  // Pferdefarm: Einhorn, Stall, Heuballen, Wolke
+  G.unicorn = merge([
+    part(box(1, 1.05, 2.1), '#ffffff', [0, 1.6, 0]), part(box(.5, 1.25, .6), '#ffffff', [0, 2.35, 1.1], [.5, 0, 0]), part(box(.48, .5, 1), '#ffffff', [0, 2.85, 1.6], [.35, 0, 0]), part(cone(.13, 1, 6), '#ffc928', [0, 3.5, 1.75], [.35, 0, 0]),
+    ...['#ff4d5e', '#ffe04a', '#3fb4ff', '#b05cff'].map((c, i) => part(box(.28, .42, .5), c, [0, 3.05 - i * .34, 1.1 - i * .16], [.5, 0, 0])), ...['#ff4d5e', '#4fd36b', '#b05cff'].map((c, i) => part(box(.14, 1.2, .3), c, [(i - 1) * .14, 1.4, -1.15], [.2, 0, 0])),
+    part(ball(.08), '#2b2730', [-.25, 2.95, 1.75]), part(ball(.08), '#2b2730', [.25, 2.95, 1.75]), ...[[-.33, .75], [.33, .75], [-.33, -.75], [.33, -.75]].flatMap(([x, z]) => [part(box(.26, 1, .28), '#ffffff', [x, .62, z]), part(box(.3, .22, .32), '#ff8ac0', [x, .12, z])]),
+  ]);
+  G.barn = {
+    solid: merge([part(box(10, 6, 9), '#e0408a', [0, 3, 0]), part(cone(7.2, 3.6, 4), '#e0408a', [0, 7.7, 0], [0, Math.PI / 4, 0], [1, 1, .9]), ...[1, -1].map(q => part(box(7.4, .5, 10), '#5fd0c0', [q * 2.9, 7.7, 0], [0, 0, -q * .62])), part(box(3.6, 4.2, .2), '#ffffff', [0, 2.1, 4.52]), part(box(3, 3.8, .24), '#c22f74', [0, 1.95, 4.54]), part(box(.3, 4.6, .28), '#ffffff', [0, 1.95, 4.56], [0, 0, .66]), part(box(.3, 4.6, .28), '#ffffff', [0, 1.95, 4.56], [0, 0, -.66]), part(cyl(1, 1, .3, 14), '#ffffff', [0, 6.6, 4.4], [Math.PI / 2, 0, 0]), ...RAINBOW_COLORS.map((c, i) => part(cyl(1.7, 1.7, 1.15, 10), c, [-7.4, .6 + i * 1.12, 0])), part(cone(2, 1.8, 10), '#ff8ac0', [-7.4, 8.8, 0])]),
+    light: merge([part(cyl(.75, .75, .34, 14), '#ffd36b', [0, 6.6, 4.42], [Math.PI / 2, 0, 0]), ...[-3.5, 3.5].map(x => part(box(1.4, 1.4, .1), '#ffd36b', [x, 3.4, 4.54]))]),
+  };
+  G.hay = merge([part(cyl(1.2, 1.2, 1.7, 12), '#e3b94a', [0, 1.1, 0], [0, 0, Math.PI / 2]), part(cyl(.8, .8, 1.74, 12), '#d0a236', [0, 1.1, 0], [0, 0, Math.PI / 2]), part(cyl(1.24, 1.24, .16, 12), '#b98a2a', [.4, 1.1, 0], [0, 0, Math.PI / 2]), part(cyl(1.24, 1.24, .16, 12), '#b98a2a', [-.4, 1.1, 0], [0, 0, Math.PI / 2])]);
+  G.cloud = merge([[0, 0, 0, 3], [2.8, -.4, .3, 2.2], [-2.8, -.5, 0, 2.3], [1.2, 1.2, -.3, 2.2], [-1.4, 1, .4, 2]].map(([x, y, z, q]) => part(ball(q, 8, 6), '#ffffff', [x, y, z], [0, 0, 0], [1, .75, .8])));
+  // Camping: Wohnwagen, Hund mit Hühnermütze, Wäscheleine, Feuerschale, Baum, Sonnenschirm, Planschbecken, Wasserball
+  G.caravan = {
+    solid: merge([part(box(8, 3.4, 3.4), '#fbf6e8', [0, 2.6, 0]), part(box(8.04, .9, 3.44), '#3f9aa0', [0, 1.6, 0]), part(box(7, .4, 3), '#ffffff', [0, 4.45, 0]), part(cyl(.75, .75, 3.6, 12), '#2b2730', [-1.4, .75, 0], [Math.PI / 2, 0, 0]), part(cyl(.38, .38, 3.66, 10), '#d9dce6', [-1.4, .75, 0], [Math.PI / 2, 0, 0]), part(box(2, .2, .2), '#6d727c', [4.8, .8, 0]), part(box(1.3, 2.7, .1), '#e9e0c8', [1.9, 2.25, 1.73]),
+      ...[-3, -2, -1, 0, 1].map((x, i) => part(box(1, .14, 2.6), i % 2 ? '#ffffff' : '#ff7a4d', [x, 4, 2.85], [.28, 0, 0])), ...[-3.4, 1.4].map(x => part(cyl(.06, .06, 3.6, 5), '#d9dce6', [x, 1.8, 4])), part(cyl(.42, .42, .12, 10), '#2f7f3f', [1.9, 2.9, 1.82], [Math.PI / 2, 0, 0])]),
+    light: merge([part(box(2.4, 1.2, .1), '#bfe9ff', [-2, 3, 1.73]), part(box(1.1, 1.1, .1), '#bfe9ff', [3.2, 3, 1.73])]),
+  };
+  G.dog = merge([part(box(.62, .75, 1.7), '#1f1f28', [0, 1.05, 0]), part(box(.66, .4, .5), '#ffffff', [0, .95, .7]), part(box(.55, .55, .6), '#1f1f28', [0, 1.65, 1.1]), part(box(.2, .56, .62), '#ffffff', [0, 1.66, 1.12]), part(box(.3, .28, .4), '#ffffff', [0, 1.5, 1.5]), part(ball(.09), '#111111', [0, 1.6, 1.72]), part(box(.14, .2, .9), '#1f1f28', [0, 1.35, -1.15], [.6, 0, 0]), part(ball(.14), '#ffffff', [0, 1.65, -1.5]), ...[-.32, .32].map(x => part(box(.14, .4, .2), '#1f1f28', [x, 1.75, 1])),
+    part(ball(.42), '#fff6e0', [0, 2.1, 1.05]), part(cone(.1, .3, 5), '#ff9d2e', [0, 2.1, 1.5], [Math.PI / 2, 0, 0]), ...[-.12, 0, .12].map(z => part(ball(.13), '#e01b2e', [0, 2.52, 1.05 + z])), ...[[-.22, .55], [.22, .55], [-.22, -.6], [.22, -.6]].map(([x, z]) => part(box(.18, .75, .2), '#ffffff', [x, .38, z]))]);
+  G.washing = merge([...[-4, 4].map(z => part(cyl(.09, .11, 3.4, 6), '#8a5a2b', [0, 1.7, z])), part(box(.05, .05, 8), '#ffffff', [0, 3.2, 0]), ...['#e01b2e', '#2f7fe0', '#ffd34d', '#22a35a', '#a743d8'].flatMap((c, i) => { const z = -3 + i * 1.5; return [part(box(.1, .5, 1), c, [0, 2.9, z]), part(box(.1, .5, .42), c, [0, 2.5, z - .28]), part(box(.1, .5, .42), c, [0, 2.5, z + .28])]; })]);
+  G.fire = {
+    solid: merge([part(cyl(1.15, .7, .7, 10), '#3a3d48', [0, .95, 0]), ...[0, 1, 2].map(i => part(cyl(.08, .08, 1, 5), '#2b2730', [Math.cos(i * 2.1) * .7, .4, Math.sin(i * 2.1) * .7])), ...[0, 1, 2].map(i => part(cyl(.16, .16, 1.6, 6), '#6b4226', [0, 1.35, 0], [0, i * 1.05, Math.PI / 2]))]),
+    light: merge([[0, 0, 1], [.35, .2, .7], [-.35, .1, .75], [0, -.35, .65]].flatMap(([x, z, q]) => [part(cone(.42 * q, 1.9 * q, 6), '#ff7a1a', [x, 1.4 + .9 * q, z]), part(cone(.24 * q, 1.2 * q, 6), '#ffe27a', [x, 1.4 + .62 * q, z + .12])])),
+  };
+  G.apple = merge([part(cyl(.4, .6, 3, 7), '#7a4a26', [0, 1.5, 0]), ...[[0, 4.6, 0, 2.3], [1.5, 4, .4, 1.6], [-1.5, 4.1, -.3, 1.7], [0, 5.9, .2, 1.5]].map(([x, y, z, q]) => part(ball(q, 8, 6), '#4ea83a', [x, y, z])), ...[[1.2, 4.6, 1.6], [-1, 4.4, 1.5], [.1, 5.6, 1.7], [-1.9, 5, 1], [2.2, 4.1, 1.4]].map(p => part(ball(.24), '#e01b2e', p))]);
+  G.parasol = merge([part(cyl(.08, .08, 4, 6), '#ffffff', [0, 2, 0]), ...Array.from({ length: 8 }, (_, i) => { const w = i / 8 * Math.PI * 2; return part(box(1.5, .1, 2), i % 2 ? '#ffffff' : '#ff8a2a', [Math.sin(w) * .95, 3.75, Math.cos(w) * .95], [.35, w, 0]); }), part(box(3, .08, 2), '#e01b2e', [1.6, .3, .6]), part(box(1, .1, 2.02), '#ffffff', [1.6, .31, .6])]);
+  G.pool = merge([part(new T.TorusGeometry(2.4, .45, 7, 18), '#ff8ac0', [0, .5, 0], [Math.PI / 2, 0, 0]), part(cyl(2.4, 2.4, .3, 18), '#7fe0f5', [0, .5, 0]), part(ball(.4), '#ffd34d', [.5, .85, .3]), part(ball(.26), '#ffd34d', [.5, 1.3, .5])]);
+  G.beachball = merge(Array.from({ length: 6 }, (_, i) => part(new T.SphereGeometry(1.35, 3, 8, i / 6 * Math.PI * 2, Math.PI / 3), ['#e01b2e', '#ffffff', '#ffd34d', '#ffffff', '#2f7fe0', '#ffffff'][i], [0, 0, 0], [0, 0, Math.PI / 2])));
+  // Raclettehütte: Käserad, Raclette-Ofen, Fotoleine, Kachelofen
+  G.cheese = merge([part(cyl(1.6, 1.6, 1.1, 16), '#e8a93a', [0, 0, 0], [0, 0, Math.PI / 2]), part(cyl(1.42, 1.42, 1.14, 16), '#ffe07a', [0, 0, 0], [0, 0, Math.PI / 2]), ...[[.7, .3], [-.5, .7], [-.2, -.8], [.6, -.6], [-.9, -.1]].flatMap(([y, z]) => [-.56, .56].map(x => part(ball(.26, 7, 5), '#d99a2a', [x, y, z], [0, 0, 0], [.3, 1, 1])))]);
+  G.grill = {
+    solid: merge([part(box(6, .4, 3), '#6b4226', [0, 1.9, 0]), ...[-2.6, 2.6].flatMap(x => [-1.1, 1.1].map(z => part(box(.3, 1.9, .3), '#5a3318', [x, .95, z]))), part(box(4.4, .4, 1.8), '#2b2730', [0, 2.5, 0]), part(box(4.6, .3, 2), '#c8102e', [0, 3.5, 0]), ...[-2, 2].map(x => part(box(.2, 1.2, .2), '#2b2730', [x, 3, 0])), ...[-1.4, 0, 1.4].map(x => part(box(1, .2, 1.1), '#ffd75a', [x, 2.75, .5])), ...[-1.4, 0, 1.4].map(x => part(box(.18, .16, 1), '#8a5a2b', [x, 2.7, 1.5]))]),
+    light: merge([part(box(4.2, .12, 1.6), '#ff7a1a', [0, 3.32, 0])]),
+  };
+  G.photos = merge([part(box(.05, .05, 1), '#e9dcc0', [0, 0, 0], [0, 0, 0], [1, 1, 22]), ...Array.from({ length: 9 }, (_, i) => i - 4).flatMap(i => [part(box(.08, 1.5, 1.3), '#ffffff', [0, -.8, i * 2.3], [i % 2 * .12, 0, 0]), part(box(.12, .95, 1.05), ['#ff9a6a', '#4a7fd0', '#ffd34d', '#7fc4e8'][(i + 8) % 4], [0, -.66, i * 2.3], [i % 2 * .12, 0, 0])])]);
+  G.stove = {
+    solid: merge([part(box(4.4, 7, 3.4), '#1f7a63', [0, 3.5, 0]), ...[1.1, 2.4, 3.7, 5, 6.3].flatMap(y => [-1.6, -.55, .55, 1.6].map(x => (y < 2.6 && Math.abs(x) < 1 ? null : part(box(.85, 1.05, .16), '#3fa88a', [x, y, 1.72])))).filter(Boolean), part(box(4.8, .4, 3.8), '#17604e', [0, 7.1, 0]), part(cyl(.5, .5, 4, 8), '#3a3d48', [0, 9, 0]), part(box(5.4, .5, 1.6), '#6b4226', [0, .9, 2.4])]),
+    light: merge([part(box(1.8, 1.7, .2), '#ff8a2a', [0, 2, 1.74])]),
+  };
+  // Leuchtturmnacht: Strandkorb, Fischerboot, Möwe, Lichtkegel
+  G.korb = (a, b) => merge([part(box(3.2, 1.2, 2), '#c9a35c', [0, .7, 0]), ...[-1.2, -.6, 0, .6, 1.2].flatMap((x, i) => [part(box(.6, 2.6, .3), i % 2 ? b : a, [x, 2.4, -.75], [-.15, 0, 0]), part(box(.6, .24, 1.9), i % 2 ? b : a, [x, 3.8, .1], [.2, 0, 0])]), ...[-1.55, 1.55].map(x => part(box(.2, 2.6, 1.8), '#c9a35c', [x, 2.3, -.1])), part(box(2.9, .5, 1.5), '#ffffff', [0, 1.5, .25])]);
+  G.boat = merge([part(box(2.8, 1.3, 8), '#2f6eb0', [0, .9, 0]), part(cone(2, 3, 4), '#2f6eb0', [0, .9, 5.3], [Math.PI / 2, Math.PI / 4, 0], [1, 1, .46]), part(box(2.9, .3, 8.1), '#ffffff', [0, 1.5, 0]), part(box(2, 2, 2.2), '#f4f6fb', [0, 2.6, -1.8]), part(box(2.3, .24, 2.6), '#e01b2e', [0, 3.7, -1.8]), part(cyl(.09, .12, 6, 6), '#8a5a2b', [0, 4.4, 1.4]), part(box(.08, 2.6, 2.4), '#ff9d5a', [0, 4.4, .1], [.3, 0, 0])]);
+  G.gull = merge([part(ball(.55, 8, 6), '#ffffff', [0, 1.7, 0], [0, 0, 0], [.8, .8, 1.5]), part(ball(.34), '#ffffff', [0, 2.1, .85]), part(cone(.12, .5, 5), '#ff9d2e', [0, 2.05, 1.35], [Math.PI / 2, 0, 0]), ...[-1, 1].flatMap(q => [part(box(1.5, .1, .8), '#c3cad9', [q * 1.05, 2, 0], [0, 0, q * .35]), part(box(1, .1, .6), '#6d7488', [q * 2.1, 2.2, -.05], [0, 0, -q * .15])]), part(ball(.07), '#111111', [-.2, 2.2, 1.05]), part(ball(.07), '#111111', [.2, 2.2, 1.05]), part(cone(.26, .5, 7), '#e01b2e', [0, 2.6, .8])]);
+  // Raureif-Alpe: Kuh, Tafelberg, Sonne
+  G.cow = merge([part(box(1.5, 1.5, 2.9), '#a87850', [0, 1.9, 0]), part(box(1.54, .8, 1), '#fff6ee', [0, 1.9, .3]), part(box(.9, .9, 1.1), '#a87850', [0, 2.6, 1.9]), part(box(.8, .5, .4), '#f3d6c0', [0, 2.35, 2.5]), ...[-1, 1].flatMap(q => [part(cone(.12, .6, 5), '#fff6e0', [q * .42, 3.25, 1.8], [0, 0, -q * .5]), part(box(.5, .16, .3), '#7a5232', [q * .7, 2.85, 1.7]), part(ball(.08), '#111111', [q * .46, 2.75, 2.25])]), part(cyl(.3, .4, .55, 8), '#f2b632', [0, 1.55, 1.95]), part(box(1.1, .16, 1.1), '#c8102e', [0, 2.1, 1.6]), part(box(.12, 1.4, .12), '#7a5232', [0, 1.9, -1.5]), part(ball(.2), '#fff6ee', [0, 1.2, -1.5]), ...[[-.5, 1], [.5, 1], [-.5, -1], [.5, -1]].map(([x, z]) => part(box(.36, 1.3, .36), '#8a6040', [x, .65, z]))]);
+  G.mesa = merge([part(box(110, 20, 46), '#a58fb4', [0, 4, 0]), part(box(88, 26, 34), '#c79fae', [0, 18, 0], [0, 0, .05]), part(box(86, 5, 33), '#ffe9e4', [0, 32.4, 0], [0, 0, .05]), ...[-34, -20, -6, 8, 22, 36].map((x, i) => part(box(3, 16 + i % 3 * 4, 1.2), '#e9c8cf', [x, 21, 17.2]))]);
+  // Fähre: Brücke quer über die Fahrbahn, Sprungrampe, Boje
+  G.bridge = {
+    solid: merge([...[-12.6, 12.6].flatMap(x => [part(box(4, 11, 9), '#f4f6fb', [x, 5, 0]), part(box(4.1, 1, 9.1), '#2f6eb0', [x, 2.6, 0])]), part(box(29.2, 3.6, 9), '#ffffff', [0, 12, 0]), part(box(30, .4, 10), '#c79a4b', [0, 14, 0]), part(box(14, 3, 6), '#f4f6fb', [0, 15.6, 0]), part(cyl(1.5, 1.7, 5, 12), '#f2b632', [8.5, 17, 0]), part(cyl(1.52, 1.52, 1.1, 12), '#23232c', [8.5, 19, 0]), part(cyl(.14, .18, 9, 6), '#d9dce6', [-6, 20, 0]), ...[-10, -5, 0, 5, 10].map(x => part(new T.TorusGeometry(.75, .24, 6, 12), '#ff7a3a', [x, 10.9, -4.7]))]),
+    light: merge([...[-12, -9, -6, -3, 0, 3, 6, 9, 12].map(x => part(box(1.9, 1.3, .1), '#ffd36b', [x, 12.4, -4.55])), ...[-5, -2.5, 0, 2.5, 5].map(x => part(box(1.7, 1.3, .1), '#ffe9a8', [x, 15.8, -3.05]))]),
+  };
+  G.ramp = merge([part(box(5.4, .24, 5), '#e8b13a', [0, .72, 0], [-.27, 0, 0]), ...[-1.6, 0, 1.6].map(z => part(box(5.42, .06, .7), '#23232c', [0, .86 + z * .277, z], [-.27, 0, 0])), ...[-2.6, 2.6].map(x => part(box(.2, 1.1, 1.6), '#8a93a3', [x, .55, 1.5]))]);
+  G.buoy = merge([part(cyl(1.15, 1.3, .9, 10), '#e01b2e', [0, .5, 0]), part(cone(1, 2.4, 10), '#e01b2e', [0, 2.1, 0]), part(cyl(.68, .82, .5, 10), '#ffffff', [0, 1.7, 0]), part(ball(.24), '#ffe27a', [0, 3.4, 0])]);
+  // Strandbad: blau-weiße Kabinen, Feuerreifen, Badehaus-Giebel
+  G.cabins = {
+    solid: merge([part(box(15, 4.4, 4), '#f4f6fb', [0, 2.4, 0]), ...Array.from({ length: 5 }, (_, i) => -6 + i * 3).flatMap(x => [part(box(2, 3.4, .14), '#2f6eb0', [x, 1.9, 2.03]), ...[-.66, 0, .66].map(q => part(box(.3, 3.2, .16), '#ffffff', [x + q, 1.9, 2.05])), part(cyl(.3, .3, .1, 10), '#ffffff', [x, 4.05, 2.06], [Math.PI / 2, 0, 0])]), ...[1, -1].map(q => part(box(15.8, .4, 3.4), '#8a4a30', [0, 5.4, q * 1.4], [q * .42, 0, 0])), part(box(15.8, .3, 3.2), '#f4f8ff', [0, 5.75, -1.35], [-.42, 0, 0]), part(box(2, 2, 2), '#f4f6fb', [0, 7, 0]), part(cone(1.8, 1.6, 4), '#8a4a30', [0, 8.7, 0], [0, Math.PI / 4, 0])]),
+    light: merge(Array.from({ length: 11 }, (_, i) => part(ball(.17), ['#ff4d5e', '#ffd34d', '#57e389', '#58b7ff'][i % 4], [-7 + i * 1.4, 4.75, 2.9]))),
+  };
+  G.hoop = merge(Array.from({ length: 18 }, (_, i) => { const w = i / 18 * Math.PI * 2; return [part(cone(.42, 1.5, 5), '#ff7a1a', [Math.cos(w) * 3.3, 3.1 + Math.sin(w) * 3.3, 0], [0, 0, w - Math.PI / 2]), part(ball(.36), '#ffe27a', [Math.cos(w) * 3, 3.1 + Math.sin(w) * 3, 0])]; }).flat());
   G.icicle = merge([part(cone(.95, 4.6, 7), '#c9f1ff', [0, 2.3, 0], [Math.PI, 0, 0]), part(cone(.45, 3, 6), '#eafaff', [.75, 3.1, .2], [Math.PI, 0, 0]), part(cone(.4, 2.5, 6), '#eafaff', [-.7, 3.35, -.1], [Math.PI, 0, 0])]);
   G.snowman = merge([
     part(ball(1.1), '#f6faff', [0, .95, 0]), part(ball(.8), '#f6faff', [0, 2.35, 0]), part(ball(.55), '#f6faff', [0, 3.4, 0]),
@@ -476,9 +555,10 @@ export function buildWorldScene(T, stage, track, kit, G) {
   const ground = new T.PlaneGeometry(1200, 1200, 120, 120).toNonIndexed();
   ground.rotateX(-Math.PI / 2);
   const gp = ground.attributes.position;
+  const lake = s => Math.max(...WATER.map(n => track.zone(n, s, 10)));
   const hill = (x, z) => {
-    const near = track.nearest(x, z), flat = 24 + 14 * track.zone('metro', near.s, 10) + 30 * track.zone('see', near.s, 10) + 60 * track.zone('hafen', near.s, 10), away = clamp((near.dist - flat) / 40, 0, 1);
-    return track.height(near.s) * (1 - away) - .4 - 1.1 * track.zone('hafen', near.s, 10) + away * (4 + 3.5 * Math.sin(x * .045) + 3.5 * Math.cos(z * .05 + x * .02));
+    const near = track.nearest(x, z), flat = 24 + 14 * track.zone('metro', near.s, 10) + 30 * track.zone('see', near.s, 10) + 60 * lake(near.s), away = clamp((near.dist - flat) / 40, 0, 1);
+    return track.height(near.s) * (1 - away) - .4 - 1.1 * lake(near.s) + away * (4 + 3.5 * Math.sin(x * .045) + 3.5 * Math.cos(z * .05 + x * .02));
   };
   const cache = new Map();
   for (let i = 0; i < gp.count; i++) {
@@ -488,7 +568,9 @@ export function buildWorldScene(T, stage, track, kit, G) {
   }
   ground.computeVertexNormals();
   // Schnee, in manchen Abschnitten Eis, Wasser, Wiese oder Zuckerguss: Breite und Farben
-  const SOIL = { see: [52, ['#a9d9f0']], irland: [88, ['#4f9a4a', '#5aa653', '#468c45']], hafen: [88, ['#234a86', '#27508f', '#20447c']], baeckerei: [58, ['#f8dfc8', '#f5d5bb', '#ffe6ef']], saentis: [70, ['#f7dde8', '#f1d2e2']], markt: [30, ['#c9d2e6', '#bfc9e0']], gasse: [30, ['#b9c3dd', '#aeb9d6']] };
+  const SOIL = { see: [52, ['#a9d9f0']], irland: [88, ['#4f9a4a', '#5aa653', '#468c45']], hafen: [88, ['#234a86', '#27508f', '#20447c']], baeckerei: [58, ['#f8dfc8', '#f5d5bb', '#ffe6ef']], saentis: [70, ['#f7dde8', '#f1d2e2']], markt: [30, ['#c9d2e6', '#bfc9e0']], gasse: [30, ['#b9c3dd', '#aeb9d6']],
+    farm: [88, ['#2f9fb8', '#35a9c0', '#2a94ae']], camping: [84, ['#6cbf45', '#76c94e', '#62b23e']], raclette: [40, ['#cfd9f2', '#c3cfec']], turm: [88, ['#152a5c', '#182f64', '#132653']],
+    alpe: [70, ['#fbe6d2', '#f7dcc9', '#ffeede']], faehre: [88, ['#4c6f8c', '#527694', '#476985']], bad: [88, ['#16305c', '#1a3666', '#142b54']] };
   {
     const tones = new Float32Array(gp.count * 3), c = new T.Color(), tint = seeded(19);
     for (let i = 0; i < gp.count; i += 3) {
@@ -520,12 +602,15 @@ export function buildWorldScene(T, stage, track, kit, G) {
   // Jeder Abschnitt hat seinen eigenen Belag: Eis, Holzbohlen, Beton, Lava, Feldweg
   const themed = (normal, by) => i => { const at = i * track.step, name = Object.keys(by).find(z => track.zone(z, at, 4) > .5); return (name ? by[name] : normal)(i); };
   const two = (a, b, every = 8) => i => (i % every < every / 2 ? a : b);
-  ribbon(-HALF, HALF, .02, .02, themed(two('#8199cf', '#7b92c8'), { see: two('#bfe8f8', '#b3e0f4'), klamm: two('#93612f', '#835427', 2), metro: two('#565666', '#505060'), island: two('#4d4a63', '#474459'), irland: two('#94805a', '#8b7752'), hafen: two('#a07a4e', '#946f45', 2), baeckerei: two('#b9773a', '#ae6d33'), saentis: two('#d9c2da', '#cfb6d2'), markt: two('#8d8797', '#837d8e', 2), gasse: two('#6f7391', '#666a88', 2) }));
-  ribbon(-.14, .14, .04, .04, themed(two('#dce8ff', '#7f96cb', 6), { see: two('#e8f9ff', '#b9e4f6', 6), klamm: two('#93612f', '#835427', 2), metro: two('#ffd34d', '#54545f', 6), island: two('#ff9a4a', '#4a475e', 6), irland: two('#a8946c', '#8f7b55', 6), hafen: two('#a07a4e', '#946f45', 2), baeckerei: two('#ffffff', '#ffe6ef', 4), saentis: two('#ffeef2', '#d3bad6', 6), markt: two('#a59fb0', '#837d8e', 2), gasse: two('#ffe27a', '#6a6e8c', 6) }));
+  ribbon(-HALF, HALF, .02, .02, themed(two('#8199cf', '#7b92c8'), { see: two('#bfe8f8', '#b3e0f4'), klamm: two('#93612f', '#835427', 2), metro: two('#565666', '#505060'), island: two('#4d4a63', '#474459'), irland: two('#94805a', '#8b7752'), hafen: two('#a07a4e', '#946f45', 2), baeckerei: two('#b9773a', '#ae6d33'), saentis: two('#d9c2da', '#cfb6d2'), markt: two('#8d8797', '#837d8e', 2), gasse: two('#6f7391', '#666a88', 2),
+    farm: i => ['#ff9fc6', '#ffc48a', '#fff0a0', '#a8e6b0', '#9fd4ff', '#c9b0ff'][Math.floor(i / 2) % 6], camping: two('#d9bf8c', '#d1b57f'), raclette: two('#f2c84b', '#ecbf3e'), turm: two('#6d7488', '#646b80', 4), alpe: two('#e6cfc4', '#dec5ba'), faehre: two('#4f7468', '#4a6d62', 10), bad: two('#8a6844', '#80603d', 2) }));
+  ribbon(-.14, .14, .04, .04, themed(two('#dce8ff', '#7f96cb', 6), { see: two('#e8f9ff', '#b9e4f6', 6), klamm: two('#93612f', '#835427', 2), metro: two('#ffd34d', '#54545f', 6), island: two('#ff9a4a', '#4a475e', 6), irland: two('#a8946c', '#8f7b55', 6), hafen: two('#a07a4e', '#946f45', 2), baeckerei: two('#ffffff', '#ffe6ef', 4), saentis: two('#ffeef2', '#d3bad6', 6), markt: two('#a59fb0', '#837d8e', 2), gasse: two('#ffe27a', '#6a6e8c', 6),
+    farm: two('#ffffff', '#ffe6f2', 4), camping: two('#ece0bd', '#d5ba84', 6), raclette: two('#fff0b0', '#eec344', 6), turm: two('#c9d0e4', '#686f84', 6), alpe: two('#fff6ee', '#e2cabf', 6), faehre: () => '#f4f6fb', bad: two('#8a6844', '#80603d', 2) }));
   for (const side of [-1, 1]) {
     ribbon(side * HALF, side * (HALF + .8), .08, .1, two('#e01b2e', '#ffffff', 4));
-    ribbon(side * (HALF + .8), side * (HALF + 3.4), .06, .75, themed(() => '#f4f8ff', { see: () => '#eef9ff', klamm: () => '#dcecff', metro: () => '#6c6c7c', island: two('#4b475b', '#3a3747', 5), irland: two('#5aa653', '#4f9a4a'), hafen: two('#8c93a3', '#7f8696', 3), baeckerei: two('#ff9fc6', '#ffd9e8', 6), saentis: () => '#ffe3ec', markt: two('#b3adc0', '#a59fb4', 4), gasse: two('#9aa0bd', '#8d93b2', 4) }));
-    ribbon(side * (HALF + 3.4), side * (HALF + 5.6), .75, -1.6, themed(() => '#dfe8fb', { see: () => '#d3ecf9', klamm: () => '#6f86ba', metro: () => '#4a4a58', island: () => '#34313f', irland: () => '#3f7f3c', hafen: () => '#5d6474', baeckerei: () => '#c98a4d', saentis: () => '#dcbfd6', markt: () => '#8d8797', gasse: () => '#7d83a0' }));
+    ribbon(side * (HALF + .8), side * (HALF + 3.4), .06, .75, themed(() => '#f4f8ff', { see: () => '#eef9ff', klamm: () => '#dcecff', metro: () => '#6c6c7c', island: two('#4b475b', '#3a3747', 5), irland: two('#5aa653', '#4f9a4a'), hafen: two('#8c93a3', '#7f8696', 3), baeckerei: two('#ff9fc6', '#ffd9e8', 6), saentis: () => '#ffe3ec', markt: two('#b3adc0', '#a59fb4', 4), gasse: two('#9aa0bd', '#8d93b2', 4),
+    farm: two('#ffffff', '#ff9fc6', 4), camping: two('#6cbf45', '#62b23e'), raclette: two('#fbe9b0', '#f4f8ff', 6), turm: two('#8c93a3', '#7f8696', 3), alpe: () => '#fff2e6', faehre: two('#f4f6fb', '#dfe5ee', 4), bad: two('#9a7850', '#8f6e48', 2) }));
+    ribbon(side * (HALF + 3.4), side * (HALF + 5.6), .75, -1.6, themed(() => '#dfe8fb', { see: () => '#d3ecf9', klamm: () => '#6f86ba', metro: () => '#4a4a58', island: () => '#34313f', irland: () => '#3f7f3c', hafen: () => '#5d6474', baeckerei: () => '#c98a4d', saentis: () => '#dcbfd6', markt: () => '#8d8797', gasse: () => '#7d83a0', farm: () => '#8b6840', camping: () => '#58a338', raclette: () => '#dfe8fb', turm: () => '#5d6474', alpe: () => '#f0d9c8', faehre: () => '#c8102e', bad: () => '#5a4128' }));
   }
 
   // Bäume, Häuser und Figuren – immer mit Abstand zur Strecke
@@ -579,7 +664,7 @@ export function buildWorldScene(T, stage, track, kit, G) {
     }
   };
   // Wo eine Girlande die Strecke quert, sind die Masten höher, damit sie auch an Hügeln über dem Blick hängt
-  const tall = i => (i % spans % 3 === 1 ? 1.5 : 1), bare = i => inside(['klamm', 'metro', 'irland', 'gasse', 'saentis', 'hafen'], i * gap);
+  const tall = i => (i % spans % 3 === 1 ? 1.5 : 1), bare = i => inside(['klamm', 'metro', 'irland', 'gasse', 'saentis', 'hafen', 'farm', 'turm', 'faehre', 'raclette'], i * gap);
   const top = (i, d) => { const p = track.at(i * gap, d); return [p.x, p.y + 5.2 * tall(i), p.z]; };
   for (let i = 0; i < spans; i++) {
     if (bare(i)) continue;
@@ -726,8 +811,6 @@ export function buildWorldScene(T, stage, track, kit, G) {
     instances(G.turf.solid, kit.mat, turf); instances(G.turf.light, kit.glow, turf);
     const herd = [[52, -1, 9], [60, -1, 13], [112, 1, 10], [172, -1, 11]].map(([s, side, d]) => { const q = track.at(I.from + s, side * (HALF + d)); return place(q.x, q.y - .3, q.z, q.h + side * (1 + noise()), 1.05); });
     instances(G.horse, kit.mat, herd);
-    const band = [0, 1, 2, 3].map(i => { const q = track.at(I.from + 88 + i * 2.6, HALF + 7.4); return place(q.x, q.y + .1, q.z, q.h + Math.PI / 2 + .5, i ? 1 : 1.5); });
-    instances(G.puffin, kit.mat, band);
     for (const [s, side] of [[18, 1], [78, -1], [128, 1], [160, -1]]) {
       const q = track.at(I.from + s, side * (HALF + 8)), m = new T.Mesh(column, steamMat);
       m.position.set(q.x, q.y - .3, q.z); scene.add(m); geysers.push({ m, phase: s, high: 13 });
@@ -819,7 +902,7 @@ export function buildWorldScene(T, stage, track, kit, G) {
   // Setzt Dinge an den Streckenrand: Meter im Abschnitt, Seite, Abstand; Vorderseite zur Fahrbahn
   const fringe = (Z, list, { size = 1, turn = 0, dy = -.4 } = {}) => list.map(([s, side, d, scale = 1]) => { const q = track.at(Z.from + s, side * (HALF + d)); return place(q.x, q.y + dy, q.z, q.h + side * Math.PI / 2 + turn, size * scale); });
   const both = (model, list) => { instances(model.solid, kit.mat, list); instances(model.light, kit.glow, list); };
-  const moving = [];
+  const moving = [], posts = [], summer = []; // summer: Sonnen, die nur in ihrem Abschnitt scheinen
   // Häuserzeile links und rechts
   const street = (Z, d, first) => {
     const rows = G.town.map(() => []);
@@ -900,6 +983,111 @@ export function buildWorldScene(T, stage, track, kit, G) {
     instances(G.tree, kit.mat, fringe(Z, [[52, -1, 5, .8], [146, 1, 5, .8]]));
     instances(G.folk('#a3201f', '#f2b632'), kit.mat, fringe(Z, [[20, 1, 4.4], [66, -1, 4.4], [84, 1, 4.6], [112, 1, 4.6], [160, -1, 4.4]], { size: 1.15 }));
   }
+  // Bohlenplatz neben der Straße, damit Buden und Häuser nicht im Wasser stehen
+  const deck = (Z, s, side, half, depth, colors = ['#8b6840', '#7f5e39']) => { strip('matt', Z.from + s - half, Z.from + s + half, side * (HALF + 3.4), side * (HALF + depth), .5, .5, i => colors[i % 2]); strip('matt', Z.from + s - half, Z.from + s + half, side * (HALF + depth), side * (HALF + depth), .5, -1.6, () => '#4a3520'); };
+  const lampRow = (Z, gap) => { for (let s = 8; s < Z.to - Z.from; s += gap) for (const side of [-1, 1]) { const q = track.at(Z.from + s, side * (HALF + 2.2)), l = track.at(Z.from + s, side * (HALF + 1.5)); lamps.push(place(q.x, q.y + .2, q.z, q.h + (side > 0 ? 0 : Math.PI))); glowAt.push([l.x, l.y + 2.55, l.z]); } };
+  const float = (geo, Z, s, d, size, turn, light) => { const q = track.at(Z.from + s, d), m = new T.Group(); m.add(new T.Mesh(geo, kit.mat)); if (light) m.add(new T.Mesh(light, kit.glow)); m.scale.setScalar(size); m.rotation.y = q.h + turn; scene.add(m); moving.push(t => { m.position.set(q.x, q.y - 1.4 + Math.sin(t * .9 + s) * .25, q.z); m.rotation.z = Math.sin(t * .8 + s) * .04; }); };
+
+  // ── Pferdefarm im Bodensee (Türchen 4): kunterbuntes Floß, Einhörner fallen aus den Wolken ──
+  if (ZONES.farm) {
+    const Z = ZONES.farm, noise = seeded(4);
+    for (const [s, side] of [[44, -1], [112, 1], [168, -1]]) deck(Z, s, side, 15, 24, ['#ffc6dd', '#c9e8ff']);
+    both(G.barn, fringe(Z, [[44, -1, 15], [112, 1, 15], [168, -1, 15]], { size: 1.15, dy: .4 }));
+    instances(G.hay, kit.mat, fringe(Z, [[33, -1, 6.5], [56, -1, 6.5], [100, 1, 6.5], [124, 1, 6.5], [157, -1, 6.5]], { dy: .5 }));
+    instances(G.horse, kit.mat, fringe(Z, [[57, -1, 10], [101, 1, 10], [180, -1, 9]], { turn: 1.1, dy: .4, size: 1.1 }));
+    instances(G.unicorn, kit.mat, fringe(Z, [[32, -1, 11], [125, 1, 11], [156, -1, 11]], { turn: -.8, dy: .4, size: 1.15 }));
+    const rails = RAINBOW_COLORS.map(() => []);
+    for (let s = 3, i = 0; s < Z.to - Z.from; s += 3.7, i++) for (const side of [-1, 1]) { const q = track.at(Z.from + s, side * (HALF + 3)); rails[i % 7].push(place(q.x, q.y + .3, q.z, q.h, 1.05)); }
+    rails.forEach((list, i) => { const paint = kit.mat.clone(); paint.vertexColors = false; paint.color.set(RAINBOW_COLORS[i]); instances(G.fence, paint, list); });
+    const sky2 = []; for (let i = 0; i < 12; i++) { const q = track.at(Z.from + i * 17, (noise() - .5) * 90); sky2.push(place(q.x, q.y + 24 + noise() * 10, q.z, noise() * 6, .9 + noise() * .7)); }
+    instances(G.cloud, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: '#c9a8e8', emissiveIntensity: .35 }), sky2);
+    const q = track.at(Z.from + 6); instances(G.rainbow, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false }), [place(q.x, q.y - 1.5, q.z, q.h)]);
+  }
+
+  // ── Camping in Luxburg (Türchen 5): Mitten im Dezember ist hier Sommer ──
+  if (ZONES.camping) {
+    const Z = ZONES.camping, noise = seeded(5);
+    both(G.caravan, fringe(Z, [[30, -1, 14], [70, 1, 14], [118, -1, 14], [164, 1, 14]], { size: 1.3 }));
+    instances(G.washing, kit.mat, fringe(Z, [[50, -1, 8], [98, 1, 8], [146, -1, 8]], { turn: Math.PI / 2, size: 1.05 }));
+    const fires = fringe(Z, [[47, 1, 8], [94, -1, 9], [184, -1, 8]], { size: 1.15 }); both(G.fire, fires);
+    instances(G.apple, kit.mat, [...fringe(Z, [[12, 1, 12, 1.2], [86, -1, 18, 1.4], [138, 1, 13, 1.2], [190, 1, 14, 1.3]]), ...Array.from({ length: 14 }, () => { const q = track.at(Z.from + noise() * (Z.to - Z.from), (noise() < .5 ? -1 : 1) * (HALF + 28 + noise() * 26)); return place(q.x, hill(q.x, q.z) - .2, q.z, noise() * 6, 1.1 + noise() * .6); })]);
+    instances(G.parasol, kit.mat, fringe(Z, [[18, -1, 7.5], [84, 1, 8], [132, -1, 8], [150, 1, 7]], { size: 1.1 }));
+    instances(G.pool, kit.mat, fringe(Z, [[60, -1, 9], [110, 1, 9], [176, 1, 8]]));
+    instances(G.folk('#ffd34d', '#e01b2e'), kit.mat, fringe(Z, [[44, 1, 6], [50.5, 1, 6.4], [91, -1, 6.5], [181, -1, 6]], { size: 1.2 }));
+    instances(G.cloud, new T.MeshBasicMaterial({ color: '#ffffff', fog: false }), Array.from({ length: 9 }, (_, i) => { const q = track.at(Z.from + i * 26, (noise() - .5) * 190); return place(q.x, q.y + 46 + noise() * 16, q.z, noise() * 6, 1.6 + noise()); }));
+    const c = track.at(Z.to + 90, 60), sunny = new T.Sprite(new T.SpriteMaterial({ map: spark, color: '#fff0a0', transparent: true, depthWrite: false, fog: false }));
+    sunny.position.set(c.x, c.y + 78, c.z); sunny.scale.setScalar(85); scene.add(sunny); summer.push(sunny);
+  }
+
+  // ── Raclettehütte am Hochgrat (Türchen 6): Käsestraße, Kachelöfen, Fotoleinen ──
+  if (ZONES.raclette) {
+    const Z = ZONES.raclette;
+    both(G.chalet, fringe(Z, [[24, -1, 13, 1.2], [78, 1, 13, 1.25], [132, -1, 13, 1.2], [182, 1, 13, 1.2]]));
+    both(G.stove, fringe(Z, [[50, 1, 9], [104, -1, 9], [156, 1, 9]], { size: 1.1 }));
+    both(G.grill, fringe(Z, [[24, 1, 7], [78, -1, 7], [130, 1, 7], [180, -1, 7]], { size: 1.15 }));
+    const rolls = fringe(Z, [[10, -1, 6], [38, -1, 6.5], [64, 1, 6], [92, 1, 7], [118, -1, 6], [146, -1, 7], [170, 1, 6]], { size: 1.3, dy: 1.9 }); instances(G.cheese, kit.mat, rolls);
+    instances(G.folk('#2f7fe0', '#f2b632'), kit.mat, fringe(Z, [[20, 1, 4.6], [74, -1, 4.6], [134, 1, 4.6]], { size: 1.15 }));
+    const lines = []; for (let s = 14; s < Z.to - Z.from; s += 27) { const q = track.at(Z.from + s); lines.push(place(q.x, q.y + 9.4, q.z, q.h + Math.PI / 2, 1.05)); for (const d of [-11.4, 11.4]) { const w = track.at(Z.from + s, d); posts.push(place(w.x, w.y - .3, w.z, 0, 1.95)); } }
+    instances(G.photos, kit.mat, lines);
+  }
+
+  // ── Leuchtturmnacht (Türchen 9): stockdunkel, nur der Lichtkegel wandert über die Mole ──
+  if (ZONES.turm) {
+    const Z = ZONES.turm, q = track.at(Z.from + 100, -HALF - 17), l = track.at(Z.from + 172, HALF + 8);
+    deck(Z, 100, -1, 10, 26, ['#7f8696', '#767d8e']);
+    both(G.beacon, [place(q.x, q.y - .8, q.z, q.h - Math.PI / 2, 1.4)]); glowAt.push([q.x, q.y + 28.5, q.z]);
+    const cone = new T.CylinderGeometry(.8, 13, 120, 12, 1, true); cone.translate(0, -60, 0); cone.rotateX(-Math.PI / 2 - .2);
+    const light = new T.Group(), shine = new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: .13, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false });
+    for (const w of [0, Math.PI]) { const m = new T.Mesh(cone, shine); m.rotation.y = w; light.add(m); }
+    light.position.set(q.x, q.y + 28.5, q.z); scene.add(light); moving.push(t => { light.rotation.y = t * .7; });
+    instances(G.lion, kit.mat, [place(l.x, l.y - 1.2, l.z, l.h + Math.PI, 1.15)]);
+    for (const [s, side] of [[44, 1], [66, -1], [130, 1], [150, -1]]) deck(Z, s, side, 7, 15);
+    both(G.stall('#1f7a4d'), fringe(Z, [[44, 1, 9.5], [150, -1, 9.5]], { size: 1.25, dy: .5 }));
+    instances(G.korb('#c8102e', '#e8485a'), kit.mat, fringe(Z, [[66, -1, 8], [127, 1, 8]], { size: 1.25, dy: .5 }));
+    instances(G.snowman, kit.mat, fringe(Z, [[71, -1, 7], [134, 1, 7]], { size: 1, dy: .5 }));
+    float(G.boat, Z, 88, HALF + 22, 1.5, .5); float(G.boat, Z, 24, -HALF - 20, 1.4, -.4);
+    lampRow(Z, 22);
+  }
+
+  // ── Raureif-Alpe am Hohen Ifen (Türchen 12): Sonnenaufgang, Sennhütten, Kühe ──
+  if (ZONES.alpe) {
+    const Z = ZONES.alpe, noise = seeded(12), c = landmark(Z.from + 190, 135, 62), fence = [];
+    instances(G.mesa, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false }), [place(c.x, hill(c.x, c.z) - 2, c.z, facing(c, Z.from + 80))]);
+    both(G.chalet, fringe(Z, [[40, 1, 14, 1.3], [104, -1, 14, 1.25], [166, 1, 14, 1.3]]));
+    for (let s = 3; s < Z.to - Z.from - 2; s += 3.7) for (const side of [-1, 1]) { if (noise() < .12) continue; const q = track.at(Z.from + s, side * (HALF + 4.6)); fence.push(place(q.x, q.y - .2, q.z, q.h, 1.05)); }
+    instances(G.fence, kit.mat, fence);
+    instances(G.washing, kit.mat, fringe(Z, [[66, -1, 9], [134, 1, 9]], { turn: Math.PI / 2, size: 1.1 }));
+    both(G.grill, fringe(Z, [[60, 1, 9], [184, -1, 9]], { size: 1.1 }));
+    instances(G.cow, kit.mat, Array.from({ length: 11 }, () => { const q = track.at(Z.from + 6 + noise() * (Z.to - Z.from - 12), (noise() < .5 ? -1 : 1) * (HALF + 20 + noise() * 16)); return place(q.x, hill(q.x, q.z) - .1, q.z, noise() * 6, 1 + noise() * .2); }));
+    const d = track.at(Z.to + 100, -40), dawn = new T.Sprite(new T.SpriteMaterial({ map: spark, color: '#ffc870', transparent: true, depthWrite: false, fog: false }));
+    dawn.position.set(d.x, d.y + 26, d.z); dawn.scale.setScalar(120); scene.add(dawn); summer.push(dawn);
+  }
+
+  // ── Lichterhafen Romanshorn (Türchen 15): im Nebel über das Deck der Fähre, mit Sprungrampen ──
+  if (ZONES.faehre) {
+    const Z = ZONES.faehre, a = Z.from + 14, b = Z.to - 14;
+    for (const side of [-1, 1]) {
+      const d = side * (HALF + 4.2), e = side * (HALF + 5.4);
+      strip('matt', a, b, d, d, -.2, 2.3, i => (i % 6 < 1 ? '#dfe5ee' : '#ffffff')); strip('matt', a, b, d, e, 2.3, 2.3, () => '#c79a4b'); strip('matt', a, b, e, e, 2.3, -.2, () => '#ffffff'); strip('matt', a, b, e, e, -.2, -2, () => '#c8102e');
+      strip('hell', a, b, side * (HALF + 4.15), side * (HALF + 4.15), 1.5, 1.9, i => (i % 3 ? null : ['#ff4d5e', '#ffd34d', '#57e389', '#58b7ff'][i / 3 % 4]));
+    }
+    const mid = track.at(Z.from + 96); both(G.bridge, [place(mid.x, mid.y - .3, mid.z, mid.h)]);
+    float(G.boat, Z, 50, -HALF - 24, 1.5, .7); float(G.ship.solid, Z, 150, HALF + 34, 1.1, 2.6, G.ship.light);
+    instances(G.buoy, kit.mat, fringe(Z, [[20, 1, 14, 1.4], [66, -1, 15, 1.3], [120, 1, 13, 1.4], [176, -1, 14, 1.3]], { dy: -1.4 }));
+    lampRow(Z, 26);
+  }
+
+  // ── Strandbad Rorschach (Türchen 21): Wintersonnwende mit Feuerreifen und blau-weißen Kabinen ──
+  if (ZONES.bad) {
+    const Z = ZONES.bad;
+    for (const [s, side] of [[26, -1], [62, 1], [98, -1], [134, 1], [170, -1]]) deck(Z, s, side, 13, 17);
+    both(G.cabins, fringe(Z, [[26, -1, 13], [62, 1, 13], [98, -1, 13], [134, 1, 13], [170, -1, 13]], { size: 1.25, dy: .4 }));
+    instances(G.korb('#2f6eb0', '#ffffff'), kit.mat, fringe(Z, [[34, -1, 6.4], [55, 1, 6.4], [106, -1, 6.4], [142, 1, 6.4]], { size: 1.05, dy: .5 }));
+    const spots = [[18, -1, 5.6], [70, 1, 5.6], [90, -1, 5.6], [126, 1, 5.6], [178, -1, 5.6]]; both(G.fire, fringe(Z, spots, { size: 1.2, dy: .5 }));
+    for (const [s, side, d] of spots) { const q = track.at(Z.from + s, side * (HALF + d)); glowAt.push([q.x, q.y + 3.4, q.z]); }
+    instances(G.folk('#22a35a', '#58b7ff'), kit.mat, fringe(Z, [[21, -1, 5.4], [73, 1, 5.4], [129, 1, 5.4]], { size: 1.15, dy: .5 }));
+  }
+  if (posts.length) instances(G.pole, kit.mat, posts);
   if (lamps.length) both(G.lantern, lamps);
   for (const [kind, Mat] of [['matt', T.MeshLambertMaterial], ['hell', T.MeshBasicMaterial]]) {
     const g = new T.BufferGeometry();
@@ -922,22 +1110,26 @@ export function buildWorldScene(T, stage, track, kit, G) {
     return m;
   });
   // Licht je Abschnitt: Nebel, Himmel, Umgebungslicht, Sonne, Schneefall
-  const MOODS = [['klamm', '#6f86c4', '#a9b8ea', 1.9, 1.3, 1], ['island', '#3a3f7c', '#5a62a8', 1.6, .8, 1], ['see', '#8b9ede', '#b4bff0', 2.3, 1.7, 1], ['metro', '#3d3850', '#ffffff', 2, .5, 0], ['irland', '#93b4c8', '#bcd2ea', 2.4, 1.9, .3], ['gasse', '#4b4a86', '#6f73b8', 1.9, 1, 1], ['hafen', '#4a5f9c', '#7f90d0', 2, 1.1, .8], ['baeckerei', '#e9b79a', '#ffd9c4', 2.6, 1.9, .5], ['saentis', '#f0b3b8', '#ffd2c8', 2.4, 2.4, .3], ['markt', '#6e6aa6', '#8f8fd0', 2.1, 1.2, 1]]
-    .map(([name, fog, tone, amb, dir, flakes]) => ({ name, fog: new T.Color(fog), tone: new T.Color(tone), amb, dir, flakes }));
+  const MOODS = [['klamm', '#6f86c4', '#a9b8ea', 1.9, 1.3, 1], ['island', '#3a3f7c', '#5a62a8', 1.6, .8, 1], ['see', '#8b9ede', '#b4bff0', 2.3, 1.7, 1], ['metro', '#3d3850', '#ffffff', 2, .5, 0], ['irland', '#93b4c8', '#bcd2ea', 2.4, 1.9, .3], ['gasse', '#4b4a86', '#6f73b8', 1.9, 1, 1], ['hafen', '#4a5f9c', '#7f90d0', 2, 1.1, .8], ['baeckerei', '#e9b79a', '#ffd9c4', 2.6, 1.9, .5], ['saentis', '#f0b3b8', '#ffd2c8', 2.4, 2.4, .3], ['markt', '#6e6aa6', '#8f8fd0', 2.1, 1.2, 1],
+    ['farm', '#9a7ad0', '#d8a8ff', 2.5, 1.8, .15], ['camping', '#b9e4f7', [1.5, 2.7, 2.2], 3, 2.8, 0], ['raclette', '#7f8fd0', '#a9b4ea', 2.3, 1.5, 1], ['turm', '#0e1838', '#2c3870', 1.25, .5, .6], ['alpe', '#ffd0a8', '#ffe0c0', 2.6, 2.6, .25], ['faehre', '#9aa6b8', '#a4b0c4', 2.2, 1, .3, 105], ['bad', '#1a2550', '#4a5aa0', 1.6, .8, .3]]
+    .map(([name, fog, tone, amb, dir, flakes, far = 330]) => ({ name, fog: new T.Color(fog), tone: Array.isArray(tone) ? new T.Color(...tone) : new T.Color(tone), amb, dir, flakes, far }));
   // Stimmung passend zum Abschnitt, dazu Geysire, Rauch, Polarlicht und Eisläufer. Gibt zurück, wie dicht es schneit.
   function mood(s, t, eye) {
     const n = Math.max(track.zone('island', s + 10, 45), .6 * track.zone('gasse', s + 10, 45));
-    let amb = 2.6, dir = 1.9, flakes = 1;
+    let amb = 2.6, dir = 1.9, flakes = 1, far = 330;
     stage.fog.color.set('#a3a6da'); sky.material.color.set('#ffffff');
     for (const m of MOODS) {
       const k = track.zone(m.name, m.name === 'metro' ? s : s + 10, 45); if (!k) continue;
       stage.fog.color.lerp(m.fog, k); sky.material.color.lerp(m.tone, k);
-      amb = lerp(amb, m.amb, k); dir = lerp(dir, m.dir, k); flakes = lerp(flakes, m.flakes, k);
+      amb = lerp(amb, m.amb, k); dir = lerp(dir, m.dir, k); flakes = lerp(flakes, m.flakes, k); far = lerp(far, m.far, k);
     }
+    stage.fog.far = far; stage.fog.near = far * .21;
+    const warm = Math.max(track.zone('camping', s + 10, 45), track.zone('alpe', s + 10, 45));
+    for (const m of summer) { m.material.opacity = warm; m.visible = warm > 0; }
     hemi.intensity = amb; sun.intensity = dir;
     for (const f of moving) f(t);
     for (const k of skaters) { const w = t * k.w + k.p; k.m.position.set(k.x + Math.cos(w) * k.r, k.y, k.z + Math.sin(w) * k.r); k.m.rotation.set(0, -w + (k.w > 0 ? 0 : Math.PI), k.w > 0 ? .18 : -.18); }
-    veils.forEach((m, i) => { m.material.opacity = .15 + .85 * n * (.75 + .25 * Math.sin(t * .8 + i * 2)); m.position.set(eye.x, eye.y + 95 + i * 14, eye.z); m.rotation.y = t * .02 * (i % 2 ? 1 : -1); });
+    veils.forEach((m, i) => { m.material.opacity = .15 * (1 - warm) + .85 * n * (.75 + .25 * Math.sin(t * .8 + i * 2)); m.position.set(eye.x, eye.y + 95 + i * 14, eye.z); m.rotation.y = t * .02 * (i % 2 ? 1 : -1); });
     for (const g of geysers) { const f = Math.max(0, Math.sin(t * 1.1 + g.phase)) ** 2; g.m.scale.set(.7 + f * .5, .3 + f * g.high, .7 + f * .5); }
     for (const q of smoke) { const f = (t * .06 + q.k) % 1; q.m.position.set(q.x + f * 22, q.y + f * 48, q.m.position.z); q.m.scale.setScalar(.7 + f * 2); }
     return flakes;

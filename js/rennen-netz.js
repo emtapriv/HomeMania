@@ -12,7 +12,7 @@ import { SECTIONS } from './dash-strecke.js';
 
 // Geräte mit einer älteren Fassung kennen die Strecken nicht und fahren deshalb nicht mit. Bei Änderungen an Strecke
 // oder Startsignal erhöhen.
-const VERSION = 2;
+const VERSION = 3;
 const BEAT = 90000, BEAT_ROOM = 25000;
 
 const SECTION_IDS = Object.keys(SECTIONS);
