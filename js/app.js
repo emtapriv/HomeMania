@@ -2,12 +2,13 @@ import { GAME, WICHTEL, TRAITS, STATIONS, WERKSTATT, FEATURES, designerFor, reve
 import { NEWS } from './news.js';
 import { candidatesFor, hintFor } from './guess.js';
 import { buildMap, buildWorld, stationCenter, isFar, WORLD_HOME } from './map.js';
-import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches } from './catalog.js';
+import { CATEGORIES, CATEGORY_BY_ID, GIFT_BY_ID, giftMatches, pickFittingGift } from './catalog.js';
 // Raumliste wird beim Start frisch geladen (ohne Browser-Zwischenspeicher), damit neue Türchen sofort erscheinen.
 let ROOMS = {};
 import { createStore, sendTestDesign } from './store.js';
 import { gnomeSvg } from './avatar.js';
 import { BRIEFING, helpFor } from './help.js';
+import { podium, doubleNames, whoSolved } from './finale.js';
 import { isIOS, isStandalone, pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -115,6 +116,9 @@ async function boot() {
     return;
   }
   computeDays();
+  // Offene Seiten schalten den Schlusssprint zur richtigen Zeit von selbst frei
+  const wait = new Date(GAME.finaleFrom) - Date.now();
+  if (wait > 0 && wait < 86400000) setTimeout(() => { if (app.view === 'calendar') render(); }, wait + 500);
   start();
 }
 
@@ -196,6 +200,8 @@ function onClick(e) {
   if (nav) {
     const v = nav.dataset.nav;
     if (v === 'calendar') { app.view = 'calendar'; closeSheet(); render(); }
+    else if (v === 'ziel') openZiel();
+    else if (v === 'namen') openNames();
     else if (v === 'profile') openProfile(false);
     else if (v === 'menu') openMenu();
     else if (v === 'whoami') openWhoAmI();
@@ -217,6 +223,8 @@ function onClick(e) {
   else if (a === 'switch') { localStorage.removeItem('wichtel-demo-me'); unsub?.(); renderLogin(); }
   else if (a === 'reset') { if (confirm('Alle Demo-Daten löschen?')) { app.store.reset(); location.reload(); } }
   else if (a === 'door') openDoor(Number(act.dataset.day));
+  else if (a === 'dash') startDash();
+  else if (a === 'whoSave') saveWho();
   else if (a === 'hint') showHint();
   else if (a === 'guessOpen') startGuess(app.roomDay);
   else if (a === 'world') { app.mapMode = 'world'; $('.map')?.classList.add('show-world'); }
@@ -226,7 +234,7 @@ function onClick(e) {
   else if (a === 'guessPick') pickGuess(Number(act.dataset.day), act.dataset.pick);
   else if (a === 'brief') showBriefing(Number(act.dataset.i));
   else if (a === 'briefDone') finishBriefing();
-  else if (a === 'newsDone') finishNews(act.dataset.id, NEWS.find(n => n.id === act.dataset.id)?.goTo === 'post');
+  else if (a === 'newsDone') finishNews(act.dataset.id, NEWS.find(n => n.id === act.dataset.id)?.goTo);
   else if (a === 'helpBack') helpBack();
   else if (a === 'prologue') playPrologue(ROOMS[app.roomDay]);
   else if (a === 'send') openSend(act.dataset.id);
@@ -251,6 +259,7 @@ function render() {
   document.querySelectorAll('.bottombar [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === app.view));
   if (app.view === 'calendar') renderCalendar();
   else if (app.view === 'room') renderRoomState();
+  else if (app.view === 'ziel') renderZiel();
   if (!$('#sheet').hidden && app.panel) openPanel(app.panel, true);
 }
 
@@ -282,6 +291,7 @@ function renderCalendar() {
   } else if (app.deliveryDay === 25) {
     countdown = `<div class="welcome"><h2>Frohe Weihnachten! 🎄</h2><p>Die letzte Post ist angekommen. Schau in die Rangliste, wer am meisten Weihnachtsgeister-Punkte gesammelt hat.</p></div>`;
   }
+  countdown += finaleBanner();
   const secret = [];
   for (let d = 1; d <= 24; d++) if (!STATIONS[d]) secret.push(d);
   $('#main').innerHTML = `
@@ -604,16 +614,19 @@ function openSheet(html, panel = null) {
 }
 function closeSheet() { $('#sheet').hidden = true; app.panel = null; setTimeout(maybeAutoGuess, 350); setTimeout(maybeRiddleReminder, 1200); }
 
+// Jedes Extra-Geschenk aus Wichtel-Dash bringt eine Extra-Briefmarke mit, sonst könnte man es nicht mehr verschicken.
+const dashGifts = () => GAME.dashMilestones.filter((_, i) => app.state.found.items?.[`dash-${i + 1}`]).length;
+const sendLimit = () => GAME.maxSendsPerDay + (app.calendarDay === 24 ? dashGifts() : 0);
 function sendsToday() { return app.state.sends.filter(s => s.sentDay === app.calendarDay).length; }
 
 function panelSack() {
   const inv = app.state.gifts.filter(g => g.status === 'inventory').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const kept = app.state.gifts.filter(g => g.status === 'kept');
-  const left = GAME.maxSendsPerDay - sendsToday();
+  const left = sendLimit() - sendsToday();
   return `
     <h2>🎒 Dein Geschenkesack</h2>
     <p class="muted">${app.calendarDay >= 1 && app.calendarDay <= 24
-      ? `Heute kannst du noch <b>${Math.max(0, left)}</b> von ${GAME.maxSendsPerDay} Geschenken verschicken. Verschickte Geschenke kommen am nächsten Morgen an.`
+      ? `Heute kannst du noch <b>${Math.max(0, left)}</b> von ${sendLimit()} Geschenken verschicken.${sendLimit() > GAME.maxSendsPerDay ? ' Deine Extra-Briefmarken aus Wichtel-Dash sind schon dabei.' : ''} Verschickte Geschenke kommen am nächsten Morgen an.`
       : 'Verschicken ist vom 1. bis 24. Dezember möglich.'}</p>
     ${inv.length ? `<div class="gift-list">${inv.map(g => {
       const gi = GIFT_BY_ID[g.giftId];
@@ -643,7 +656,7 @@ function openSend(giftDocId) {
 }
 
 async function doSend(giftDocId, to) {
-  if (sendsToday() >= GAME.maxSendsPerDay) return toast('Für heute ist dein Postkontingent aufgebraucht. 📮');
+  if (sendsToday() >= sendLimit()) return toast('Für heute ist dein Postkontingent aufgebraucht. 📮');
   try {
     await app.store.sendGift(app.me, giftDocId, to, app.calendarDay);
     openPanel('sack');
@@ -747,6 +760,8 @@ function openMenu() {
       <button class="menu-item" data-nav="whoami"><span>🎭</span><div><b>Wer bin ich?</b><small>Deinen geheimen Wichtel anzeigen</small></div></button>
       ${myAssignments().length ? `<button class="menu-item ${openAssignments().length ? 'werkstatt-item' : ''}" data-nav="werkstatt"><span>🛠️</span><div><b>Adventswerkstatt</b><small>${openAssignments().length ? 'Du bist berufen! Gestalte dein Türchen' : `Nächster Auftrag: Türchen ${myAssignments()[0]} (ab ${myAssignments()[0] - 2}. Dez.)`}</small></div></button>` : ''}
       ${app.isAdmin ? `<button class="menu-item" data-nav="leitung"><span>📊</span><div><b>Spielleitung</b><small>Fortschritt aller Links – ohne Wichtel-Namen</small></div></button>` : ''}
+      ${finaleOpen() ? `<button class="menu-item" data-act="dash"><span>🛷</span><div><b>Wichtel-Dash</b><small>Schlusssprint: Extra-Geschenke erfahren</small></div></button>
+      <button class="menu-item" data-nav="ziel"><span>🏁</span><div><b>Zielraum</b><small>Siegerehrung und „Wer war wer?“</small></div></button>` : ''}
       <button class="menu-item" data-nav="push"><span>🔔</span><div><b>Erinnerungen</b><small>Morgens Bescheid bekommen, wenn ein Türchen aufgeht</small></div></button>
       <button class="menu-item" data-nav="profile"><span>📝</span><div><b>Mein Steckbrief</b><small>Beruf, Hobby, Leibspeise, Sehnsuchtsort</small></div></button>
       <button class="menu-item" data-nav="journal"><span>📜</span><div><b>Steckbriefe aller Wichtel</b><small>Gefundene Briefe nachlesen</small></div></button>
@@ -914,16 +929,17 @@ function feature(name) { return app.store?.mode === 'demo' || !!FEATURES?.[name]
 function afterBriefing() {
   if (!myProfile()?.traits) return openProfile(true);
   const news = NEWS.find(n => feature(n.feature) && !myProfile()?.['news_' + n.id]
-    && (app.store.mode === 'demo' || !n.fromDay || app.calendarDay >= n.fromDay));
+    && (app.store.mode === 'demo' || !n.fromDay || app.calendarDay >= n.fromDay)
+    && (n.feature !== 'finale' || finaleOpen()));
   if (news) return openSheet(`<div class="news">${news.html.replace(/^/, `<h2>${news.title}</h2>`)}<div class="brief-actions"><span></span><button class="btn" data-act="newsDone" data-id="${news.id}">${news.button || 'Weiter'}</button></div></div>`, 'news:' + news.id);
   maybeShowBerufung();
 }
 
-function finishNews(id, goToPost) {
+function finishNews(id, goTo) {
   app.store.touch(app.me, { ['news_' + id]: true }).catch(e => console.warn('news', e));
   if (app.state?.profiles) app.state.profiles[app.me] = { ...myProfile(), ['news_' + id]: true };
   closeSheet();
-  if (goToPost) openPanel('post'); else afterBriefing();
+  if (goTo === 'post') openPanel('post'); else if (goTo === 'dash') startDash(); else afterBriefing();
 }
 
 function showBriefing(i) {
@@ -952,11 +968,11 @@ function finishBriefing() {
 const REOPEN = {
   sack: () => openPanel('sack'), post: () => openPanel('post'), journal: () => openPanel('journal'), ranking: () => openPanel('ranking'),
   menu: () => openMenu(), whoami: () => openWhoAmI(), werkstatt: () => openWerkstatt(), push: () => openPush(),
-  leitung: () => openLeitung(), profile: () => openProfile(false),
+  leitung: () => openLeitung(), namen: () => openNames(), profile: () => openProfile(false),
 };
 
 function openHelp() {
-  const ctx = app.panel === 'help' ? app.helpFrom : (app.panel || (app.view === 'room' ? 'room' : 'calendar'));
+  const ctx = app.panel === 'help' ? app.helpFrom : (app.panel || ({ room: 'room', ziel: 'ziel' }[app.view] || 'calendar'));
   if (app.panel === 'briefing') return;
   app.helpFrom = ctx;
   const h = helpFor(ctx, { express: feature('expressPost') });
@@ -1098,6 +1114,9 @@ async function openLeitung() {
       const status = de?.status === 'gebaut' ? '✅ gebaut' : de && de.by ? '📨 Plan eingereicht' : d - 1 < today ? '⏰ ohne Plan' : '⏳ noch kein Plan';
       return `<li><b>Türchen ${d}</b> · ${status}</li>`;
     }).join('')}</ul>` : ''}
+    ${feature('finale') ? `<h3>🏁 Zielraum</h3>
+    <p>${WICHTEL.filter(w => o.found[w.id]?.wer).length} von ${WICHTEL.length} Wichteln haben schon getippt, wer wer war. ${o.profiles._finale?.revealed ? '<b>Die Auflösung ist für alle sichtbar.</b>' : 'Die Auflösung ist noch geheim.'}</p>
+    <button class="btn" data-nav="namen">✍️ Echte Namen eintragen</button>` : ''}
     <h3>📣 Nachricht an die Wichtel</h3>
     <form id="broadcastForm" class="design-form">
       <label><b>Überschrift</b><input name="title" maxlength="60" required placeholder="z. B. 🎅 Wichtel-Alarm!"></label>
@@ -1125,6 +1144,179 @@ async function openLeitung() {
     msg.proof = await hmacHex(app.key || 'demo', `${msg.title}|${msg.body}|${msg.createdAt}|${targets.join(',')}`);
     try { await app.store.saveBroadcast(msg); toast('📣 Nachricht liegt im Postausgang.'); openLeitung(); }
     catch (err) { console.error(err); toast('Senden fehlgeschlagen: ' + (err.code || err.message)); }
+  };
+}
+
+// ───────────────────────── Schlusssprint: Wichtel-Dash ─────────────────────────
+function finaleOpen() {
+  if (!feature('finale') || app.calendarDay < 24) return false;
+  return app.store.mode === 'demo' || Date.now() >= new Date(GAME.finaleFrom).getTime();
+}
+
+function finaleBanner() {
+  if (!feature('finale') || app.calendarDay < 24) return '';
+  if (!finaleOpen()) {
+    const time = new Date(GAME.finaleFrom).toLocaleTimeString('de-DE', { timeZone: GAME.timeZone, hour: 'numeric', minute: '2-digit' });
+    return `<div class="welcome sprint"><h2>🏁 Heute Abend: Schlusssprint!</h2><p>Um <b>${time} Uhr</b> startet das Rennen um die letzten Extra-Geschenke. Danach ist Siegerehrung im Zielraum.</p></div>`;
+  }
+  const left = GAME.dashMilestones.length - dashGifts();
+  return `<div class="welcome sprint"><h2>🏁 Schlusssprint!</h2>
+    <p>${left ? `Bei Wichtel-Dash ${left > 1 ? `warten noch <b>${left} Extra-Geschenke</b>` : 'wartet noch <b>ein Extra-Geschenk</b>'} auf dich.` : 'Du hast alle Extra-Geschenke erfahren. Verschick sie, bevor die Post schließt!'}</p>
+    <div class="sprint-btns"><button class="btn" data-act="dash">🛷 Wichtel-Dash starten</button><button class="btn ghost" data-nav="ziel">🏆 Zum Zielraum</button></div></div>`;
+}
+
+async function startDash() {
+  if (!finaleOpen()) return toast('Der Schlusssprint beginnt heute Abend. 🏁');
+  closeSheet();
+  try {
+    const { openDash } = await import('./wichtel-dash.js');
+    await openDash({
+      best: myProfile()?.dashBest || 0,
+      milestones: GAME.dashMilestones.map((score, i) => ({ score, done: !!app.state.found.items?.[`dash-${i + 1}`] })),
+      onResult: dashResult,
+      onClose: render,
+      onGoal: openZiel,
+    });
+  } catch (e) { console.error(e); toast('Das Rennen konnte nicht geladen werden. Versuch es nochmal.'); }
+}
+
+// Ergebnis eines Rennens: Rekord merken und für neu erreichte Stufen je ein Geschenk in den Sack legen.
+// Jedes passt zu einem zufälligen anderen Wichtel. Zu welchem, muss der Spieler selbst herausfinden.
+async function dashResult(score) {
+  if (score > (myProfile()?.dashBest || 0)) {
+    await app.store.touch(app.me, { dashBest: score });
+    app.state.profiles[app.me] = { ...myProfile(), dashBest: score };
+  }
+  const others = WICHTEL.filter(w => w.id !== app.me && app.state.profiles[w.id]?.traits).sort(() => Math.random() - .5);
+  const won = [];
+  for (const [i, need] of GAME.dashMilestones.entries()) {
+    const key = `dash-${i + 1}`;
+    if (score < need || app.state.found.items?.[key]) continue;
+    const giftId = pickFittingGift(others.length ? app.state.profiles[others[i % others.length].id] : null);
+    if (await app.store.collect(app.me, key, giftId, 24)) won.push(GIFT_BY_ID[giftId]);
+  }
+  return won;
+}
+
+// ───────────────────────── Zielraum: Siegerehrung und „Wer war wer?“ ─────────────────────────
+const finaleInfo = () => app.state.profiles?._finale || { names: [], revealed: false, map: null };
+
+function openZiel() {
+  if (!finaleOpen()) return toast('Der Zielraum öffnet heute Abend. 🏁');
+  closeSheet();
+  app.view = 'ziel';
+  app.zielKey = null;
+  app.whoDraft = { ...(app.state.found.wer || {}) };
+  render();
+  window.scrollTo(0, 0);
+}
+
+function renderZiel() {
+  const info = finaleInfo(), P = app.state.profiles, wer = app.state.found.wer;
+  // Nur neu zeichnen, wenn sich etwas Sichtbares geändert hat, sonst klappt eine offene Auswahl wieder zu
+  const key = JSON.stringify([info, wer, WICHTEL.map(w => [P[w.id]?.points, P[w.id]?.dashBest])]);
+  if (app.zielKey === key && $('.ziel')) return;
+  app.zielKey = key;
+  const map = info.revealed ? info.map || {} : {};
+  const real = id => (map[id] ? `<div class="real-name">${esc(map[id].name)}</div>` : '');
+  const list = podium(WICHTEL, P);
+  const steps = [2, 1, 3].map(place => ({ place, who: list.filter(x => x.place === place) })).filter(x => x.who.length);
+  const rest = list.filter(x => x.place > 3);
+  const fastest = Math.max(0, ...WICHTEL.map(w => P[w.id]?.dashBest || 0));
+  $('#main').innerHTML = `
+    <section class="ziel">
+      <div class="room-head"><button class="btn ghost" data-nav="calendar">← Kalender</button><button class="btn ghost" data-act="dash">🛷 Wichtel-Dash</button></div>
+      <h1 class="title small">Der Zielraum</h1>
+      <div class="podium">${steps.map(({ place, who }) => `
+        <div class="podium-step p${place}">
+          <div class="podium-who">${who.map(({ w }) => `<div>${gnomeSvg(w, place === 1 ? 84 : 66)}<b>${esc(w.name)}</b>${real(w.id)}</div>`).join('')}</div>
+          <div class="podium-block"><span>${['🥇', '🥈', '🥉'][place - 1]}</span><b>${who[0].points} 👻</b></div>
+        </div>`).join('')}</div>
+      ${rest.length ? `<ol class="podium-rest">${rest.map(x => `<li><b>${x.place}.</b> ${gnomeSvg(x.w, 34)}<span>${esc(x.w.name)}${real(x.w.id)}</span><b>${x.points} 👻</b></li>`).join('')}</ol>` : ''}
+      ${fastest ? `<p class="podium-note">🛷 Schnellster Schlitten: <b>${WICHTEL.filter(w => P[w.id]?.dashBest === fastest).map(w => esc(w.name)).join(' und ')}</b> mit ${fastest.toLocaleString('de-DE')} Punkten bei Wichtel-Dash</p>` : ''}
+      ${info.revealed ? '' : '<p class="podium-note">Solange noch Pakete ungeöffnet sind, kann sich die Reihenfolge ändern.</p>'}
+      <div class="who">${info.revealed ? whoResult(info, wer) : whoForm(info, wer)}</div>
+    </section>`;
+  const form = $('#whoForm');
+  if (form) form.onchange = e => { app.whoDraft[e.target.name] = e.target.value; };
+}
+
+function whoForm(info, wer) {
+  if (!info.names?.length) return '<h2>🎭 Wer war wer?</h2><p>Gleich darfst du raten. Die Spielleitung trägt noch die echten Namen ein.</p>';
+  const others = WICHTEL.filter(w => w.id !== app.me);
+  return `
+    <h2>🎭 Wer war wer?</h2>
+    <p>Welcher Mensch steckt hinter welchem Wichtel? Du kannst deinen Tipp ändern, bis die Spielleitung auflöst.</p>
+    <form id="whoForm">${others.map(w => `
+      <label class="who-row">${gnomeSvg(w, 48)}<b>${esc(w.name)}</b>
+        <select name="${w.id}"><option value="">Wer ist das?</option>${info.names.map(n => `<option value="${esc(n.pid)}" ${app.whoDraft?.[w.id] === n.pid ? 'selected' : ''}>${esc(n.name)}</option>`).join('')}</select>
+      </label>`).join('')}</form>
+    <button class="btn" data-act="whoSave">${wer ? 'Tipp ändern' : 'Tipp abgeben'}</button>
+    ${wer ? '<p>✅ Dein Tipp ist gespeichert.</p>' : ''}`;
+}
+
+function whoResult(info, wer) {
+  const map = info.map || {}, name = pid => info.names.find(n => n.pid === pid)?.name;
+  const { right, total } = whoSolved(wer, map, app.me);
+  return `
+    <h2>🎭 Das war wer!</h2>
+    ${wer ? `<p>Du hast <b>${right} von ${total}</b> Wichteln enttarnt. ${right === total ? 'Meisterdetektiv! 🕵️' : right ? 'Gute Spürnase!' : 'Die anderen haben sich gut getarnt.'}</p>` : ''}
+    <div class="who-list">${WICHTEL.map(w => {
+      const hit = wer?.[w.id] && wer[w.id] === map[w.id]?.pid, guess = name(wer?.[w.id]);
+      return `<div class="who-row">${gnomeSvg(w, 48)}<span><b>${esc(w.name)}</b>${w.id === app.me ? '<small>Das bist du</small>' : guess && map[w.id] ? `<small>${hit ? '✔ richtig getippt' : `✘ dein Tipp: ${esc(guess)}`}</small>` : ''}</span><strong>${map[w.id] ? esc(map[w.id].name) : 'bleibt geheim'}</strong></div>`;
+    }).join('')}</div>`;
+}
+
+async function saveWho() {
+  const names = new Set(finaleInfo().names.map(n => n.pid));
+  const wer = Object.fromEntries(Object.entries(app.whoDraft || {}).filter(([, pid]) => names.has(pid)));
+  if (!Object.keys(wer).length) return toast('Ordne mindestens einem Wichtel einen Namen zu. 🎭');
+  if (doubleNames(wer).length) return toast('Ein Name kommt doppelt vor. Jeder Mensch steckt hinter genau einem Wichtel.');
+  try { await app.store.saveWho(app.me, wer); toast('Tipp gespeichert! 🕵️'); }
+  catch (e) { console.error(e); toast('Das hat nicht geklappt: ' + (e.code || e.message)); }
+}
+
+// Spielleitung: echte Namen je Link eintragen. Wie in der Übersicht steht dort nie, welcher Wichtel zu welchem Link gehört.
+async function openNames() {
+  if (!app.isAdmin) return;
+  let map;
+  try { map = await app.store.getFinale(); } catch (e) { return toast('Laden fehlgeschlagen: ' + (e.code || e.message)); }
+  const demo = app.store.mode === 'demo';
+  const rows = WICHTEL.map(w => ({ id: w.id, tag: demo ? w.name : app.state.profiles[w.id]?.linkTag, rnd: Math.random() }))
+    .sort((a, b) => (a.tag && b.tag) ? a.tag.localeCompare(b.tag) : a.tag ? -1 : b.tag ? 1 : a.rnd - b.rnd);
+  const lonely = rows.filter(r => !r.tag).length > 1; // mehrere unbekannte Links lassen sich nicht unterscheiden
+  const { revealed } = finaleInfo();
+  openSheet(`
+    <h2>✍️ Echte Namen</h2>
+    <p class="muted">Wem hast du welchen Link geschickt? Die Wichtel-Namen fehlen hier absichtlich, damit auch du mitraten kannst.</p>
+    <form id="namesForm" class="design-form">
+      ${rows.map((r, i) => `<label><b>${r.tag ? (demo ? `Demo: ${esc(r.tag)}` : `Link …${esc(r.tag)}`) : 'Link ?'}</b>
+        <input name="n${i}" maxlength="40" autocomplete="off" value="${esc(map[r.id]?.name || '')}" ${!r.tag && lonely ? 'disabled placeholder="Dieser Link muss erst einmal geöffnet werden"' : 'placeholder="Vorname"'}></label>`).join('')}
+      <button class="btn" type="submit" value="save">Namen speichern</button>
+      ${revealed
+        ? '<p class="ok">Die Auflösung ist für alle sichtbar.</p><button class="btn ghost dark" type="submit" value="hide">Auflösung wieder verbergen</button>'
+        : '<button class="btn ghost dark" type="submit" value="reveal">🎭 Speichern und für alle auflösen</button>'}
+    </form>`, 'namen');
+  const form = $('#namesForm');
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const action = e.submitter?.value || 'save';
+    const next = {};
+    rows.forEach((r, i) => {
+      const name = form[`n${i}`].value.trim();
+      if (name) next[r.id] = { pid: map[r.id]?.pid || crypto.randomUUID().slice(0, 8), name };
+    });
+    const names = Object.values(next).map(x => x.name.toLowerCase());
+    if (new Set(names).size !== names.length) return toast('Zwei Links haben denselben Namen. Ergänze zum Beispiel den ersten Buchstaben des Nachnamens.');
+    if (action === 'reveal') {
+      if (!names.length) return toast('Trage zuerst die Namen ein.');
+      if (!confirm('Jetzt für alle auflösen, wer wer war? Danach kann niemand mehr tippen.')) return;
+    }
+    try {
+      await app.store.saveFinale(next, action === 'reveal' || (action === 'save' && revealed));
+      toast(action === 'reveal' ? '🎭 Aufgelöst! Alle sehen jetzt, wer wer war.' : action === 'hide' ? 'Die Auflösung ist wieder geheim.' : 'Namen gespeichert.');
+      openNames();
+    } catch (err) { console.error(err); toast('Speichern hat nicht geklappt: ' + (err.code || err.message)); }
   };
 }
 

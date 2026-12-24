@@ -69,6 +69,16 @@ Die Spielleitung kann zusätzlich über ein GitHub-Issue mit der Vorlage „Tür
   verschickt sie. Dafür zusätzlich das Secret `ADMIN_KEY` (Schlüssel des Spielleiter-Links) anlegen – damit wird die
   Signatur jeder Nachricht geprüft, sodass nur die Spielleitung senden kann.
 
+## Schlusssprint: Wichtel-Dash und Zielraum
+
+- Beides öffnet sich zum Zeitpunkt `GAME.finaleFrom` in `js/config.js`. Vorschau jederzeit: `?demo&tag=24`, als
+  Spielleitung `?demo&tag=24&leitung`.
+- **Wichtel-Dash** (`js/wichtel-dash.js`): 3D-Rennen mit Three.js vom CDN. Jede Punktestufe aus `GAME.dashMilestones`
+  bringt einmalig ein Extra-Geschenk und eine Extra-Briefmarke.
+- **Zielraum:** Siegerehrung nach Weihnachtsgeister-Punkten und „Wer war wer?“. Die Spielleitung trägt unter
+  ☰ Menü → 📊 Spielleitung → ✍️ die echten Namen pro Link-Endung ein und gibt dort die Auflösung frei.
+  Die Namen stehen nur in der Datenbank, nie im Repository.
+
 ## Stellvertreter-Spieler
 
 `tools/bot.mjs` stellt die Spielknöpfe bereit (status, search, open, send, profile), mit denen eine geplante

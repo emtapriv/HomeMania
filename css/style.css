@@ -1382,3 +1382,33 @@ fieldset input[type=text] { width: 100%; margin-top: 8px; padding: 10px 12px; bo
 .d24-m-up { transform-origin: 0% 100%; } .spot.open .d24-m-up { transform: translate(-30px, -34px) rotate(-30deg); }
 .d24-m-squash { transform-origin: 50% 100%; } .spot.open .d24-m-squash { transform: scale(1.06, .84); }
 @media (prefers-reduced-motion: reduce) { .d24-burst, .d24-strahlen, .d24-svg.glanz .d24-sway { animation: none; } }
+
+/* Schlusssprint und Zielraum */
+.sprint { border-color: var(--gold); }
+.sprint-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.ziel { max-width: 720px; margin: 0 auto; }
+.ziel .room-head { display: flex; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin-top: 20px; }
+.podium-step { flex: 1 1 0; min-width: 0; max-width: 210px; text-align: center; }
+.podium-who { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding-bottom: 6px; }
+.podium-who > div { display: flex; flex-direction: column; align-items: center; min-width: 0; font-size: .95rem; }
+.podium-step.p1 .gnome { animation: bob 2.4s ease-in-out infinite; }
+.podium-block { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px 12px 0 0; background: linear-gradient(#f4f8ff, #b9cbee); color: #1b2547; font-size: 1.15rem; }
+.podium-block span { font-size: 2.2rem; line-height: 1.2; }
+.p1 .podium-block { height: 150px; background: linear-gradient(#ffe08a, var(--gold)); }
+.p2 .podium-block { height: 112px; }
+.p3 .podium-block { height: 86px; background: linear-gradient(#eec39a, #c4824a); }
+.real-name { font-family: 'Mountains of Christmas', serif; font-size: 1.35rem; line-height: 1.1; color: var(--gold); overflow-wrap: anywhere; }
+.podium-rest { list-style: none; padding: 0; margin: 0; background: #ffffff12; border-radius: 0 0 12px 12px; }
+.podium-rest li { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+.podium-rest li span { flex: 1; }
+.podium-note { text-align: center; opacity: .9; margin: 12px 0 0; }
+.who { margin-top: 28px; background: var(--card); color: var(--ink); border-radius: var(--radius); padding: 18px 16px; }
+.who h2 { margin-top: 0; }
+.who-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #0001; }
+.who-row > b, .who-row > span { flex: 1; min-width: 0; }
+.who-row small { display: block; color: var(--muted); }
+.who-row strong { text-align: right; overflow-wrap: anywhere; }
+.who-row select { width: 46%; min-height: 44px; padding: 8px 10px; border-radius: 12px; border: 2px solid #d9c9a8; background: #fff; color: var(--ink); font: inherit; }
+.who .btn { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .podium-step.p1 .gnome { animation: none; } }

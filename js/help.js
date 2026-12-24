@@ -144,6 +144,19 @@ const H = {
     html: `<p>Lass dich vom Nordpol erinnern: morgens, wenn ein Türchen aufgeht, abends, wenn noch etwas offen ist – und wenn du in die Werkstatt berufen wirst.</p>
       <p>Auf dem <b>iPhone</b> funktioniert das nur, wenn das Spiel als App-Symbol auf dem Home-Bildschirm liegt. Die Anleitung steht direkt im Menüpunkt.</p>`,
   },
+  ziel: {
+    title: '🏁 Der Zielraum',
+    html: `<ul class="steps">
+        <li><b>Siegerehrung</b>: Auf dem Treppchen stehen die Wichtel mit den meisten Weihnachtsgeister-Punkten 👻. Solange noch Pakete ungeöffnet sind, kann sich die Reihenfolge ändern.</li>
+        <li><b>Wer war wer?</b> Ordne jedem Wichtel einen echten Namen zu. Du kannst deinen Tipp ändern, bis die Spielleitung auflöst. Punkte gibt es dafür nicht, nur Ruhm.</li>
+        <li><b>Wichtel-Dash</b>: Im Rennen kannst du bis zu drei Extra-Geschenke gewinnen. Jedes bringt eine Extra-Briefmarke mit.</li>
+      </ul>`,
+  },
+  namen: {
+    title: '✍️ Echte Namen',
+    html: `<p>Trage zu jedem Link den Namen der Person ein, der du ihn geschickt hast. Welcher Wichtel dahintersteckt, erfährst auch du erst mit der Auflösung.</p>
+      <p>Die anderen sehen bis dahin nur die alphabetische Namensliste zum Raten.</p>`,
+  },
   leitung: {
     title: '📊 Spielleitung',
     html: `<p>Nur für die Spielleitung: Fortschritt aller Links ohne Wichtel-Namen, Status der Adventswerkstatt und Nachrichten an alle oder einzelne Links.</p>`,
